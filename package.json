@@ -20,5 +20,11 @@
     "@lockin/icons": "file:vendor/lockin-icons-0.1.0.tgz",
     "@lockin/react": "file:vendor/lockin-react-0.1.0.tgz",
     "@lockin/tokens": "file:vendor/lockin-tokens-0.1.0.tgz"
+  },
+  "overrides": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0"
   }
 }
