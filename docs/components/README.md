@@ -10,3 +10,9 @@ VolleyXP's product layer, built only from [Squilp](https://squilp.vercel.app) co
 | [Standings table](standings-table.md) | A pool's standings, with the teams that reach the playoffs marked. |
 | [Stat tile](stat-tile.md) | One figure with its label, such as a team's matches won. |
 | [Team identity](team-identity.md) | A team's crest and name, as every VolleyXP page shows it. |
+
+## Code Connect
+
+Dev Mode shows these components' code from `packages/react/figma`. They publish to the Squilp Figma library, the one library Figma allows Code Connect for, beside Squilp's own templates: publishing from either repo leaves the other's in place.
+
+After changing a template or a prop it names, set `FIGMA_ACCESS_TOKEN` and `SQUILP_LIBRARY_KEY` in the root `.env` and run `pnpm --filter @volleyxp/react figma:connect`. Stat tile and Schedule list have no Figma component yet.

@@ -24,7 +24,9 @@
   ],
   "scripts": {
     "build": "vite build && tsc",
-    "type-check": "tsc --noEmit --emitDeclarationOnly false"
+    "type-check": "tsc --noEmit --emitDeclarationOnly false",
+    "figma:connect": "node --env-file-if-exists=../../.env figma/publish.js",
+    "test:run": "node --test"
   },
   "sideEffects": [
     "*.css"
@@ -35,6 +37,7 @@
     "@volleyxp/core": "workspace:*"
   },
   "devDependencies": {
+    "@figma/code-connect": "2.2.0",
     "@storybook/react-vite": "11.0.3",
     "@types/react": "19.3.3",
     "react": "19.3.1",
