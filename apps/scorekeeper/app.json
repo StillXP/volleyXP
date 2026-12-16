@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "VolleyXP Scorekeeper",
+    "slug": "volleyxp-scorekeeper",
+    "scheme": "volleyxp-scorekeeper",
+    "version": "0.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "expo-router"
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "@volleyxp/storybook-native",
+  "private": true,
+  "main": "index.ts",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "expo start",
+    "android": "expo start --android"
+  },
+  "dependencies": {
+    "@gorhom/bottom-sheet": "5.2.14",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/datetimepicker": "9.2.1",
+    "@react-native-community/slider": "5.2.1",
+    "@squilp/react-native": "0.2.0",
+    "@squilp/tokens": "0.2.0",
+    "@storybook/react-native": "11.0.1",
+    "@volleyxp/core": "workspace:*",
+    "@volleyxp/react-native": "workspace:*",
+    "expo": "58.1.1",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-gesture-handler": "3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-svg": "15.16.0",
+    "react-native-worklets": "0.13.0",
+    "storybook": "11.0.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "typescript": "6.0.3"
+  }
+}

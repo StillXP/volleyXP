@@ -1,0 +1,39 @@
+/*
+ * Stat tile (0126): the label in color.text.muted over the figure in
+ * heading.xl with tabular figures, then the detail and the change. The change
+ * is positive in color.text.success, negative in color.text.danger, and always
+ * written with its sign, so it never relies on color.
+ */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xs);
+}
+
+.label,
+.muted,
+.neutral {
+  color: var(--squilp-color-text-muted);
+}
+
+.value {
+  color: var(--squilp-color-text-default);
+  font-variant-numeric: tabular-nums;
+}
+
+.positive {
+  color: var(--squilp-color-text-success);
+}
+
+.negative {
+  color: var(--squilp-color-text-danger);
+}
+
+.hidden {
+  position: absolute;
+  inline-size: var(--squilp-border-width-thin);
+  block-size: var(--squilp-border-width-thin);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -16,6 +16,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Worker threads sometimes crash or hang Node 24 on Windows with this Vitest.
+    pool: "forks",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     // Lock In ships bundler-style ESM (extensionless imports); let Vite transform it.
