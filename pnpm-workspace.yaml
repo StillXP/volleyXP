@@ -1,0 +1,18 @@
+packages:
+  - packages/*
+  - apps/*
+allowBuilds:
+  # Prisma's client needs its engines, which these fetch.
+  '@prisma/engines': true
+  prisma: true
+  # Their install scripts only check a binary the platform package already has.
+  esbuild: false
+  sharp: false
+  # Only installs agent skills.
+  '@trpc/client': false
+  '@trpc/server': false
+# Lock In is not on npm: built copies live in vendor/ until the app has moved to Squilp.
+overrides:
+  '@lockin/icons': file:vendor/lockin-icons-0.1.0.tgz
+  '@lockin/react': file:vendor/lockin-react-0.1.0.tgz
+  '@lockin/tokens': file:vendor/lockin-tokens-0.1.0.tgz

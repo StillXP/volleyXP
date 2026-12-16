@@ -2,29 +2,19 @@
   "name": "volley",
   "version": "0.0.0",
   "private": true,
-  "workspaces": [
-    "packages/*"
-  ],
   "scripts": {
-    "dev": "npm run dev --workspace=packages/app",
-    "build": "npm run build --workspace=packages/bracket && npm run build --workspace=packages/app",
-    "storybook": "npm run storybook --workspace=packages/bracket",
-    "test": "npm run test:run --workspaces",
-    "type-check": "npm run type-check --workspaces",
+    "dev": "pnpm --filter @volley/app dev",
+    "build": "pnpm --filter @volley/bracket build && pnpm --filter @volley/app build",
+    "storybook": "pnpm --filter @volley/bracket storybook",
+    "test": "pnpm --recursive test:run",
+    "type-check": "pnpm --filter @volley/app generate && pnpm --recursive type-check",
     "vendor:lockin": "node scripts/vendor-lockin.mjs"
   },
   "devDependencies": {
     "typescript": "^5.4.5"
   },
-  "dependencies": {
-    "@lockin/icons": "file:vendor/lockin-icons-0.1.0.tgz",
-    "@lockin/react": "file:vendor/lockin-react-0.1.0.tgz",
-    "@lockin/tokens": "file:vendor/lockin-tokens-0.1.0.tgz"
-  },
-  "overrides": {
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0"
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24"
   }
 }

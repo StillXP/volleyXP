@@ -11,10 +11,6 @@ export default defineConfig({
       exclude: ['src/**/*.stories.tsx', 'src/**/*.test.tsx'],
     }),
   ],
-  resolve: {
-    // @lockin/* are symlinked from the Lock In repo; resolve their React from this workspace.
-    preserveSymlinks: true,
-  },
   build: {
     lib: {
       entry: resolve(__dirname, 'src/index.ts'),

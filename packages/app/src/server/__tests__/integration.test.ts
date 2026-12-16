@@ -3,8 +3,8 @@
 //
 // Opt-in. Create an empty database whose name ends in `_test`, migrate it, then:
 //   createdb volley_test   (or CREATE DATABASE volley_test)
-//   DATABASE_URL=postgresql://.../volley_test npx prisma migrate deploy
-//   TEST_DATABASE_URL=postgresql://.../volley_test npm run test:run
+//   DATABASE_URL=postgresql://.../volley_test pnpm exec prisma migrate deploy
+//   TEST_DATABASE_URL=postgresql://.../volley_test pnpm test:run
 // The test deletes the rows it creates, and refuses to run against any other name.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Pool } from "pg";

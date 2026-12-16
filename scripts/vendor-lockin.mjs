@@ -2,10 +2,10 @@
 // Rebuilds the Lock In packages and packs them into vendor/, so a clone of this repo
 // (Vercel's, or anyone's) installs the design system without the Lock In repo beside it.
 //
-//   npm run vendor:lockin                         # expects ../../Design System Lock In
-//   npm run vendor:lockin -- "/path/to/lock-in"   # or give the path
+//   pnpm vendor:lockin                         # expects ../../Design System Lock In
+//   pnpm vendor:lockin "/path/to/lock-in"      # or give the path
 //
-// Then run `npm install` and commit vendor/, package.json and package-lock.json.
+// Then run `pnpm install` and commit vendor/, pnpm-workspace.yaml and pnpm-lock.yaml.
 import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -33,9 +33,14 @@ for (const name of packages) {
   console.log(`  -> vendor/${tarballs[name]}`);
 }
 
-const packageJsonPath = path.join(root, "package.json");
-const pkg = JSON.parse(readFileSync(packageJsonPath, "utf8"));
-for (const name of packages) pkg.dependencies[`@lockin/${name}`] = `file:vendor/${tarballs[name]}`;
-writeFileSync(packageJsonPath, `${JSON.stringify(pkg, null, 2)}\n`);
+// The overrides in pnpm-workspace.yaml name each tarball.
+const workspacePath = path.join(root, "pnpm-workspace.yaml");
+let workspace = readFileSync(workspacePath, "utf8");
+for (const name of packages) {
+  const line = new RegExp(`^(\\s+'@lockin/${name}': )file:vendor/.*$`, "m");
+  if (!line.test(workspace)) throw new Error(`No @lockin/${name} override in pnpm-workspace.yaml`);
+  workspace = workspace.replace(line, `$1file:vendor/${tarballs[name]}`);
+}
+writeFileSync(workspacePath, workspace);
 
-console.log("\nDone. Now run `npm install`, then commit vendor/, package.json and package-lock.json.");
+console.log("\nDone. Now run `pnpm install`, then commit vendor/, pnpm-workspace.yaml and pnpm-lock.yaml.");
