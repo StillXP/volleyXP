@@ -7,8 +7,6 @@ export default defineConfig({
   // Next compiles JSX itself; tests need the automatic runtime so files needn't import React.
   esbuild: { jsx: "automatic" },
   resolve: {
-    // @lockin/* are symlinked from the Lock In repo; resolve their React from this workspace.
-    preserveSymlinks: true,
     dedupe: ["react", "react-dom"],
     alias: {
       // Resolved from source, like Next does (see next.config.ts).
