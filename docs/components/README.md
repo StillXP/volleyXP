@@ -1,0 +1,12 @@
+# Components
+
+VolleyXP's product layer, built only from [Squilp](https://squilp.vercel.app) components and tokens. Each is in `@volleyxp/react` and `@volleyxp/react-native`, with the same props. Numbers such as 0084 are [Squilp's decision records](https://github.com/StillXP/squilp/tree/main/decisions).
+
+| Component | What it is |
+| --- | --- |
+| [Bracket](bracket.md) | A tournament bracket, single or double elimination, that people can move through by keyboard and read on a phone. |
+| [Filter bar](filter-bar.md) | Filters for season, division and team, with a search and a result count. |
+| [Schedule list](schedule-list.md) | Matches grouped by day, court or round. |
+| [Standings table](standings-table.md) | A pool's standings, with the teams that reach the playoffs marked. |
+| [Stat tile](stat-tile.md) | One figure with its label, such as a team's matches won. |
+| [Team identity](team-identity.md) | A team's crest and name, as every VolleyXP page shows it. |

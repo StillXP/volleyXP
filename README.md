@@ -12,6 +12,7 @@ Volleyball tournaments: create, register, schedule, score and follow. The web ap
 | `packages/react`, `packages/react-native` | `@volleyxp/react` and `@volleyxp/react-native`: the bracket, match details, standings, schedule, team identity, stat tile and filter bar, built only from Squilp |
 | `apps/scorekeeper` | The Expo app for entering scores offline |
 | `apps/storybook`, `apps/storybook-native` | The stories of the two component packages |
+| `docs/components` | How to use each component, and when not to |
 | `vendor` | Built copies of Lock In, until the web app no longer needs it |
 
 ## Run it
