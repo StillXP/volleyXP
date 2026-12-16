@@ -2,6 +2,9 @@
   "name": "volley",
   "version": "0.0.0",
   "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "pnpm --filter @volley/app dev",
     "build": "pnpm --filter @volley/bracket build && pnpm --filter @volley/app build",
