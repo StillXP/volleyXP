@@ -2,7 +2,7 @@
 
 ## Overview
 
-Filter bar holds the filters for a list: Selects for season, division or team, an optional search, the active filters as removable tags, and the result count, spoken when it changes (0129). The app does the filtering. It lives in VolleyXP's product layer and is a candidate for core. Status: Alpha on web, iOS and Android.
+Filter bar holds the filters for a list: Selects for season, division or team, an optional search, the active filters as removable tags, and the result count, spoken when it changes (0129). The app does the filtering. It lives in VolleyXP's product layer and is a candidate for core. Status: Beta on web, iOS and Android.
 
 ```tsx
 import { FilterBar } from '@volleyxp/react'; // or '@volleyxp/react-native'
@@ -51,7 +51,7 @@ The search and a Select for each filter, then the active filters as removable Ta
 
 - **Role:** each filter is a Select with its label; the tags are a group named "Active filters", each with a remove button named by it, such as "Remove Season: 2027".
 - **Announced:** the result count, politely, when it changes.
-- **Test record:** not tested yet.
+- **Test record:** tested on 2026-12-16 by StillXP with VoiceOver and Safari on iOS and NVDA with Chrome on the web, VoiceOver on iOS, and TalkBack and Accessibility Scanner on Android. macOS VoiceOver is not tested yet (0024).
 
 ## Tokens
 
@@ -70,4 +70,5 @@ Select's, Search field's, Tag's and Button's tokens, `color.text.muted`, `size.o
 
 ## Changelog
 
+- At Beta, after screen reader, keyboard and text scaling tests on web, iOS and Android, with its Figma component and Code Connect template.
 - First version, at Alpha.

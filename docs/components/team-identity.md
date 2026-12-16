@@ -2,7 +2,7 @@
 
 ## Overview
 
-Team identity shows a team's crest and name, with an optional line under it such as the seed or the division (0125). It lives in VolleyXP's product layer, built from Squilp's Avatar. Status: Alpha on web, iOS and Android.
+Team identity shows a team's crest and name, with an optional line under it such as the seed or the division (0125). It lives in VolleyXP's product layer, built from Squilp's Avatar. Status: Beta on web, iOS and Android.
 
 ```tsx
 import { TeamIdentity } from '@volleyxp/react'; // or '@volleyxp/react-native'
@@ -35,7 +35,7 @@ A square Avatar as the crest, showing the team's initials when there is no image
 
 - **Role:** the crest is hidden from screen readers, because the name is beside it. A pressable one is a link or a button holding the name and detail.
 - **Keyboard:** Tab reaches a pressable one; Enter follows the link or presses the button, and Space presses a button.
-- **Test record:** not tested yet.
+- **Test record:** tested on 2026-12-16 by StillXP with VoiceOver and Safari on iOS and NVDA with Chrome on the web, VoiceOver on iOS, and TalkBack and Accessibility Scanner on Android. macOS VoiceOver is not tested yet (0024).
 
 ## Tokens
 
@@ -54,4 +54,5 @@ A square Avatar as the crest, showing the team's initials when there is no image
 
 ## Changelog
 
+- At Beta, after screen reader, keyboard and text scaling tests on web, iOS and Android, with its Figma component and Code Connect template.
 - First version, at Alpha.
