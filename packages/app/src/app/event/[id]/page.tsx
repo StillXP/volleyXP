@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { Button, InputField, Link, RadioGroup, Tag } from "@lockin/react";
 import type { RadioOption } from "@lockin/react";
 import { cssVars } from "@lockin/tokens";
-import { Bracket } from "@volley/bracket";
+import { Bracket } from "@volleyxp/react";
 import { trpc } from "../../../lib/trpc";
 import { authClient } from "../../../lib/auth-client";
 import { toBracketView } from "../../../lib/bracketView";
@@ -129,11 +129,12 @@ export default function EventPage() {
           {matchesQuery.isLoading ? (
             <p style={muted}>Loading bracket…</p>
           ) : (
-            <div style={{ overflow: "auto", padding: cssVars.space.md, background: cssVars.color.background.subtle, borderRadius: cssVars.radius.lg }}>
+            <div style={{ padding: cssVars.space.md, background: cssVars.color.background.subtle, borderRadius: cssVars.radius.lg }}>
               <Bracket
                 teams={view.teams}
-                eliminationFormat={bracketFormat}
-                matchData={view.matchData}
+                format={bracketFormat}
+                matches={view.matchData}
+                label={`${event.name} bracket`}
                 {...(renderMatchActions && { renderMatchActions })}
               />
             </div>

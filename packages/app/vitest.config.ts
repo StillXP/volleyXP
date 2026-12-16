@@ -10,7 +10,6 @@ export default defineConfig({
     dedupe: ["react", "react-dom"],
     alias: {
       // Resolved from source, like Next does (see next.config.ts).
-      "@volley/bracket-model": path.join(bracketSrc, "bracket-model/index.ts"),
       "@volley/bracket": path.join(bracketSrc, "index.ts"),
     },
   },

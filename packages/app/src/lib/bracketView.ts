@@ -1,4 +1,4 @@
-import type { BracketMatchData, BracketTeam } from "@volley/bracket-model";
+import type { BracketMatchData, BracketTeam } from "@volleyxp/core";
 
 interface StoredTeam {
   id: string;

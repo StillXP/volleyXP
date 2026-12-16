@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateBracket } from "@volley/bracket-model";
+import { generateBracket } from "@volleyxp/core";
 import { planBracket } from "../../server/bracketPlan";
 import { toBracketView, type StoredMatch } from "../bracketView";
 

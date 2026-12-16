@@ -6,8 +6,8 @@ Volleyball tournaments: create, register, schedule, score and follow. The web ap
 
 | Path | What it holds |
 | --- | --- |
-| `packages/app` | The web app: Next.js, tRPC, Prisma and Better Auth. Still on Lock In; the [migration guide](https://squilp.vercel.app/volleyxp/migration-guide/) says how it moves to Squilp |
-| `packages/bracket` | The Lock In bracket the web app uses until it moves to `@volleyxp/react` |
+| `packages/app` | The web app: Next.js, tRPC, Prisma and Better Auth. Mostly still on Lock In; the [migration guide](https://squilp.vercel.app/volleyxp/migration-guide/) says how it moves to Squilp |
+| `packages/bracket` | The Lock In bracket, which only the bracket generator (`src/App.tsx`) still uses, until it is redesigned |
 | `packages/core` | `@volleyxp/core`: the bracket model, schedules, standings and the shared props |
 | `packages/react`, `packages/react-native` | `@volleyxp/react` and `@volleyxp/react-native`: the bracket, match details, standings, schedule, team identity, stat tile and filter bar, built only from Squilp |
 | `apps/scorekeeper` | The Expo app for entering scores offline |

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "pnpm --filter @volley/app dev",
+    "dev": "pnpm build:ui && pnpm --filter @volley/app dev",
     "build": "pnpm build:ui && pnpm --filter @volley/bracket build && pnpm --filter @volley/app build",
     "storybook": "pnpm --filter @volley/bracket storybook",
     "test": "node --test \"lint/*.test.js\" && pnpm --recursive --workspace-concurrency=1 test:run",
