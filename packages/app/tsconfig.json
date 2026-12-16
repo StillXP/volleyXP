@@ -18,8 +18,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {
-      "@volley/bracket": ["../bracket/src/index.ts"],
-      "@volley/bracket-model": ["../bracket/src/bracket-model/index.ts"]
+      "@volley/bracket": ["../bracket/src/index.ts"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
