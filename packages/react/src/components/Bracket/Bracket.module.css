@@ -1,0 +1,205 @@
+/*
+ * Rounds in columns of fixed-width cards, joined by dashed connector lines, as
+ * VolleyXP draws them (0084, 0088, 0090). The lines meet each card at the middle
+ * of its teams: MatchCard's centered layout puts them in the middle of the card. The lines of the matches the team under the pointer won turn
+ * solid and green. Every column of a
+ * section stretches to the same height and splits it evenly among its slots,
+ * so each match sits midway between the two that feed it, with no measuring.
+ * Below 40rem of its own width, the size-class-medium token, which a container
+ * query cannot read as a variable (0066, 0069), it shows one round at a time.
+ */
+.container {
+  --join: var(--squilp-space-inset-lg);
+  --line: var(--squilp-border-width-thin) dashed var(--squilp-color-border-strong);
+  --lit: var(--squilp-border-width-thick) solid var(--squilp-color-border-success);
+
+  container-type: inline-size;
+}
+
+.pager {
+  display: none;
+}
+
+.scroll {
+  overflow-x: auto;
+  padding: var(--squilp-space-inset-sm);
+}
+
+.tree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xl);
+  inline-size: max-content;
+}
+
+.section {
+  display: flex;
+  align-items: stretch;
+  gap: calc(2 * var(--join));
+}
+
+.round {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-sm);
+}
+
+.roundName {
+  padding-block-end: var(--squilp-space-stack-xs);
+  border-block-end: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  color: var(--squilp-color-text-muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.slots {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.slot {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  padding-block: var(--squilp-space-stack-sm);
+  padding-inline-start: var(--squilp-space-inline-md);
+}
+
+/* A line into each match from the round before, up to the card's edge. */
+.fed > .slot:not(.empty)::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: calc(100% - var(--squilp-space-inline-md));
+  inline-size: calc(var(--join) + var(--squilp-space-inline-md));
+  border-block-start: var(--line);
+}
+
+/* Two by two: each pair meets midway, where the next match sits. */
+.pairs > .slot:not(.empty)::after,
+.straight > .slot:not(.empty)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 100%;
+  inline-size: var(--join);
+}
+
+.pairs > .even:not(.empty)::after {
+  inset-block: 50% 0;
+  border-block-start: var(--line);
+  border-inline-end: var(--line);
+}
+
+.pairs > .odd:not(.empty)::after {
+  inset-block: 0 50%;
+  border-block-end: var(--line);
+  border-inline-end: var(--line);
+}
+
+.straight > .slot:not(.empty)::after {
+  inset-block-start: 50%;
+  border-block-start: var(--line);
+}
+
+/* A won match's line out, and the line into the match its winner plays next. */
+.wonOut.slot::after {
+  border-color: var(--squilp-color-border-success);
+  border-style: solid;
+  border-width: 0;
+}
+
+.pairs > .even.wonOut::after {
+  border-block-start: var(--lit);
+  border-inline-end: var(--lit);
+}
+
+.pairs > .odd.wonOut::after {
+  border-block-end: var(--lit);
+  border-inline-end: var(--lit);
+}
+
+.straight > .wonOut::after {
+  border-block-start: var(--lit);
+}
+
+.fed > .wonIn.slot::before {
+  border-block-start: var(--lit);
+}
+
+.bye {
+  inline-size: var(--squilp-size-card-sm);
+  visibility: hidden;
+}
+
+.item {
+  inline-size: var(--squilp-size-card-sm);
+  border-radius: var(--squilp-radius-control);
+  cursor: pointer;
+}
+
+.item:focus-visible {
+  outline: var(--squilp-border-width-thick) solid var(--squilp-color-border-focus);
+  outline-offset: var(--squilp-border-width-thick);
+}
+
+.hidden {
+  position: absolute;
+  inline-size: var(--squilp-border-width-thin);
+  block-size: var(--squilp-border-width-thin);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* One round at a time, chosen with the pager. */
+@container (width < 40rem) {
+  .pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--squilp-space-inline-sm);
+    padding-block-end: var(--squilp-space-stack-sm);
+  }
+
+  .pagerName {
+    text-align: center;
+  }
+
+  .scroll {
+    overflow-x: visible;
+  }
+
+  .tree {
+    inline-size: auto;
+  }
+
+  .section:not(.current),
+  .round:not(.shown),
+  .roundName {
+    display: none;
+  }
+
+  .section {
+    display: block;
+  }
+
+  .slot {
+    flex: none;
+  }
+
+  .item {
+    flex: 1;
+    inline-size: auto;
+  }
+
+  .slot.empty {
+    display: none;
+  }
+
+  .slot::before,
+  .slot::after {
+    display: none;
+  }
+}

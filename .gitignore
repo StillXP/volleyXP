@@ -7,3 +7,9 @@ dist/
 # Build output
 .next/
 *.tsbuildinfo
+
+# Storybook and Expo
+storybook-static/
+.expo/
+expo-env.d.ts
+.rnstorybook/storybook.requires.ts

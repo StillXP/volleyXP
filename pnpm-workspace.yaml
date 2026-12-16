@@ -7,12 +7,20 @@ allowBuilds:
   prisma: true
   # Their install scripts only check a binary the platform package already has.
   esbuild: false
+  '@parcel/watcher': false
   sharp: false
   # Only installs agent skills.
   '@trpc/client': false
   '@trpc/server': false
 # Lock In is not on npm: built copies live in vendor/ until the app has moved to Squilp.
+minimumReleaseAgeExclude:
+  - '@squilp/core@0.2.0'
+  - '@squilp/react-native@0.2.0'
+  - '@squilp/react@0.2.0'
+  - '@squilp/tokens@0.2.0'
 overrides:
   '@lockin/icons': file:vendor/lockin-icons-0.1.0.tgz
   '@lockin/react': file:vendor/lockin-react-0.1.0.tgz
   '@lockin/tokens': file:vendor/lockin-tokens-0.1.0.tgz
+  # One version of React's types, so the packages' types agree.
+  '@types/react': 19.3.3
