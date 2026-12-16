@@ -2,7 +2,7 @@
 
 ## Overview
 
-Standings table shows a pool's standings on Squilp's Data table: rank, team, played, record and set ratio, with the teams that reach the playoffs marked (0127). It lives in VolleyXP's product layer. Status: Alpha on web, iOS and Android.
+Standings table shows a pool's standings on Squilp's Data table: rank, team, played, record and set ratio, with the teams that reach the playoffs marked (0127). It lives in VolleyXP's product layer. Status: Beta on web, iOS and Android.
 
 ```tsx
 import { StandingsTable } from '@volleyxp/react'; // or '@volleyxp/react-native'
@@ -43,7 +43,7 @@ Data table with five columns: Rank, Team (Team identity, as the row header), Pla
 
 - **Role:** a table named by its caption, with each team as its row's header.
 - **Announced:** ranks, records and ratios as Squilp's formatting helpers say them, such as "tied for 3rd" and "4 wins, 0 losses". The playoffs are said in words by the badge and the note, never by color alone.
-- **Test record:** not tested yet.
+- **Test record:** tested on 2026-12-16 by StillXP with VoiceOver and Safari on iOS and NVDA with Chrome on the web, VoiceOver on iOS, and TalkBack and Accessibility Scanner on Android. macOS VoiceOver is not tested yet (0024).
 
 ## Tokens
 
@@ -62,4 +62,5 @@ Data table's, Badge's and Team identity's tokens, `color.text.muted`, `space.sta
 
 ## Changelog
 
+- At Beta, after screen reader, keyboard and text scaling tests on web, iOS and Android, with its Figma component and Code Connect template.
 - First version, at Alpha.

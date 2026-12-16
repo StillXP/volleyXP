@@ -2,7 +2,7 @@
 
 ## Overview
 
-Schedule list shows matches under headings, grouped by day, court or round, with tabs to choose the grouping (0128). It lives in VolleyXP's product layer, built from Squilp's Heading, List, Badge and Tabs. Status: Alpha on web, iOS and Android.
+Schedule list shows matches under headings, grouped by day, court or round, with tabs to choose the grouping (0128). It lives in VolleyXP's product layer, built from Squilp's Heading, List, Badge and Tabs. Status: Beta on web, iOS and Android.
 
 ```tsx
 import { ScheduleList } from '@volleyxp/react'; // or '@volleyxp/react-native'
@@ -43,7 +43,7 @@ Each group is a heading in `heading.xs` over a List. Each row is a match: the te
 
 - **Role:** each group is a heading at `headingLevel` and a list named by it. Tabs, when shown, follow Tabs' pattern.
 - **Announced:** each match's teams, time, court and round, then its status in words.
-- **Test record:** not tested yet.
+- **Test record:** tested on 2026-12-16 by StillXP with VoiceOver and Safari on iOS and NVDA with Chrome on the web, VoiceOver on iOS, and TalkBack and Accessibility Scanner on Android. macOS VoiceOver is not tested yet (0024).
 
 ## Tokens
 
@@ -62,4 +62,5 @@ Heading's, List's, Badge's and Tabs' tokens, `color.text.muted`, `space.stack.sm
 
 ## Changelog
 
+- At Beta, after screen reader, keyboard and text scaling tests on web, iOS and Android, with its Figma component and Code Connect template.
 - First version, at Alpha.
