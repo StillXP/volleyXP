@@ -6,7 +6,7 @@
     "dev": "pnpm --filter @volley/app dev",
     "build": "pnpm build:ui && pnpm --filter @volley/bracket build && pnpm --filter @volley/app build",
     "storybook": "pnpm --filter @volley/bracket storybook",
-    "test": "node --test \"lint/*.test.js\" && pnpm --recursive test:run",
+    "test": "node --test \"lint/*.test.js\" && pnpm --recursive --workspace-concurrency=1 test:run",
     "type-check": "pnpm build:ui && pnpm --filter @volley/app generate && pnpm --recursive type-check",
     "vendor:lockin": "node scripts/vendor-lockin.mjs",
     "build:ui": "pnpm --filter \"./packages/{core,react,react-native}\" build",
