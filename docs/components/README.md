@@ -15,4 +15,4 @@ VolleyXP's product layer, built only from [Squilp](https://squilp.vercel.app) co
 
 Dev Mode shows these components' code from `packages/react/figma`. They publish to the Squilp Figma library, the one library Figma allows Code Connect for, beside Squilp's own templates: publishing from either repo leaves the other's in place.
 
-After changing a template or a prop it names, set `FIGMA_ACCESS_TOKEN` and `SQUILP_LIBRARY_KEY` in the root `.env` and run `pnpm --filter @volleyxp/react figma:connect`. Stat tile and Schedule list have no Figma component yet.
+After changing a template or a prop it names, set `FIGMA_ACCESS_TOKEN` and `SQUILP_LIBRARY_KEY` in the root `.env` and run `pnpm --filter @volleyxp/react figma:connect`.

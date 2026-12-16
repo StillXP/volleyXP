@@ -70,3 +70,11 @@ test('Team identity leaves out its defaults', () => {
   assert.equal(render('TeamIdentity.figma.js', { name: 'Dig Deep', showDetail: false, size: 'md' }), '<TeamIdentity name="Dig Deep" />');
   assert.equal(render('TeamIdentity.figma.js', { name: 'Dig Deep', showDetail: true, detail: 'Seed 2', size: 'lg' }), '<TeamIdentity name="Dig Deep" detail="Seed 2" size="lg" />');
 });
+
+test('Stat tile and Schedule list leave out their defaults', () => {
+  const tile = { label: 'Matches won', value: '9', detail: 'of 12 played', showDetail: true, change: '+3 since last week', showChange: true, tone: 'positive' };
+  assert.equal(render('StatTile.figma.js', tile), `<StatTile label="Matches won" value="9" detail="of 12 played" change={{ text: "+3 since last week", tone: 'positive' }} />`);
+  assert.equal(render('StatTile.figma.js', { ...tile, showDetail: false, showChange: false }), '<StatTile label="Matches won" value="9" />');
+  assert.doesNotMatch(render('ScheduleList.figma.js', { tabs: 'false' }), /groupings/);
+  assert.match(render('ScheduleList.figma.js', { tabs: 'true' }), /groupings=\{\['day', 'court', 'round'\]\}/);
+});

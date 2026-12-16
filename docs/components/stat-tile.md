@@ -28,7 +28,7 @@ A Card holding the label in `label.md` and `color.text.muted`, the figure in `he
 ## Platform notes
 
 - **Web and iOS and Android:** the same Card.
-- **Figma:** its page in the Squilp Figma library waits until the Squilp library publishes Card (0130).
+- **Figma:** a Stat tile component set, tones neutral, positive and negative, on its page in the Squilp Figma library, on Card's surface.
 - Screenshots come with the Beta release.
 
 ## Accessibility

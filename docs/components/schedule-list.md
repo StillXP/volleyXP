@@ -36,7 +36,7 @@ Each group is a heading in `heading.xs` over a List. Each row is a match: the te
 
 - **Web and iOS and Android:** the same.
 - **Time zones:** times and days are the venue's, in `timeZone`; the zone is named when the viewer's clock shows another time.
-- **Figma:** its page in the Squilp Figma library waits until the Squilp library publishes List (0130).
+- **Figma:** a Schedule list component set, with and without tabs, on its page in the Squilp Figma library, built from the library's Heading, List, Badge and Tabs.
 - Screenshots come with the Beta release.
 
 ## Accessibility
