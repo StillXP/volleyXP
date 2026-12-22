@@ -201,8 +201,8 @@ importers:
         specifier: 10.0.1
         version: 10.0.1(eslint@10.15.0(jiti@2.6.1)(supports-color@8.1.1))
       '@squilp/tokens':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.3.0
+        version: 0.3.0
       eslint:
         specifier: 10.15.0
         version: 10.15.0(jiti@2.6.1)(supports-color@8.1.1)
@@ -222,14 +222,14 @@ importers:
         specifier: 12.0.1
         version: 12.0.1(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       '@squilp/core':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.3.0
+        version: 0.3.0
       '@squilp/react-native':
-        specifier: 0.2.0
-        version: 0.2.0(react-native-svg@15.16.0(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+        specifier: 0.3.0
+        version: 0.3.0(@react-native-community/datetimepicker@9.2.1(@expo/dom-webview@58.0.2)(@expo/log-box@58.0.16)(@expo/metro-runtime@58.0.19)(expo-router@58.0.34)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native-svg@15.16.0(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       '@squilp/tokens':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.3.0
+        version: 0.3.0
       expo:
         specifier: 58.1.1
         version: 58.1.1(@babel/core@7.29.0(supports-color@8.1.1))(@expo/dom-webview@58.0.2)(@expo/log-box@58.0.16)(@expo/metro-runtime@58.0.19)(expo-router@58.0.34)(react-dom@19.3.1(react@19.3.0))(react-native-worklets@0.13.0(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)(typescript@6.0.3)
@@ -283,11 +283,11 @@ importers:
   apps/storybook:
     dependencies:
       '@squilp/react':
-        specifier: 0.2.0
-        version: 0.2.0(react@19.3.1)
+        specifier: 0.3.0
+        version: 0.3.0(react@19.3.1)
       '@squilp/tokens':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.3.0
+        version: 0.3.0
       '@volleyxp/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -345,19 +345,19 @@ importers:
         version: 2.2.0(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))
       '@react-native-community/datetimepicker':
         specifier: 9.2.1
-        version: 9.2.1(@expo/dom-webview@58.0.2)(@expo/log-box@58.0.16)(@expo/metro-runtime@58.0.19)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+        version: 9.2.1(@expo/dom-webview@58.0.2)(@expo/log-box@58.0.16)(@expo/metro-runtime@58.0.19)(expo-router@58.0.34)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       '@react-native-community/slider':
         specifier: 5.2.1
         version: 5.2.1
       '@squilp/react-native':
-        specifier: 0.2.0
-        version: 0.2.0(react-native-svg@15.16.0(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+        specifier: 0.3.0
+        version: 0.3.0(@react-native-community/datetimepicker@9.2.1(@expo/dom-webview@58.0.2)(@expo/log-box@58.0.16)(@expo/metro-runtime@58.0.19)(expo-router@58.0.34)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native-svg@15.16.0(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       '@squilp/tokens':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.3.0
+        version: 0.3.0
       '@storybook/react-native':
         specifier: 11.0.1
-        version: 11.0.1(c1ea0b4a718483c87a79591e1efe5110)
+        version: 11.0.1(b2ac445c9d2557aaf2c0c276b6fd9ca9)
       '@volleyxp/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -414,11 +414,11 @@ importers:
         specifier: ^7.7.0
         version: 7.7.0(prisma@7.7.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3)
       '@squilp/react':
-        specifier: 0.2.0
-        version: 0.2.0(react@19.3.1)
+        specifier: 0.3.0
+        version: 0.3.0(react@19.3.1)
       '@squilp/tokens':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.3.0
+        version: 0.3.0
       '@tanstack/react-query':
         specifier: ^5.99.2
         version: 5.99.2(react@19.3.1)
@@ -583,8 +583,8 @@ importers:
   packages/core:
     dependencies:
       '@squilp/core':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.3.0
+        version: 0.3.0
     devDependencies:
       typescript:
         specifier: 6.0.3
@@ -593,11 +593,11 @@ importers:
   packages/react:
     dependencies:
       '@squilp/react':
-        specifier: 0.2.0
-        version: 0.2.0(react@19.3.1)
+        specifier: 0.3.0
+        version: 0.3.0(react@19.3.1)
       '@squilp/tokens':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.3.0
+        version: 0.3.0
       '@volleyxp/core':
         specifier: workspace:*
         version: link:../core
@@ -627,14 +627,14 @@ importers:
   packages/react-native:
     dependencies:
       '@squilp/core':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.3.0
+        version: 0.3.0
       '@squilp/react-native':
-        specifier: 0.2.0
-        version: 0.2.0(react-native-svg@15.16.0(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+        specifier: 0.3.0
+        version: 0.3.0(@react-native-community/datetimepicker@9.2.1(@expo/dom-webview@58.0.2)(@expo/log-box@58.0.16)(@expo/metro-runtime@58.0.19)(expo-router@58.0.34)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native-svg@15.16.0(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       '@squilp/tokens':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.3.0
+        version: 0.3.0
       '@volleyxp/core':
         specifier: workspace:*
         version: link:../core
@@ -647,7 +647,7 @@ importers:
         version: 0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)
       '@storybook/react-native':
         specifier: 11.0.1
-        version: 11.0.1(c1ea0b4a718483c87a79591e1efe5110)
+        version: 11.0.1(b2ac445c9d2557aaf2c0c276b6fd9ca9)
       '@testing-library/react-native':
         specifier: 14.1.1
         version: 14.1.1(jest@30.5.2(@types/node@20.19.39)(esbuild-register@3.6.0(esbuild@0.25.12)(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(test-renderer@1.3.3(@types/react@19.3.3)(react@19.3.0))
@@ -3543,26 +3543,27 @@ packages:
   '@sinonjs/fake-timers@15.5.0':
     resolution: {integrity: sha512-i7HpIYIsUmdSTQbtBjs2b3VqMgDsVDWfzVPV3MuUrXVqJNZmzFB8YJeM9SPms2bGg5zg7HvKH31sPS1WoLLRFg==}
 
-  '@squilp/core@0.2.0':
-    resolution: {integrity: sha512-epeOsEHeDCg6ZQnx20onsxOOUqxvOpYfgCrXzbdwtNKeAeplCM0PnaKv1PR6ow9ZIaKHal4+dE2esBmYCYxeNw==}
+  '@squilp/core@0.3.0':
+    resolution: {integrity: sha512-C9WRRnxGcaG9B5Qgw0QdEgmtBZAAzKH4hY7cy9DEXd+ULTrxB7pYNgs1SjxmwBE6sXRLxTFuVGKCSQaPqrdmMg==}
     engines: {node: '>=24'}
 
-  '@squilp/react-native@0.2.0':
-    resolution: {integrity: sha512-UeQHowWS4KLldT4ArYI8tjNgqe1SAFWfGn0LLcbAf+YAvEF8o2tNqFZK21XJRZ08ckfjMw4gy8oCaurzmY6VkQ==}
+  '@squilp/react-native@0.3.0':
+    resolution: {integrity: sha512-wGydr1psa7o+xsK05aWn6HvSPcbMnyrrvzmnGsl7xtJ8d8egSx4KWlnoNE1HN31PARBUhOS9B3SmaeUpdrhR9g==}
     engines: {node: '>=24'}
     peerDependencies:
+      '@react-native-community/datetimepicker': ^9.0.0
       react: ^19.0.0
       react-native: '>=0.86.0'
       react-native-svg: ^15.0.0
 
-  '@squilp/react@0.2.0':
-    resolution: {integrity: sha512-MnEV4RcvR2mG+jjS2b6WIc6mzo0kqhpBjkubiba3bA9VyVpIT/e8dDbyE8mswnkXCASTrX0qByXPIJqXwwAR4g==}
+  '@squilp/react@0.3.0':
+    resolution: {integrity: sha512-WqlXcRkOtry06Qj5ZtTMHYl0XuU+w8mGN+4gfhq/zxFCihBaFcB7ukJTVGzvD7cKmSifpu594LmsA+Q6kBrdKA==}
     engines: {node: '>=24'}
     peerDependencies:
       react: ^19.0.0
 
-  '@squilp/tokens@0.2.0':
-    resolution: {integrity: sha512-EmWRqZKW03IgoGIpXT4ovFuRby5VPWk9ZkK1BqXotR4FtsYj/o5MkDDd3m5MICd1pyhgiVWN2yRsyafwZMwgBQ==}
+  '@squilp/tokens@0.3.0':
+    resolution: {integrity: sha512-nJJzbQTg5w8frJAHOiGxr0YdpW/QHvCLLpUiuyaWL9ZY5Nr6gEJWMB0SWK8iK3NO8eVkXa/Hf6KcOpaIYzjXhA==}
     engines: {node: '>=24'}
 
   '@standard-schema/spec@1.1.0':
@@ -10863,7 +10864,7 @@ snapshots:
       merge-options: 3.0.4
       react-native: 0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)
 
-  '@react-native-community/datetimepicker@9.2.1(@expo/dom-webview@58.0.2)(@expo/log-box@58.0.16)(@expo/metro-runtime@58.0.19)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)':
+  '@react-native-community/datetimepicker@9.2.1(@expo/dom-webview@58.0.2)(@expo/log-box@58.0.16)(@expo/metro-runtime@58.0.19)(expo-router@58.0.34)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)':
     dependencies:
       invariant: 2.2.4
       react: 19.3.0
@@ -10874,6 +10875,7 @@ snapshots:
       - '@expo/dom-webview'
       - '@expo/log-box'
       - '@expo/metro-runtime'
+      - expo-router
 
   '@react-native-community/netinfo@12.0.1(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)':
     dependencies:
@@ -11282,23 +11284,24 @@ snapshots:
     dependencies:
       '@sinonjs/commons': 3.0.1
 
-  '@squilp/core@0.2.0': {}
+  '@squilp/core@0.3.0': {}
 
-  '@squilp/react-native@0.2.0(react-native-svg@15.16.0(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)':
+  '@squilp/react-native@0.3.0(@react-native-community/datetimepicker@9.2.1(@expo/dom-webview@58.0.2)(@expo/log-box@58.0.16)(@expo/metro-runtime@58.0.19)(expo-router@58.0.34)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native-svg@15.16.0(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)':
     dependencies:
-      '@squilp/core': 0.2.0
-      '@squilp/tokens': 0.2.0
+      '@react-native-community/datetimepicker': 9.2.1(@expo/dom-webview@58.0.2)(@expo/log-box@58.0.16)(@expo/metro-runtime@58.0.19)(expo-router@58.0.34)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+      '@squilp/core': 0.3.0
+      '@squilp/tokens': 0.3.0
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)
       react-native-svg: 15.16.0(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
 
-  '@squilp/react@0.2.0(react@19.3.1)':
+  '@squilp/react@0.3.0(react@19.3.1)':
     dependencies:
-      '@squilp/core': 0.2.0
-      '@squilp/tokens': 0.2.0
+      '@squilp/core': 0.3.0
+      '@squilp/tokens': 0.3.0
       react: 19.3.1
 
-  '@squilp/tokens@0.2.0': {}
+  '@squilp/tokens@0.3.0': {}
 
   '@standard-schema/spec@1.1.0': {}
 
@@ -11581,7 +11584,7 @@ snapshots:
       - react-dom
       - typescript
 
-  '@storybook/react-native@11.0.1(c1ea0b4a718483c87a79591e1efe5110)':
+  '@storybook/react-native@11.0.1(b2ac445c9d2557aaf2c0c276b6fd9ca9)':
     dependencies:
       '@gorhom/portal': 1.0.14(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       '@storybook/mcp': 11.0.5(typescript@6.0.3)
@@ -11612,7 +11615,7 @@ snapshots:
       ws: 8.23.2
     optionalDependencies:
       '@gorhom/bottom-sheet': 5.2.14(6e13b2d3c6146b70fbd9220cfda71051)
-      '@react-native-community/datetimepicker': 9.2.1(@expo/dom-webview@58.0.2)(@expo/log-box@58.0.16)(@expo/metro-runtime@58.0.19)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+      '@react-native-community/datetimepicker': 9.2.1(@expo/dom-webview@58.0.2)(@expo/log-box@58.0.16)(@expo/metro-runtime@58.0.19)(expo-router@58.0.34)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       '@react-native-community/slider': 5.2.1
       react-native-gesture-handler: 3.3.0(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       react-native-reanimated: 4.7.1(react-native-worklets@0.13.0(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/metro-config@0.89.0(@babel/core@7.29.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)

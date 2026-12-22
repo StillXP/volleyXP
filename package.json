@@ -19,7 +19,7 @@
     "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
     "@eslint/css": "2.0.1",
     "@eslint/js": "10.0.1",
-    "@squilp/tokens": "0.2.0",
+    "@squilp/tokens": "0.3.0",
     "eslint": "10.15.0",
     "typescript-eslint": "8.74.0"
   },
