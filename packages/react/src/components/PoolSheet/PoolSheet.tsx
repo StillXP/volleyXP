@@ -2,6 +2,7 @@ import { DataTable, Icon } from '@squilp/react';
 import textStyles from '@squilp/tokens/text-styles.module.css';
 import { poolSheetRows, poolSheetWords, type PoolSheetCell, type PoolSheetRow, type PoolSheetProps as SharedPoolSheetProps } from '@volleyxp/core';
 import type { ReactNode } from 'react';
+import { Destination } from '../destination.js';
 import styles from './PoolSheet.module.css';
 
 export type PoolSheetProps = SharedPoolSheetProps;
@@ -39,8 +40,9 @@ function Result({ cell, onMatchPress }: { cell: PoolSheetCell; onMatchPress?: (m
 
 // A pool sheet on Squilp's Data table (0146): a row for each team and a column
 // for each opponent, so a team's whole record reads across its row. On narrow
-// screens Data table turns each team into a card of its matches.
-export function PoolSheet({ teams, matches, caption, hideCaption, onMatchPress }: PoolSheetProps) {
+// screens Data table turns each team into a card of its matches. Once every
+// match has a winner, each team's destination shows beside its name (0148).
+export function PoolSheet({ teams, matches, caption, hideCaption, onMatchPress, onDestinationPress }: PoolSheetProps) {
   const rows = poolSheetRows(teams, matches);
   const columns: { key: string; header: string; cell?: (row: PoolSheetRow) => ReactNode; value?: (row: PoolSheetRow) => string; rowHeader?: boolean }[] = [
     {
@@ -55,7 +57,8 @@ export function PoolSheet({ teams, matches, caption, hideCaption, onMatchPress }
               {row.seed}
             </span>
           )}
-          {row.name}
+          <span className={styles.name}>{row.name}</span>
+          {row.destination && <Destination team={row.name} teamId={row.teamId} destination={row.destination} onPress={onDestinationPress} />}
         </span>
       ),
     },

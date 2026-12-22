@@ -35,6 +35,18 @@ New (0146). Stories: VolleyXP/Pool sheet (One set matches, Set scores, In progre
 - [ ] A win and a loss are clear without color, by the check or cross and the words, in light, dark and high contrast.
 - [ ] Text scaling: at 200% browser zoom and at the largest Dynamic Type and font scale, results stay readable and nothing is cut off.
 
+## Destination tags
+
+New (0148), on Squilp's link Tag (Squilp's 0147). Stories: VolleyXP/Pool sheet (Final, Final on phone, Not final yet) and VolleyXP/Standings table (Destinations, Destinations on phone). Native: the Final and Destinations stories.
+
+- [ ] Tab reaches each destination link once, after the team, and it is read as a link with the team in its name, such as "Net Gains advances to Gold bracket, link". "Eliminated" is not a stop.
+- [ ] Web: moving down the Team column, the row header reads the name and the destination once each. Note how much repeats: the link's name says the team again.
+- [ ] Enter follows the link on the web; a double tap follows it on iOS and Android.
+- [ ] iOS and Android: the team's name and its seed are read as one element, then the destination as its own link. "Eliminated" is read as text.
+- [ ] Not final yet: no destination is read while a match is unfinished.
+- [ ] Standings table: a team with a destination has no "Playoffs" badge, and the note under the table still reads.
+- [ ] Gold, Silver and Eliminated are clear without color, by the words and the arrow, in light, dark and high contrast.
+
 ## Recording the results
 
-Write the dates in the Accessibility section of [Bracket](components/bracket.md) or [Pool sheet](components/pool-sheet.md). Anything that fails: open an issue with the component, platform, technology, what was said and what should have been said.
+Write the dates in the Accessibility section of [Bracket](components/bracket.md), [Pool sheet](components/pool-sheet.md) or [Standings table](components/standings-table.md). Anything that fails: open an issue with the component, platform, technology, what was said and what should have been said.

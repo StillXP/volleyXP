@@ -43,3 +43,32 @@ export const NoPlayoffs: Story = {
 export const Phone: Story = {
   decorators: [(Story) => <div style={{ inlineSize: '22rem' }}>{Story()}</div>],
 };
+
+// Once each team's next stop is settled, its destination replaces Playoffs (0148).
+const gold = { label: 'Gold bracket', tone: 'success' as const, href: '#gold' };
+const silver = { label: 'Silver bracket', tone: 'info' as const, href: '#silver' };
+const out = { label: 'Eliminated' };
+
+export const Destinations: Story = {
+  args: {
+    teams: [
+      { ...team('Dig Deep', 4, 0, 8, 1), destination: gold },
+      { ...team('Net Gains VC', 3, 1, 6, 3), destination: gold },
+      { ...team('Sandstorm', 2, 2, 5, 5, 3), destination: silver },
+      { ...team('Block Party', 2, 2, 4, 5, 3), destination: silver },
+      { ...team('Ace Ventura', 0, 4, 1, 8), destination: out },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText('Playoffs')).toBeNull();
+    await expect(canvas.getByRole('link', { name: 'Dig Deep advances to Gold bracket' })).toHaveAttribute('href', '#gold');
+    await expect(canvas.getByRole('link', { name: 'Sandstorm advances to Silver bracket' })).toBeVisible();
+    await expect(canvas.getByText('Eliminated')).toBeVisible();
+    await expect(canvas.queryByRole('link', { name: /Eliminated/ })).toBeNull();
+  },
+};
+
+export const DestinationsOnPhone: Story = {
+  ...Destinations,
+  decorators: [(Story) => <div style={{ inlineSize: '22rem' }}>{Story()}</div>],
+};
