@@ -11,6 +11,7 @@ import { authClient } from "../../../lib/auth-client";
 import { statusTag } from "../../../lib/tournamentStatus";
 import { useDocumentTitle } from "../../../lib/useDocumentTitle";
 import { Page, section, heading, muted, errorText } from "../../../components/PageShell";
+import { TournamentAbout } from "../../../components/TournamentAbout";
 
 const TEAM_SIZE_OPTIONS: RadioOption[] = [
   { value: "2", label: "Doubles", description: "2 players per team." },
@@ -83,13 +84,14 @@ export default function TournamentPage() {
         <h1 style={{ font: cssVars.typography.heading.lg, color: cssVars.color.text.primary }}>{tournament.name}</h1>
         <Tag tone={status.tone} size="sm">{status.label}</Tag>
       </div>
-      {tournament.description ? <p style={{ ...muted, marginTop: cssVars.space.sm }}>{tournament.description}</p> : null}
       {tournament.location ? (
         <p style={{ ...muted, marginTop: cssVars.space.xs }}>
           {tournament.location.name}
           {tournament.location.address ? ` · ${tournament.location.address}` : ""}
         </p>
       ) : null}
+
+      <TournamentAbout tournamentId={tournament.id} description={tournament.description} isOwner={isOwner} />
 
       <section style={section} aria-labelledby="events-heading">
         <h2 id="events-heading" style={heading}>Events</h2>

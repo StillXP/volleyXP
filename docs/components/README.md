@@ -6,6 +6,8 @@ VolleyXP's product layer, built only from [Squilp](https://squilp.vercel.app) co
 | --- | --- |
 | [Bracket](bracket.md) | A tournament bracket, single or double elimination, that people can move through by keyboard and read on a phone. |
 | [Filter bar](filter-bar.md) | Filters for season, division and team, with a search and a result count. |
+| [Formatted text](formatted-text.md) | Text that people format with Markdown, such as a tournament's description. |
+| [Formatted text field](formatted-text-field.md) | Where a tournament's admins write its description, with a formatting toolbar and a preview. |
 | [Pool sheet](pool-sheet.md) | Every team's result against every other team in a pool, as on a paper pool sheet. |
 | [Schedule list](schedule-list.md) | Matches grouped by day, court or round. |
 | [Standings table](standings-table.md) | A pool's standings, with the teams that reach the playoffs marked. |

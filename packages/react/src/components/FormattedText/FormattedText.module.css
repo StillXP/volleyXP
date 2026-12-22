@@ -1,0 +1,32 @@
+/*
+ * Formatted text (0150): blocks are space.stack.sm apart, lists indent by
+ * space.inline.lg, and a quote has a thick color.border.default line at its
+ * start.
+ */
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-sm);
+  color: var(--squilp-color-text-default);
+  overflow-wrap: anywhere;
+}
+
+.text :where(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote) {
+  margin: 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xs);
+  padding-inline-start: var(--squilp-space-inline-lg);
+}
+
+.quote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xs);
+  border-inline-start: var(--squilp-border-width-thick) solid var(--squilp-color-border-default);
+  padding-inline-start: var(--squilp-space-inline-md);
+  color: var(--squilp-color-text-muted);
+}

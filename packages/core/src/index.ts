@@ -8,3 +8,4 @@ export * from './pool.js';
 export * from './destination.js';
 export * from './schedule.js';
 export * from './filter.js';
+export * from './formatted-text.js';
