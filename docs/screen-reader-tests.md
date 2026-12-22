@@ -19,6 +19,22 @@ Retest after the redesign to match VolleyXP (0088, 0090, 0091). Stories: VolleyX
 - [ ] The winner is clear without color, in bold with a filled set count and named "won", in light, dark and high contrast. The team path highlight on hover is extra and needs no announcement.
 - [ ] Text scaling: at 200% browser zoom and at the largest Dynamic Type and font scale, the details stay readable and their actions reachable.
 
+## Pool sheet
+
+New (0146). Stories: VolleyXP/Pool sheet (One set matches, Set scores, In progress, Pressable matches, Phone). Native: VolleyXP/Pool sheet.
+
+- [ ] Web: the table is announced with its caption, "Pool A sheet", and its size. Table navigation (Ctrl+Alt+arrows in NVDA, VO+arrows in VoiceOver) moves cell by cell.
+- [ ] Web: moving across a row reads the column header (the opponent) once, then the result as one sentence from the row team's side, such as "Dig Deep lost to Sandstorm, 15 to 21". The score and the icon are not read a second time.
+- [ ] Web: moving down a column reads the row header, such as "Seed 5 Sandstorm", then the result.
+- [ ] A team's own cell is read as blank, with nothing else.
+- [ ] Set scores: a longer match is read as sets, such as "won against Block Party, 2 sets to 1". A forfeit says "by forfeit".
+- [ ] In progress: a live match says "live" and its score; an upcoming one says "upcoming" with its court and time; one without a time says "not scheduled".
+- [ ] Pressable matches: each result is a button with the same sentence, Tab reaches each in turn, and Enter or Space opens it. A team's own cell is not a stop.
+- [ ] Phone: each team is a card, its name read first, then each opponent's name and the result. Note how the team's own empty line reads: it is a known gap (0146).
+- [ ] iOS and Android: each team's name is read with its seed, and each result as the same sentence; pressable ones are buttons.
+- [ ] A win and a loss are clear without color, by the check or cross and the words, in light, dark and high contrast.
+- [ ] Text scaling: at 200% browser zoom and at the largest Dynamic Type and font scale, results stay readable and nothing is cut off.
+
 ## Recording the results
 
-Write the dates in the Accessibility section of [Bracket](components/bracket.md). Anything that fails: open an issue with the component, platform, technology, what was said and what should have been said.
+Write the dates in the Accessibility section of [Bracket](components/bracket.md) or [Pool sheet](components/pool-sheet.md). Anything that fails: open an issue with the component, platform, technology, what was said and what should have been said.
