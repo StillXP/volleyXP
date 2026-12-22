@@ -66,6 +66,12 @@ test('Standings table reads advancing from its note', () => {
   assert.equal(render('StandingsTable.figma.js', { ...values, showNote: false, showCaption: false }), '<StandingsTable caption="Pool A" teams={teams} hideCaption />');
 });
 
+test('Pool sheet reads its caption, and hides it when asked', () => {
+  const values = { caption: 'Pool A sheet', showCaption: true, layout: 'table' };
+  assert.equal(render('PoolSheet.figma.js', values), '<PoolSheet caption="Pool A sheet" teams={teams} matches={matches} />');
+  assert.equal(render('PoolSheet.figma.js', { ...values, showCaption: false, layout: 'stacked' }), '<PoolSheet caption="Pool A sheet" teams={teams} matches={matches} hideCaption />');
+});
+
 test('Team identity leaves out its defaults', () => {
   assert.equal(render('TeamIdentity.figma.js', { name: 'Dig Deep', showDetail: false, size: 'md' }), '<TeamIdentity name="Dig Deep" />');
   assert.equal(render('TeamIdentity.figma.js', { name: 'Dig Deep', showDetail: true, detail: 'Seed 2', size: 'lg' }), '<TeamIdentity name="Dig Deep" detail="Seed 2" size="lg" />');
