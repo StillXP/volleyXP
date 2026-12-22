@@ -12,7 +12,10 @@
     "build:ui": "pnpm --filter \"./packages/{core,react,react-native}\" build",
     "storybook:ui": "pnpm --filter @volleyxp/storybook dev",
     "storybook:native": "pnpm --filter @volleyxp/storybook-native dev",
-    "lint": "eslint . --max-warnings 0"
+    "lint": "eslint . --max-warnings 0",
+    "squilp:local": "node scripts/squilp.mjs local",
+    "squilp:npm": "node scripts/squilp.mjs npm",
+    "squilp:status": "node scripts/squilp.mjs status"
   },
   "devDependencies": {
     "typescript": "^5.4.5",

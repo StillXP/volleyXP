@@ -29,4 +29,17 @@ pnpm type-check && pnpm lint && pnpm test
 
 The first `pnpm test` needs Chromium for the stories: `pnpm --filter @volleyxp/storybook exec playwright install chromium`.
 
+## With a local Squilp
+
+While a change needs Squilp work that is not on npm yet, use a Squilp clone beside this one, at `../squilp` or wherever `SQUILP_PATH` says (Squilp's 0151):
+
+```sh
+(cd ../squilp && pnpm install && pnpm build)
+pnpm squilp:local       # @squilp packages now come from the clone
+pnpm squilp:status
+pnpm squilp:npm         # back to npm, as the lockfile has them
+```
+
+After a Squilp change, rebuild it there (`pnpm build`, or `pnpm exec turbo watch build`) and restart Storybook or Metro. Neither the lockfile nor any `package.json` changes, so nothing local is committed. CI and Vercel use npm, so a pull request that needs new Squilp code merges once Squilp has released it. Type checks can differ in local mode, as Squilp brings its own copy of React's types: the npm one is the check that counts.
+
 Numbers such as 0084 in the component code are [Squilp's decision records](https://github.com/StillXP/squilp/tree/main/decisions): the components were built there first (0137).

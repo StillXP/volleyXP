@@ -187,6 +187,8 @@ overrides:
   '@lockin/tokens': file:vendor/lockin-tokens-0.1.0.tgz
   '@types/react': 19.3.3
 
+pnpmfileChecksum: sha256-anS4Ct4gQomCU5H63vVcLCj3PNelq8tqVK0wjd9IoB8=
+
 importers:
 
   .:
