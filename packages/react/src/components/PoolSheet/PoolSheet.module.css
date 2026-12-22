@@ -1,0 +1,148 @@
+/*
+ * Pool sheet (0146): Data table with a result in each cell. A win has a
+ * success surface and a check, a loss a danger surface and a cross; the words
+ * and the icon carry the result, so color is never alone. A team's own cell is
+ * an empty subtle block.
+ */
+.sheet {
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+.team {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--squilp-space-inline-xs);
+}
+
+.seed {
+  color: var(--squilp-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.result {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  /* With few teams the columns are wide: a result stays the size of three large controls. */
+  max-inline-size: calc(var(--squilp-size-control-lg) * 3);
+  min-block-size: var(--squilp-size-control-md);
+  padding: var(--squilp-space-inset-sm);
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  border-radius: var(--squilp-radius-control);
+  background: none;
+  color: var(--squilp-color-text-default);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.shown {
+  /* A score never breaks at its dash; a crowded sheet scrolls in its region instead. */
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-xs);
+}
+
+.won {
+  border-color: var(--squilp-color-border-success);
+  background: var(--squilp-color-background-success-subtle);
+}
+
+.lost {
+  border-color: var(--squilp-color-border-danger);
+  background: var(--squilp-color-background-danger-subtle);
+}
+
+.live {
+  color: var(--squilp-color-text-live);
+}
+
+.upcoming,
+.unscheduled {
+  color: var(--squilp-color-text-muted);
+}
+
+.self {
+  border-color: transparent;
+  background: var(--squilp-color-background-subtle);
+}
+
+.pressable {
+  cursor: pointer;
+}
+
+.pressable:hover .shown {
+  text-decoration: underline;
+}
+
+.pressable:focus-visible {
+  outline: var(--squilp-border-width-thick) solid var(--squilp-color-border-focus);
+  outline-offset: var(--squilp-border-width-thick);
+}
+
+/*
+ * Below 40rem, the size-class-medium token, Data table shows each team as a
+ * card of labeled matches (a container query can't read a custom property).
+ * Results then keep their own width, so they line up at the end of the card.
+ */
+@container (width < 40rem) {
+  .result {
+    inline-size: auto;
+    padding-inline: var(--squilp-space-inset-md);
+  }
+
+  /*
+   * Squilp 0.2.0's Data table leaves its caption a table caption when the
+   * table becomes a block, so with no sort buttons beside it the caption
+   * shrinks to its longest word. Remove this once Data table fixes it.
+   */
+  .sheet caption {
+    display: block;
+  }
+}
+
+.hidden {
+  position: absolute;
+  inline-size: var(--squilp-border-width-thin);
+  block-size: var(--squilp-border-width-thin);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * A large pool scrolls sideways in Data table's region: the Team column stays
+ * in place, so every row still says whose results it holds.
+ */
+@container (width >= 40rem) {
+  .sheet th[scope='row'],
+  .sheet thead th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    border-inline-end: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  }
+
+  .sheet th[scope='row'] {
+    /* Above the results that scroll under it. */
+    z-index: var(--squilp-layer-base);
+    background-color: var(--squilp-color-background-page);
+  }
+
+  /*
+   * The corner keeps Data table's sticky layer; the other header cells drop
+   * to the base layer, so they scroll under it and still cover the results.
+   */
+  .sheet thead th:not(:first-child) {
+    z-index: var(--squilp-layer-base);
+  }
+
+  /* The caption keeps to the width of its words, so it can stay in place too. */
+  .sheet caption {
+    position: sticky;
+    inset-inline-start: 0;
+    inline-size: max-content;
+  }
+}
