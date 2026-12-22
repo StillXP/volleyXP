@@ -1,0 +1,32 @@
+/*
+ * Standings table (0127): Data table with a team cell that holds Team
+ * identity and, for teams that reach the playoffs, a Playoffs badge; and a
+ * note under the table in color.text.muted.
+ */
+.standings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-sm);
+}
+
+.team {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+  min-inline-size: 0;
+}
+
+.note {
+  margin: 0;
+  color: var(--squilp-color-text-muted);
+}
+
+.hidden {
+  position: absolute;
+  inline-size: var(--squilp-border-width-thin);
+  block-size: var(--squilp-border-width-thin);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

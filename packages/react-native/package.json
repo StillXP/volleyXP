@@ -1,0 +1,56 @@
+{
+  "name": "@volleyxp/react-native",
+  "version": "0.0.0",
+  "private": true,
+  "description": "VolleyXP's product layer for iOS and Android, built only from Squilp components and semantic tokens.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StillXP/volleyXP.git",
+    "directory": "packages/react-native"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "type-check": "tsc --noEmit",
+    "test:run": "jest"
+  },
+  "dependencies": {
+    "@squilp/core": "0.2.0",
+    "@squilp/react-native": "0.2.0",
+    "@squilp/tokens": "0.2.0",
+    "@volleyxp/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@jest/globals": "30.5.2",
+    "@react-native/jest-preset": "0.88.1",
+    "@storybook/react-native": "11.0.1",
+    "@testing-library/react-native": "14.1.1",
+    "@types/react": "19.3.3",
+    "expo": "58.1.1",
+    "jest": "30.5.2",
+    "jest-expo": "58.0.16",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-svg": "15.16.0",
+    "storybook": "11.0.3",
+    "test-renderer": "1.3.3",
+    "typescript": "6.0.3"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-native": ">=0.86.0",
+    "react-native-svg": "^15.0.0"
+  }
+}

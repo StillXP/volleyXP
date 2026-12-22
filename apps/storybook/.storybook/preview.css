@@ -1,0 +1,6 @@
+body {
+  margin: 0;
+  background: var(--squilp-color-background-page);
+  color: var(--squilp-color-text-default);
+  font-family: var(--squilp-text-family-default);
+}

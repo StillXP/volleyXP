@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "VolleyXP Storybook",
+    "slug": "volleyxp-storybook",
+    "version": "0.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic"
+  }
+}

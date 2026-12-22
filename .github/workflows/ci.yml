@@ -41,6 +41,9 @@ jobs:
         run: npm install --global "$(node -p "require('./package.json').packageManager")"
       - run: pnpm install --frozen-lockfile
       - run: pnpm type-check
+      - run: pnpm lint
+      - name: Install Chromium for the story tests
+        run: pnpm --filter @volleyxp/storybook exec playwright install --with-deps chromium
       - run: pnpm --filter @volley/app exec prisma migrate deploy
       - run: pnpm test
       - run: pnpm build

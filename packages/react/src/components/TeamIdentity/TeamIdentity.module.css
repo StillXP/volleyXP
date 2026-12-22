@@ -1,0 +1,56 @@
+/*
+ * Team identity (0125): a square crest and the team's name, with an optional
+ * detail under it. Long names end in an ellipsis, so the identity fits a
+ * table cell or a list row. A pressable one is a link or a button, tinted on
+ * hover, with the focus ring outside its edges.
+ */
+.team {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  color: var(--squilp-color-text-default);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.lg {
+  gap: var(--squilp-space-inline-md);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.name,
+.detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  color: var(--squilp-color-text-muted);
+}
+
+.pressable {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--squilp-radius-control);
+  background: none;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pressable:hover .name {
+  text-decoration: underline;
+}
+
+.pressable:focus-visible {
+  outline: var(--squilp-border-width-thick) solid var(--squilp-color-border-focus);
+  outline-offset: var(--squilp-border-width-thick);
+}

@@ -10,12 +10,13 @@ export default defineConfig({
     dedupe: ["react", "react-dom"],
     alias: {
       // Resolved from source, like Next does (see next.config.ts).
-      "@volley/bracket-model": path.join(bracketSrc, "bracket-model/index.ts"),
       "@volley/bracket": path.join(bracketSrc, "index.ts"),
     },
   },
   test: {
     environment: "node",
+    // Worker threads sometimes crash or hang Node 24 on Windows with this Vitest.
+    pool: "forks",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     // Lock In ships bundler-style ESM (extensionless imports); let Vite transform it.

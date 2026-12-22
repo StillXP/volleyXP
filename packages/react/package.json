@@ -1,0 +1,51 @@
+{
+  "name": "@volleyxp/react",
+  "version": "0.0.0",
+  "private": true,
+  "description": "VolleyXP's product layer for the web, built only from Squilp components and semantic tokens.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StillXP/volleyXP.git",
+    "directory": "packages/react"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build && tsc",
+    "type-check": "tsc --noEmit --emitDeclarationOnly false",
+    "figma:connect": "node --env-file-if-exists=../../.env figma/publish.js",
+    "test:run": "node --test"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "dependencies": {
+    "@squilp/react": "0.2.0",
+    "@squilp/tokens": "0.2.0",
+    "@volleyxp/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@figma/code-connect": "2.2.0",
+    "@storybook/react-vite": "11.0.3",
+    "@types/react": "19.3.3",
+    "react": "19.3.1",
+    "storybook": "11.0.3",
+    "typescript": "6.0.3",
+    "vite": "8.4.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

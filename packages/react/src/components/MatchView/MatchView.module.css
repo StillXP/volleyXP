@@ -1,0 +1,207 @@
+/*
+ * A match's details as VolleyXP shows them (0088), in a modal <dialog>. The
+ * browser draws its backdrop. Below 40rem of the viewport, the size-class-
+ * medium token, which a media query cannot read as a variable (0066), the
+ * actions stack at full width.
+ */
+.dialog {
+  inline-size: var(--squilp-size-overlay-md);
+  max-inline-size: calc(100% - 2 * var(--squilp-space-inset-md));
+  padding: 0;
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  border-radius: var(--squilp-radius-container);
+  background-color: var(--squilp-color-background-modal);
+  box-shadow: var(--squilp-elevation-modal);
+  color: var(--squilp-color-text-default);
+}
+
+/* Focused when it opens so screen readers announce it; there is nothing to press there. */
+.dialog:focus {
+  outline: none;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--squilp-space-inline-sm);
+  padding: var(--squilp-space-inset-md) var(--squilp-space-inset-lg);
+  border-block-end: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+}
+
+.heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xs);
+  min-inline-size: 0;
+}
+
+.section {
+  color: var(--squilp-color-text-accent);
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+}
+
+.status {
+  flex-shrink: 0;
+  text-transform: uppercase;
+}
+
+.upcoming {
+  color: var(--squilp-color-text-info);
+}
+
+.live {
+  color: var(--squilp-color-text-live);
+}
+
+.completed {
+  color: var(--squilp-color-text-success);
+}
+
+.score {
+  padding: var(--squilp-space-inset-md) var(--squilp-space-inset-lg) var(--squilp-space-inset-sm);
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xs);
+  padding-inline: var(--squilp-space-inset-lg);
+  color: var(--squilp-color-text-muted);
+}
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-xs);
+}
+
+.paths {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-sm);
+  padding: var(--squilp-space-inset-sm) var(--squilp-space-inset-lg) var(--squilp-space-inset-md);
+}
+
+.pathsHeading {
+  margin: 0;
+  color: var(--squilp-color-text-muted);
+  text-transform: uppercase;
+}
+
+.path {
+  display: flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-md);
+  padding: var(--squilp-space-inset-sm) var(--squilp-space-inline-md);
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  border-radius: var(--squilp-radius-control);
+  background-color: var(--squilp-color-background-subtle);
+}
+
+.bubble {
+  display: flex;
+  padding: var(--squilp-space-inset-sm);
+  border-radius: var(--squilp-radius-pill);
+  background-color: var(--squilp-color-background-subtle-pressed);
+  color: var(--squilp-color-text-default);
+}
+
+.pathText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.pathLabel {
+  color: var(--squilp-color-text-muted);
+  text-transform: uppercase;
+}
+
+.path.win {
+  border-color: var(--squilp-color-border-success);
+  background-color: var(--squilp-color-background-success-subtle);
+}
+
+.win .bubble {
+  background-color: var(--squilp-color-background-success);
+  color: var(--squilp-color-text-on-success);
+}
+
+.win .pathLabel {
+  color: var(--squilp-color-text-success);
+}
+
+.path.loss {
+  border-color: var(--squilp-color-border-danger);
+  background-color: var(--squilp-color-background-danger-subtle);
+}
+
+.loss .bubble {
+  background-color: var(--squilp-color-background-danger);
+  color: var(--squilp-color-text-on-danger);
+}
+
+.loss .pathLabel {
+  color: var(--squilp-color-text-danger);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--squilp-space-inline-sm);
+  padding: var(--squilp-space-inset-md) var(--squilp-space-inset-lg);
+  border-block-start: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+}
+
+.shareWrap {
+  position: relative;
+  display: flex;
+}
+
+/* "Link copied", above Share, after the link is copied. */
+.copied {
+  position: absolute;
+  inset-block-end: calc(100% + var(--squilp-space-stack-xs));
+  inset-inline-end: 0;
+  padding: var(--squilp-space-stack-xs) var(--squilp-space-inline-sm);
+  border-radius: var(--squilp-radius-control);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.copied.shown {
+  background-color: var(--squilp-color-background-subtle);
+  box-shadow: var(--squilp-elevation-overlay);
+}
+
+@media (width < 40rem) {
+  .actions,
+  .buttons {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions > *,
+  .buttons > *,
+  .shareWrap > * {
+    inline-size: 100%;
+  }
+}

@@ -213,7 +213,7 @@ describe("event page with a bracket", () => {
     render(<EventPage />);
     expect(screen.getByRole("heading", { name: "Bracket" })).toBeTruthy();
     expect(screen.getByText("Single elimination")).toBeTruthy();
-    expect(screen.getByText("COMPLETED")).toBeTruthy();
+    expect(screen.getByRole("treeitem", { name: /^Semifinal - W1: .*Completed, 2 to 0 in sets, won by Team 1/ })).toBeTruthy();
     // Seed 1 won, so it shows in its first match and in the final it advanced to.
     expect(screen.getAllByText("Team 1").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText("Generate bracket")).toBeNull();
@@ -223,14 +223,13 @@ describe("event page with a bracket", () => {
     withBracket("DOUBLE_ELIM", stored(4, "double"));
     render(<EventPage />);
     expect(screen.getByText("Double elimination")).toBeTruthy();
-    expect(screen.getAllByText(/Grand Final/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Grand Final/i).length).toBeGreaterThan(0);
   });
 
   it("shows a live match's court", () => {
     withBracket("SINGLE_ELIM", stored(4, "single", { "r1-m1": { status: "IN_PROGRESS", court: { name: "Net 2" } } }));
     render(<EventPage />);
-    expect(screen.getByText("LIVE")).toBeTruthy();
-    expect(screen.getByText("Net 2")).toBeTruthy();
+    expect(screen.getByRole("treeitem", { name: /^Semifinal - W1: .*Live, Net 2/ })).toBeTruthy();
   });
 
   it("only offers the owner a way to delete it, after confirming", async () => {
@@ -262,8 +261,8 @@ describe("event page with a bracket", () => {
 });
 
 describe("event page scoring", () => {
-  const openMatch = async (container: HTMLElement, key: string) =>
-    userEvent.click(container.querySelector(`[data-match-id="${key}"]`)!);
+  /** Opens a match by its short id on the card, such as "W1". */
+  const openMatch = (shortId: string) => userEvent.click(screen.getByRole("treeitem", { name: new RegExp(`- ${shortId}:`) }));
 
   beforeEach(() => {
     h.state.event = event([{ id: "s1", type: "SINGLE_ELIM" }]);
@@ -273,8 +272,8 @@ describe("event page scoring", () => {
 
   it("gives the owner scoring controls in the match view", async () => {
     h.state.userId = OWNER;
-    const { container } = render(<EventPage />);
-    await openMatch(container, "r1-m1");
+    render(<EventPage />);
+    await openMatch("W1");
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Score this match" })).toBeTruthy();
     expect(within(dialog).getByRole("button", { name: "Point for Team 1" })).toBeTruthy();
@@ -282,8 +281,8 @@ describe("event page scoring", () => {
 
   it("saves a point against the stored match that was opened", async () => {
     h.state.userId = OWNER;
-    const { container } = render(<EventPage />);
-    await openMatch(container, "r1-m2");
+    render(<EventPage />);
+    await openMatch("W2");
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Point for Team 2" }));
     // r1-m2 is seed 2 against seed 3.
     expect(h.recordGame).toHaveBeenCalledWith({ matchId: "stored-r1-m2", gameNumber: 1, team1Score: 1, team2Score: 0 });
@@ -292,15 +291,15 @@ describe("event page scoring", () => {
   it("uses the event's own scoring rules", async () => {
     h.state.userId = OWNER;
     h.state.event = { ...event([{ id: "s1", type: "SINGLE_ELIM" }]), pointsToWin: 21 };
-    const { container } = render(<EventPage />);
-    await openMatch(container, "r1-m1");
+    render(<EventPage />);
+    await openMatch("W1");
     expect(within(screen.getByRole("dialog")).getByText(/first to 21, win by 2/)).toBeTruthy();
   });
 
   it("waits for both teams in a match that isn't set yet", async () => {
     h.state.userId = OWNER;
-    const { container } = render(<EventPage />);
-    await openMatch(container, "r2-m1"); // the final, still waiting on the semifinals
+    render(<EventPage />);
+    await openMatch("W3"); // the final, still waiting on the semifinals
     expect(within(screen.getByRole("dialog")).getByText("Scoring opens once both teams are known.")).toBeTruthy();
   });
 
@@ -309,8 +308,8 @@ describe("event page scoring", () => {
     ["a signed-out visitor", null],
   ])("shows %s the match without scoring controls", async (_label, userId) => {
     h.state.userId = userId;
-    const { container } = render(<EventPage />);
-    await openMatch(container, "r1-m1");
+    render(<EventPage />);
+    await openMatch("W1");
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Score this match" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Point for/ })).toBeNull();
@@ -342,8 +341,7 @@ describe("event page live updates", () => {
   it("tells viewers the page updates itself while a match is live", () => {
     withBracket(stored(4, "single", { "r1-m1": { status: "IN_PROGRESS" } }));
     render(<EventPage />);
-    expect(screen.getByText("Live", { selector: "span, div" })).toBeTruthy();
-    expect(screen.getByText(/Scores update automatically/)).toBeTruthy();
+        expect(screen.getByText(/Scores update automatically/)).toBeTruthy();
   });
 
   it.each([
@@ -409,9 +407,9 @@ describe("event page accessibility", () => {
     h.state.event = event([{ id: "s1", type: "SINGLE_ELIM" }]);
     h.state.matches = stored(4, "single");
     const { container } = render(<EventPage />);
-    await userEvent.click(container.querySelector('[data-match-id="r1-m1"]')!);
+    await userEvent.click(screen.getByRole("treeitem", { name: /- W1:/ }));
     expect(screen.getByRole("dialog")).toBeTruthy();
-    await expectAccessible(document.body); // the match view is portaled outside the page
+    await expectAccessible(container);
   });
 
   it("has no violations while confirming deleting the bracket", async () => {

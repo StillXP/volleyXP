@@ -1,0 +1,20 @@
+/*
+ * Schedule list (0128): groups stacked by space.stack.lg, each a heading over
+ * its List, spaced by space.stack.sm.
+ */
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-lg);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-sm);
+}
+
+.empty {
+  margin: 0;
+  color: var(--squilp-color-text-muted);
+}

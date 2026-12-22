@@ -4,8 +4,8 @@ import {
   generateLBRounds,
   getWBRoundDisplayName,
   isByeMatch,
-} from "@volley/bracket-model";
-import type { BracketTeam, InternalMatch, InternalSlot } from "@volley/bracket-model";
+} from "@volleyxp/core";
+import type { BracketTeam, InternalMatch, InternalSlot } from "@volleyxp/core";
 
 export type EliminationFormat = "single" | "double";
 

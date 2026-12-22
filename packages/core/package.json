@@ -1,0 +1,35 @@
+{
+  "name": "@volleyxp/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "VolleyXP's product layer: the bracket model and the props its components share on web and React Native.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StillXP/volleyXP.git",
+    "directory": "packages/core"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "type-check": "tsc --noEmit",
+    "test:run": "node --test"
+  },
+  "dependencies": {
+    "@squilp/core": "0.2.0"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}
