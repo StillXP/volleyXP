@@ -68,9 +68,14 @@ export function FormattedTextField({
     const typed = edit.text.slice(from, edit.text.length - back);
     // execCommand is deprecated but is still the only way into the field's undo history.
     const done = typed ? document.execCommand('insertText', false, typed) : document.execCommand('delete');
-    if (!done || node.value !== edit.text) setText(edit.text);
+    if (done && node.value === edit.text) {
+      node.setSelectionRange(edit.start, edit.end);
+      return;
+    }
+    // The browser would not edit, so the change goes through state, and the
+    // selection waits for it to draw.
+    setText(edit.text);
     select.current = { start: edit.start, end: edit.end };
-    node.setSelectionRange(edit.start, edit.end);
   };
 
   // The shortcuts, on the field alone.

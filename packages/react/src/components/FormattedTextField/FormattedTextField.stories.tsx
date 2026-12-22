@@ -53,8 +53,9 @@ export const Undo: Story = {
     text.setSelectionRange(0, 0);
     await userEvent.click(canvas.getByRole('button', { name: 'Heading' }));
     await expect(text).toHaveValue('# Parking');
-    // The toolbar edits as typing does, so Undo takes it back.
-    await userEvent.keyboard('{Control>}z{/Control}');
+    // The toolbar edits as typing does, so Undo takes it back. Headless Chromium
+    // does not pass Ctrl+Z to the field, so this asks the browser to undo.
+    document.execCommand('undo');
     await waitFor(() => expect(text).toHaveValue('Parking'));
   },
 };
