@@ -1,7 +1,7 @@
-import { DataTable, Icon, theme, useColors } from '@squilp/react-native';
+import { DataTable, Icon, theme, useColors, useSizeClass } from '@squilp/react-native';
 import { poolSheetRows, poolSheetWords, type PoolSheetCell, type PoolSheetRow, type PoolSheetProps as SharedPoolSheetProps } from '@volleyxp/core';
 import type { ReactNode } from 'react';
-import { Pressable, Text as NativeText, View, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, Text as NativeText, View, type ViewStyle } from 'react-native';
 
 export type PoolSheetProps = SharedPoolSheetProps;
 
@@ -47,6 +47,7 @@ function Result({ cell, onMatchPress }: { cell: PoolSheetCell; onMatchPress?: (m
 // Data table turns each team into a card of its matches.
 export function PoolSheet({ teams, matches, caption, hideCaption, onMatchPress }: PoolSheetProps) {
   const colors = useColors();
+  const compact = useSizeClass() === 'compact';
   const rows = poolSheetRows(teams, matches);
   const columns: { key: string; header: string; cell?: (row: PoolSheetRow) => ReactNode; value?: (row: PoolSheetRow) => string; rowHeader?: boolean }[] = [
     {
@@ -71,5 +72,15 @@ export function PoolSheet({ teams, matches, caption, hideCaption, onMatchPress }
       cell: (row: PoolSheetRow) => <Result cell={row.cells[index]!} onMatchPress={onMatchPress} />,
     })),
   ];
-  return <DataTable caption={caption} hideCaption={hideCaption} columns={columns} rows={rows} rowKey={(row) => row.teamId} manual />;
+  const table = <DataTable caption={caption} hideCaption={hideCaption} columns={columns} rows={rows} rowKey={(row) => row.teamId} manual />;
+  if (compact) return table;
+  // Data table shares its width evenly between columns, so a pool of up to 8
+  // teams on a tablet keeps each column wide enough for a score with its icon,
+  // plus the cell's padding, and scrolls sideways when it can't fit.
+  const column = theme.size.control.lg * 2 + theme.space.inset.md;
+  return (
+    <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }}>
+      <View style={{ flexGrow: 1, minWidth: column * (teams.length + 1) }}>{table}</View>
+    </ScrollView>
+  );
 }

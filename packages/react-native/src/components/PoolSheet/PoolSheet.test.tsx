@@ -42,4 +42,36 @@ describe('PoolSheet', () => {
     // Sandstorm names its own card, and labels a cell in each of the three cards.
     expect(screen.getAllByText('Sandstorm')).toHaveLength(4);
   });
+
+  // Pools run from 2 to 8 teams. Every pair plays once.
+  const pool = (size: number) => Array.from({ length: size }, (_, index) => ({ teamId: `t${index}`, name: `Team ${index + 1}`, seed: index + 1 }));
+  // Whether anything in the rendered tree scrolls sideways.
+  const sideways = () => JSON.stringify(screen.toJSON()).includes('"horizontal":true');
+  const roundRobin = (pool: { teamId: string }[]) =>
+    pool.flatMap((team, index) => pool.slice(index + 1).map((other) => ({ matchId: `${team.teamId}-${other.teamId}`, team1Id: team.teamId, team2Id: other.teamId, status: 'completed' as const, sets: [[21, 15]] as [number, number][] })));
+
+  test('lays out a pool of 2 teams', async () => {
+    const two = pool(2);
+    await render(<PoolSheet caption="Pool A sheet" teams={two} matches={roundRobin(two)} />);
+    expect(screen.getByLabelText('Team 1 won against Team 2, 21 to 15')).toBeTruthy();
+    expect(screen.getByLabelText('Team 2 lost to Team 1, 15 to 21')).toBeTruthy();
+  });
+
+  test('lays out a pool of 8 teams, scrolling sideways on a tablet when it must', async () => {
+    dimensions.mockReturnValue({ width: 820, height: 1180, scale: 2, fontScale: 1 });
+    const eight = pool(8);
+    await render(<PoolSheet caption="Pool A sheet" teams={eight} matches={roundRobin(eight)} />);
+    // 28 matches, each said from both sides.
+    expect(screen.getAllByLabelText(/won against/)).toHaveLength(28);
+    expect(screen.getAllByLabelText(/lost to/)).toHaveLength(28);
+    expect(sideways()).toBe(true);
+  });
+
+  test('on a phone, a pool of 8 teams is 8 cards, with no sideways scrolling', async () => {
+    dimensions.mockReturnValue({ width: 375, height: 800, scale: 2, fontScale: 1 });
+    const eight = pool(8);
+    await render(<PoolSheet caption="Pool A sheet" teams={eight} matches={roundRobin(eight)} />);
+    expect(screen.getAllByLabelText(/won against/)).toHaveLength(28);
+    expect(sideways()).toBe(false);
+  });
 });

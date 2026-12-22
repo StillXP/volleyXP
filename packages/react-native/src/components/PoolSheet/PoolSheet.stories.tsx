@@ -29,3 +29,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+// Pools run from 2 to 8 teams. Every pair plays once; the higher seed wins.
+const pool = (size: number) => Array.from({ length: size }, (_, index) => ({ teamId: `t${index}`, name: `Team ${index + 1}`, seed: index * 4 + 1 }));
+const roundRobin = (teams: { teamId: string }[]) => teams.flatMap((team, index) => teams.slice(index + 1).map((other) => played(`${team.teamId}-${other.teamId}`, team.teamId, other.teamId, [21, 15])));
+
+export const TwoTeams: Story = { args: { teams: pool(2), matches: roundRobin(pool(2)) } };
+
+export const EightTeams: Story = { args: { teams: pool(8), matches: roundRobin(pool(8)) } };

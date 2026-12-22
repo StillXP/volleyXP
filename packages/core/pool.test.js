@@ -48,3 +48,19 @@ test('gives each team an empty cell of its own, in the order of the teams', () =
   ]);
   assert.deepEqual(rows[0].cells[0], { opponentId: 'dig', outcome: 'self', text: '', label: '' });
 });
+
+test('lays out pools of 2 to 8 teams, every team against every other', () => {
+  for (let size = 2; size <= 8; size += 1) {
+    const pool = Array.from({ length: size }, (_, index) => ({ teamId: `t${index}`, name: `Team ${index + 1}`, seed: index + 1 }));
+    const matches = pool.flatMap((team, index) => pool.slice(index + 1).map((other) => ({ matchId: `${team.teamId}-${other.teamId}`, team1Id: team.teamId, team2Id: other.teamId, status: 'completed', sets: [[21, 15]] })));
+    const rows = poolSheetRows(pool, matches);
+    assert.equal(rows.length, size);
+    for (const [index, row] of rows.entries()) {
+      assert.deepEqual(row.cells.map((cell) => cell.opponentId), pool.map((team) => team.teamId));
+      assert.equal(row.cells[index].outcome, 'self');
+      // The higher seed wins every match it plays.
+      assert.equal(row.cells.filter((cell) => cell.outcome === 'won').length, size - 1 - index);
+      assert.equal(row.cells.filter((cell) => cell.outcome === 'lost').length, index);
+    }
+  }
+});

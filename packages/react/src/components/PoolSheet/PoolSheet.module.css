@@ -26,6 +26,8 @@
   justify-content: center;
   box-sizing: border-box;
   inline-size: 100%;
+  /* With few teams the columns are wide: a result stays the size of three large controls. */
+  max-inline-size: calc(var(--squilp-size-control-lg) * 3);
   min-block-size: var(--squilp-size-control-md);
   padding: var(--squilp-space-inset-sm);
   border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
@@ -37,6 +39,8 @@
 }
 
 .shown {
+  /* A score never breaks at its dash; a crowded sheet scrolls in its region instead. */
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: var(--squilp-space-inline-xs);
@@ -107,4 +111,38 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/*
+ * A large pool scrolls sideways in Data table's region: the Team column stays
+ * in place, so every row still says whose results it holds.
+ */
+@container (width >= 40rem) {
+  .sheet th[scope='row'],
+  .sheet thead th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    border-inline-end: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  }
+
+  .sheet th[scope='row'] {
+    /* Above the results that scroll under it. */
+    z-index: var(--squilp-layer-base);
+    background-color: var(--squilp-color-background-page);
+  }
+
+  /*
+   * The corner keeps Data table's sticky layer; the other header cells drop
+   * to the base layer, so they scroll under it and still cover the results.
+   */
+  .sheet thead th:not(:first-child) {
+    z-index: var(--squilp-layer-base);
+  }
+
+  /* The caption keeps to the width of its words, so it can stay in place too. */
+  .sheet caption {
+    position: sticky;
+    inset-inline-start: 0;
+    inline-size: max-content;
+  }
 }

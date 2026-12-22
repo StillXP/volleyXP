@@ -92,3 +92,59 @@ export const PressableMatches: Story = {
 export const Phone: Story = {
   decorators: [(Story) => <div style={{ inlineSize: '22rem' }}>{Story()}</div>],
 };
+
+// Pools run from 2 to 8 teams. Every pair plays once; the higher seed wins.
+const eight = [
+  ...teams,
+  { teamId: 'ace', name: 'Ace Ventura', seed: 17 },
+  { teamId: 'side', name: 'Sideout Kings', seed: 21 },
+  { teamId: 'pass', name: 'Pass Masters', seed: 25 },
+  { teamId: 'spike', name: 'Spike Lee', seed: 29 },
+];
+const roundRobin = (pool: typeof eight) =>
+  pool.flatMap((team, index) => pool.slice(index + 1).map((other, step) => played(`${team.teamId}-${other.teamId}`, team.teamId, other.teamId, [21, 13 + ((index + step) % 7)])));
+
+export const TwoTeams: Story = {
+  args: { teams: teams.slice(0, 2), matches: [played('m1', 'dig', 'sand', [21, 17], [19, 21], [15, 12])] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Team', 'Dig Deep', 'Sandstorm']);
+    await expect(canvas.getByText('Dig Deep won against Sandstorm, 2 sets to 1')).toBeInTheDocument();
+  },
+};
+
+export const EightTeams: Story = {
+  args: { teams: eight, matches: roundRobin(eight) },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getAllByRole('columnheader')).toHaveLength(9);
+    await expect(canvas.getAllByRole('row')).toHaveLength(9);
+    // 28 matches, each shown from both sides.
+    await expect(canvas.getAllByText(/won against/)).toHaveLength(28);
+    await expect(canvas.getAllByText(/lost to/)).toHaveLength(28);
+    // The table fits the width it is given, or scrolls inside its own region, never the page.
+    const region = canvasElement.querySelector('[role="region"]')!;
+    await expect(region.getBoundingClientRect().width).toBeLessThanOrEqual(canvasElement.getBoundingClientRect().width);
+  },
+};
+
+export const EightTeamsScrolling: Story = {
+  ...EightTeams,
+  decorators: [(Story) => <div style={{ inlineSize: '48rem' }}>{Story()}</div>],
+  play: async ({ canvas, canvasElement }) => {
+    // Too wide for its space: it scrolls in its own region, and the Team column stays in view.
+    const region = canvasElement.querySelector<HTMLElement>('[role="region"]')!;
+    await expect(region.scrollWidth).toBeGreaterThan(region.clientWidth);
+    region.scrollLeft = region.scrollWidth;
+    await new Promise(requestAnimationFrame);
+    const header = canvas.getByRole('rowheader', { name: /Spike Lee/ }).getBoundingClientRect();
+    await expect(header.left).toBeGreaterThanOrEqual(region.getBoundingClientRect().left);
+    await expect(canvasElement.querySelector('caption')!.getBoundingClientRect().left).toBeGreaterThanOrEqual(region.getBoundingClientRect().left);
+  },
+};
+
+export const EightTeamsOnPhone: Story = {
+  ...EightTeams,
+  decorators: [(Story) => <div style={{ inlineSize: '22rem' }}>{Story()}</div>],
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText(/won against/)).toHaveLength(28);
+  },
+};

@@ -40,6 +40,7 @@ Data table with a Team column, which names each row, and a column for each team 
 - **Both sides:** each match shows twice, once in each team's row, each from that team's side, so a team's whole record reads across its row.
 - **Forfeits:** "Forfeit", with the check or cross for the team that won or lost by it.
 - **onMatchPress:** turns each result into a button that opens the match, as Bracket's do. Without it, the results are text.
+- **Pool sizes:** 2 to 8 teams. A sheet too wide for its space scrolls sideways: on the web inside its region, with the Team column and the caption kept in place; on tablets each column keeps room for a score and its icon. Scores never break across lines.
 - **Phones:** below the medium size class each team becomes a card listing its matches, as Data table's rows do. The team's own empty cell is still listed in its card: Data table has no way to leave out one cell of one row yet.
 
 ## Platform notes
@@ -61,7 +62,7 @@ Data table's and Icon's tokens, `color.background.success-subtle`, `color.border
 
 | Prop | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `teams` | `{ teamId, name, seed? }[]` | required | In seed order; rows and columns follow it |
+| `teams` | `{ teamId, name, seed? }[]` | required | In seed order; rows and columns follow it. 2 to 8 teams |
 | `matches` | `{ matchId, team1Id, team2Id, status, sets?, forfeitWinnerId?, detail? }[]` | required | `status` is `upcoming`, `live` or `completed`; `sets` lists each set's points, the first team's first |
 | `caption` | string | required | Names the sheet |
 | `hideCaption` | boolean | `false` | Keeps the caption for screen readers only |
