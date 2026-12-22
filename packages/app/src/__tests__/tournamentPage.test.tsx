@@ -6,10 +6,12 @@ import userEvent from "@testing-library/user-event";
 const h = vi.hoisted(() => ({
   state: {} as { userId: string | null; tournament: unknown; createError: { message: string } | null },
   create: vi.fn(),
+  setDescription: vi.fn(),
+  invalidate: vi.fn(),
   push: vi.fn(),
 }));
 
-const mutation = (mutate: unknown, error: unknown = null) => ({ mutate, isPending: false, error });
+const mutation = (mutate: unknown, error: unknown = null) => ({ mutate, isPending: false, error, reset: () => {} });
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "t1" }), useRouter: () => ({ push: h.push }) }));
 vi.mock("next/link", () => ({
@@ -22,7 +24,17 @@ vi.mock("../lib/auth-client", () => ({
 }));
 vi.mock("../lib/trpc", () => ({
   trpc: {
-    tournament: { getById: { useQuery: () => ({ data: h.state.tournament, isLoading: false, error: null }) } },
+    useUtils: () => ({ tournament: { getById: { invalidate: h.invalidate } } }),
+    tournament: {
+      getById: { useQuery: () => ({ data: h.state.tournament, isLoading: false, error: null }) },
+      setDescription: {
+        useMutation: (options: { onSuccess?: () => Promise<void> }) =>
+          mutation((input: unknown) => {
+            h.setDescription(input);
+            void options.onSuccess?.();
+          }),
+      },
+    },
     event: {
       create: {
         useMutation: (options: { onSuccess?: (event: { id: string }) => void }) =>
@@ -113,6 +125,16 @@ describe("tournament page for visitors", () => {
     h.state.tournament = tournament({ location: null, description: null });
     render(<TournamentPage />);
     expect(screen.queryByText(/Riverside Park/)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "About" })).toBeNull();
+  });
+
+  it("shows the description formatted, under About", () => {
+    h.state.tournament = tournament({ description: "# Parking\n\nLot B, or **Beach Street**." });
+    render(<TournamentPage />);
+    expect(screen.getByRole("heading", { level: 2, name: "About" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Parking" })).toBeTruthy();
+    expect(screen.getByText("Beach Street").tagName).toBe("STRONG");
+    expect(screen.queryByRole("button", { name: "Edit description" })).toBeNull();
   });
 });
 
@@ -126,6 +148,27 @@ describe("tournament page for the owner", () => {
     expect(screen.getByRole("link", { name: "Dashboard" }).getAttribute("href")).toBe("/dashboard");
     expect(screen.getByRole("heading", { name: "Add an event" })).toBeTruthy();
     expect(screen.queryByText(/Hosted by/)).toBeNull();
+  });
+
+  it("edits the description, and saves what was written", async () => {
+    render(<TournamentPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Edit description" }));
+    const field = screen.getByRole("textbox", { name: "Description" });
+    expect((field as HTMLTextAreaElement).value).toBe("Two days of beach volleyball.");
+    await userEvent.type(field, " Bring sunscreen.");
+    await userEvent.click(screen.getByRole("button", { name: "Save description" }));
+    expect(h.setDescription).toHaveBeenCalledWith({ id: "t1", description: "Two days of beach volleyball. Bring sunscreen." });
+    expect(h.invalidate).toHaveBeenCalledWith({ id: "t1" });
+  });
+
+  it("cancels an edit without saving, and invites a description when there is none", async () => {
+    h.state.tournament = tournament({ description: null });
+    render(<TournamentPage />);
+    expect(screen.getByText(/No description yet/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Add a description" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(h.setDescription).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Add a description" })).toBeTruthy();
   });
 
   it("invites the first event when there are none", () => {
@@ -196,6 +239,14 @@ describe("tournament page accessibility", () => {
   it("has no violations for the owner, with the add-event form", async () => {
     h.state.userId = OWNER;
     const { container } = render(<TournamentPage />);
+    await expectAccessible(container);
+  });
+
+  it("has no violations with the description editor open", async () => {
+    h.state.userId = OWNER;
+    const { container } = render(<TournamentPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Edit description" }));
+    expect(screen.getByRole("tab", { name: "Preview" })).toBeTruthy();
     await expectAccessible(container);
   });
 

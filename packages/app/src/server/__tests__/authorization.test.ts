@@ -59,6 +59,7 @@ type Prisma = ReturnType<typeof setup>["prisma"];
 
 // Every mutation that touches an existing record, with the write it must guard.
 const guarded: { name: string; call: (c: Caller) => Promise<unknown>; write: (p: Prisma) => unknown }[] = [
+  { name: "tournament.setDescription", call: (c) => c.tournament.setDescription({ id: "t1", description: "# Parking" }), write: (p) => p.tournament.update },
   { name: "tournament.updateStatus", call: (c) => c.tournament.updateStatus({ id: "t1", status: "COMPLETED" }), write: (p) => p.tournament.update },
   { name: "tournament.delete", call: (c) => c.tournament.delete({ id: "t1" }), write: (p) => p.tournament.delete },
   { name: "team.create", call: (c) => c.team.create({ eventId: "e1", name: "Spikers" }), write: (p) => p.team.create },

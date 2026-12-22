@@ -1,0 +1,18 @@
+/*
+ * Formatted text field (0150): the toolbar sits space.stack.sm over Text area,
+ * and the preview is framed as the field is, in a thin color.border.default
+ * line with radius.control and space.inset.md inside.
+ */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-sm);
+  padding-block-start: var(--squilp-space-stack-sm);
+}
+
+.preview {
+  margin-block-start: var(--squilp-space-stack-sm);
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  border-radius: var(--squilp-radius-control);
+  padding: var(--squilp-space-inset-md);
+}

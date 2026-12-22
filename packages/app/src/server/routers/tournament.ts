@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertLocationOwner, assertTournamentOwner } from "../ownership";
+import { formattedTextMaxLength } from "@volleyxp/core";
 import { TournamentStatus } from "../../generated/prisma/client";
 
 // Public responses never include the owner's email.
@@ -67,7 +68,7 @@ export const tournamentRouter = router({
     ),
 
   create: protectedProcedure
-    .input(z.object({ name: z.string().min(1), description: z.string().optional() }))
+    .input(z.object({ name: z.string().min(1), description: z.string().max(formattedTextMaxLength).optional() }))
     .mutation(async ({ ctx, input }) => {
       return ctx.prisma.tournament.create({
         data: { name: input.name, description: input.description, ownerId: ctx.userId },
@@ -83,6 +84,20 @@ export const tournamentRouter = router({
       return ctx.prisma.tournament.update({
         where: { id: input.id },
         data: { locationId: input.locationId },
+      });
+    }),
+
+  // The description, in Markdown, written by the tournament's admins (Squilp's 0150).
+  // Clearing it stores nothing rather than an empty string.
+  setDescription: protectedProcedure
+    .input(z.object({ id: z.string(), description: z.string().max(formattedTextMaxLength) }))
+    .mutation(async ({ ctx, input }) => {
+      await assertTournamentOwner(ctx.prisma, ctx.userId, input.id);
+      const description = input.description.trim();
+      return ctx.prisma.tournament.update({
+        where: { id: input.id },
+        data: { description: description || null },
+        select: { id: true, description: true },
       });
     }),
 

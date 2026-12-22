@@ -1,5 +1,7 @@
 export { Bracket, type BracketProps } from './components/Bracket/Bracket.js';
 export { FilterBar, type FilterBarProps } from './components/FilterBar/FilterBar.js';
+export { FormattedText, type FormattedTextProps } from './components/FormattedText/FormattedText.js';
+export { FormattedTextField, type FormattedTextFieldProps } from './components/FormattedTextField/FormattedTextField.js';
 export { MatchCard, type MatchCardProps } from './components/MatchCard/MatchCard.js';
 export { MatchView, type MatchViewProps } from './components/MatchView/MatchView.js';
 export { PoolSheet, type PoolSheetProps } from './components/PoolSheet/PoolSheet.js';

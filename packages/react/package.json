@@ -32,9 +32,10 @@
     "*.css"
   ],
   "dependencies": {
-    "@squilp/react": "0.3.0",
-    "@squilp/tokens": "0.3.0",
-    "@volleyxp/core": "workspace:*"
+    "@squilp/react": "0.4.0",
+    "@squilp/tokens": "0.4.0",
+    "@volleyxp/core": "workspace:*",
+    "react-markdown": "10.1.0"
   },
   "devDependencies": {
     "@figma/code-connect": "2.2.0",

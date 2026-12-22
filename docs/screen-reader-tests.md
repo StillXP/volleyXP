@@ -47,6 +47,19 @@ New (0148), on Squilp's link Tag (Squilp's 0147). Stories: VolleyXP/Pool sheet (
 - [ ] Standings table: a team with a destination has no "Playoffs" badge, and the note under the table still reads.
 - [ ] Gold, Silver and Eliminated are clear without color, by the words and the arrow, in light, dark and high contrast.
 
+## Formatted text and its field
+
+New (0150), web only. Stories: VolleyXP/Formatted text and VolleyXP/Formatted text field. In the app: a tournament page, signed in as its owner.
+
+- [ ] Formatted text: headings are read with their level, one under the section's, and the heading list in NVDA and the rotor in VoiceOver reach them. Lists are read with their item count.
+- [ ] A link to another site says "opens in a new tab". An image in the text reads as its description, once.
+- [ ] The field: the Write and Preview tabs are read as tabs, and arrow keys move between them. The Formatting group and each button are read by name.
+- [ ] Select a word and press Bold: focus returns to the field, and the screen reader reads the new selection. Ctrl or ⌘ with B, I and K do the same without leaving the field.
+- [ ] The count is read near the limit, and an error is read when Save fails.
+- [ ] Preview reads the formatted text as above, and Write returns to the same text.
+- [ ] On the tournament page: after Save or Cancel, focus goes to the About heading and it is read.
+- [ ] Text scaling: at 200% browser zoom the toolbar wraps and nothing is cut off.
+
 ## Recording the results
 
-Write the dates in the Accessibility section of [Bracket](components/bracket.md), [Pool sheet](components/pool-sheet.md) or [Standings table](components/standings-table.md). Anything that fails: open an issue with the component, platform, technology, what was said and what should have been said.
+Write the dates in the Accessibility section of [Bracket](components/bracket.md), [Pool sheet](components/pool-sheet.md) [Standings table](components/standings-table.md) or [Formatted text](components/formatted-text.md). Anything that fails: open an issue with the component, platform, technology, what was said and what should have been said.
