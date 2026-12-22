@@ -11,8 +11,14 @@
 
 .team {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--squilp-space-inline-xs);
+  gap: var(--squilp-space-stack-xs) var(--squilp-space-inline-xs);
+}
+
+/* The destination tag (0148) sits inline.sm after the name: xs here and the gap. */
+.name {
+  margin-inline-end: var(--squilp-space-inline-xs);
 }
 
 .seed {

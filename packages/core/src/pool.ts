@@ -2,6 +2,7 @@
 // on a paper pool sheet (decision record 0146). Each match shows twice, once
 // from each team's side, so a team's whole record reads across its row. The
 // result is said in words and shown by an icon, never by color alone.
+import type { TeamDestination } from './destination.js';
 import type { MatchStatus } from './match.js';
 
 /** One team in the pool. */
@@ -10,6 +11,8 @@ export interface PoolSheetTeam {
   name: string;
   /** The team's seed in the pool. */
   seed?: number;
+  /** Where the team goes once the pool is final, shown beside its name (0148). It shows only when every match has a result. */
+  destination?: TeamDestination;
 }
 
 /** One match between two of the pool's teams. */
@@ -41,6 +44,8 @@ export interface PoolSheetProps {
   hideCaption?: boolean;
   /** Called when a match is pressed, with its id. Without it, the results are text. */
   onMatchPress?: (matchId: string) => void;
+  /** Called in place of following a destination's href, with the team's id, for the app's own routing. A destination without href never presses. */
+  onDestinationPress?: (teamId: string) => void;
 }
 
 /** What a cell says about the row team's match against the column team. */
@@ -57,7 +62,7 @@ export interface PoolSheetCell {
   label: string;
 }
 
-/** A team's row, ready to draw. */
+/** A team's row, ready to draw. Its destination is left out until the pool is final. */
 export interface PoolSheetRow extends PoolSheetTeam {
   cells: PoolSheetCell[];
 }
@@ -117,13 +122,20 @@ function cell(team: PoolSheetTeam, opponent: PoolSheetTeam, match: PoolSheetMatc
   return { ...base, outcome: won ? 'won' : 'lost', text: shown.text, label: `${said}, ${shown.said}` };
 }
 
-/** Lays out the sheet: a row for each team, with a cell for each team in the same order, its own cell included. */
+/** Lays out the sheet: a row for each team, with a cell for each team in the same order, its own cell included. Destinations show once the pool is final. */
 export function poolSheetRows(teams: readonly PoolSheetTeam[], matches: readonly PoolSheetMatch[]): PoolSheetRow[] {
   const between = (a: string, b: string) => matches.find((match) => (match.team1Id === a && match.team2Id === b) || (match.team1Id === b && match.team2Id === a));
-  return teams.map((team) => ({
+  const rows: PoolSheetRow[] = teams.map((team) => ({
     ...team,
     cells: teams.map((opponent) =>
       opponent.teamId === team.teamId ? { opponentId: team.teamId, outcome: 'self', text: '', label: '' } : cell(team, opponent, between(team.teamId, opponent.teamId)),
     ),
   }));
+  const final = poolSheetFinal(rows);
+  return rows.map(({ destination, ...row }) => (final && destination ? { ...row, destination } : row));
+}
+
+/** Whether the pool is final: every match between its teams has a winner. */
+export function poolSheetFinal(rows: readonly PoolSheetRow[]): boolean {
+  return rows.every((row) => row.cells.every((cell) => cell.outcome === 'self' || cell.outcome === 'won' || cell.outcome === 'lost'));
 }

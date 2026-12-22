@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { poolSheetRows } from './dist/index.js';
+import { poolSheetFinal, poolSheetRows } from './dist/index.js';
 
 const teams = [
   { teamId: 'dig', name: 'Dig Deep', seed: 1 },
@@ -63,4 +63,22 @@ test('lays out pools of 2 to 8 teams, every team against every other', () => {
       assert.equal(row.cells.filter((cell) => cell.outcome === 'lost').length, index);
     }
   }
+});
+
+test('shows destinations only once every match has a winner', () => {
+  const placed = [
+    { ...teams[0], destination: { label: 'Silver bracket', tone: 'info', href: '/brackets/silver' } },
+    { ...teams[1], destination: { label: 'Gold bracket', tone: 'success', href: '/brackets/gold' } },
+    { ...teams[2], destination: { label: 'Eliminated' } },
+  ];
+  const played = [
+    { matchId: 'm1', team1Id: 'dig', team2Id: 'sand', status: 'completed', sets: [[15, 21]] },
+    { matchId: 'm2', team1Id: 'sand', team2Id: 'block', status: 'completed', sets: [[21, 18]] },
+  ];
+  const partway = poolSheetRows(placed, [...played, { matchId: 'm3', team1Id: 'dig', team2Id: 'block', status: 'live', sets: [[10, 8]] }]);
+  assert.equal(poolSheetFinal(partway), false);
+  assert.ok(partway.every((row) => row.destination === undefined));
+  const final = poolSheetRows(placed, [...played, { matchId: 'm3', team1Id: 'dig', team2Id: 'block', status: 'completed', forfeitWinnerId: 'dig' }]);
+  assert.equal(poolSheetFinal(final), true);
+  assert.deepEqual(final.map((row) => row.destination?.label), ['Silver bracket', 'Gold bracket', 'Eliminated']);
 });

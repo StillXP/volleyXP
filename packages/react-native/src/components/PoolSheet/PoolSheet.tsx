@@ -2,6 +2,7 @@ import { DataTable, Icon, theme, useColors, useSizeClass } from '@squilp/react-n
 import { poolSheetRows, poolSheetWords, type PoolSheetCell, type PoolSheetRow, type PoolSheetProps as SharedPoolSheetProps } from '@volleyxp/core';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, Text as NativeText, View, type ViewStyle } from 'react-native';
+import { Destination } from '../destination.js';
 
 export type PoolSheetProps = SharedPoolSheetProps;
 
@@ -44,8 +45,9 @@ function Result({ cell, onMatchPress }: { cell: PoolSheetCell; onMatchPress?: (m
 
 // A pool sheet on Squilp's Data table (0146): a row for each team and a column
 // for each opponent, so a team's whole record reads across its row. On phones
-// Data table turns each team into a card of its matches.
-export function PoolSheet({ teams, matches, caption, hideCaption, onMatchPress }: PoolSheetProps) {
+// Data table turns each team into a card of its matches. Once every match has
+// a winner, each team's destination shows beside its name (0148).
+export function PoolSheet({ teams, matches, caption, hideCaption, onMatchPress, onDestinationPress }: PoolSheetProps) {
   const colors = useColors();
   const compact = useSizeClass() === 'compact';
   const rows = poolSheetRows(teams, matches);
@@ -54,14 +56,19 @@ export function PoolSheet({ teams, matches, caption, hideCaption, onMatchPress }
       key: 'name',
       header: poolSheetWords.team,
       rowHeader: true,
+      // The destination tag sits beside the name, not in it: the name is one
+      // element for screen readers, and would swallow the link (0148).
       cell: (row) => (
-        <View
-          accessible
-          aria-label={row.seed === undefined ? row.name : `${row.name}, ${poolSheetWords.seed.toLowerCase()} ${row.seed}`}
-          style={{ flexDirection: 'row', alignItems: 'baseline', gap: theme.space.inline.xs }}
-        >
-          {row.seed !== undefined && <NativeText style={[theme.text.caption, { color: colors.textMuted, fontVariant: ['tabular-nums'] }]}>{row.seed}</NativeText>}
-          <NativeText style={[theme.text.body.md, { color: colors.textDefault }]}>{row.name}</NativeText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.inline.sm }}>
+          <View
+            accessible
+            aria-label={row.seed === undefined ? row.name : `${row.name}, ${poolSheetWords.seed.toLowerCase()} ${row.seed}`}
+            style={{ flexDirection: 'row', alignItems: 'baseline', gap: theme.space.inline.xs }}
+          >
+            {row.seed !== undefined && <NativeText style={[theme.text.caption, { color: colors.textMuted, fontVariant: ['tabular-nums'] }]}>{row.seed}</NativeText>}
+            <NativeText style={[theme.text.body.md, { color: colors.textDefault }]}>{row.name}</NativeText>
+          </View>
+          {row.destination && <Destination team={row.name} teamId={row.teamId} destination={row.destination} onPress={onDestinationPress} />}
         </View>
       ),
     },

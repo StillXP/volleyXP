@@ -2,6 +2,7 @@ import { Badge, DataTable } from '@squilp/react';
 import textStyles from '@squilp/tokens/text-styles.module.css';
 import { standingsRows, standingsWords, type Formatted, type StandingsRow, type StandingsTableProps as SharedStandingsTableProps } from '@volleyxp/core';
 import type { ReactNode } from 'react';
+import { Destination } from '../destination.js';
 import { TeamIdentity } from '../TeamIdentity/TeamIdentity.js';
 import styles from './StandingsTable.module.css';
 
@@ -22,8 +23,9 @@ const said = ({ text, label }: Formatted) =>
 
 // A pool's standings on Squilp's Data table (0127): sorted by rank to start,
 // and by record, played or set ratio when people choose. Teams that reach the
-// playoffs carry a badge, and a note under the table says how many do.
-export function StandingsTable({ teams, caption, hideCaption, advancing, query, onTeamPress }: StandingsTableProps) {
+// playoffs carry a badge, and a note under the table says how many do. Once a
+// team's next stop is settled, its destination tag takes the badge's place (0148).
+export function StandingsTable({ teams, caption, hideCaption, advancing, query, onTeamPress, onDestinationPress }: StandingsTableProps) {
   const rows = standingsRows(teams, advancing);
   const columns: { key: string; header: string; cell?: (row: StandingsRow) => ReactNode; value?: (row: StandingsRow) => number | string; sortable?: boolean; align?: 'start' | 'end'; rowHeader?: boolean }[] = [
     { key: 'rank', header: standingsWords.rank, cell: (row) => said(row.shown.rank), sortable: true },
@@ -34,10 +36,14 @@ export function StandingsTable({ teams, caption, hideCaption, advancing, query, 
       cell: (row) => (
         <span className={styles.team}>
           <TeamIdentity name={row.name} crest={row.crest} size="sm" href={onTeamPress ? undefined : row.href} onPress={onTeamPress && (() => onTeamPress(row.teamId))} />
-          {row.advances && (
-            <Badge tone="success" size="sm">
-              {standingsWords.playoffs}
-            </Badge>
+          {row.destination ? (
+            <Destination team={row.name} teamId={row.teamId} destination={row.destination} onPress={onDestinationPress} />
+          ) : (
+            row.advances && (
+              <Badge tone="success" size="sm">
+                {standingsWords.playoffs}
+              </Badge>
+            )
           )}
         </span>
       ),

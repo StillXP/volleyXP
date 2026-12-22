@@ -74,4 +74,24 @@ describe('PoolSheet', () => {
     expect(screen.getAllByLabelText(/won against/)).toHaveLength(28);
     expect(sideways()).toBe(false);
   });
+
+  test('shows each team’s destination once every match has a winner', async () => {
+    const placed = [
+      { ...teams[0]!, destination: { label: 'Gold bracket', tone: 'success' as const, href: '/brackets/gold' } },
+      { ...teams[1]!, destination: { label: 'Silver bracket', tone: 'info' as const, href: '/brackets/silver' } },
+      { ...teams[2]!, destination: { label: 'Eliminated' } },
+    ];
+    const onDestinationPress = jest.fn();
+    const { rerender } = await render(<PoolSheet caption="Pool A sheet" teams={placed} matches={matches} onDestinationPress={onDestinationPress} />);
+    expect(screen.queryByText('Gold bracket')).toBeNull();
+    const final = matches.map((match) => (match.matchId === 'm3' ? { ...match, status: 'completed' as const, sets: [[21, 18]] as [number, number][] } : match));
+    await rerender(<PoolSheet caption="Pool A sheet" teams={placed} matches={final} onDestinationPress={onDestinationPress} />);
+    await userEvent.setup().press(screen.getByRole('link', { name: 'Dig Deep advances to Gold bracket' }));
+    expect(onDestinationPress).toHaveBeenCalledWith('dig');
+    expect(screen.getByText('Eliminated')).toBeTruthy();
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /Eliminated/ })).toBeNull();
+    // The name stays one element, with the tag beside it.
+    expect(screen.getByLabelText('Dig Deep, seed 1')).toBeTruthy();
+  });
 });

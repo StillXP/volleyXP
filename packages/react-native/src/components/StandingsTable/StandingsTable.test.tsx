@@ -33,4 +33,12 @@ describe('StandingsTable', () => {
     await render(<StandingsTable caption="Pool A standings" teams={teams} />);
     expect(screen.getAllByText('Record')).toHaveLength(6);
   });
+
+  test('shows a settled destination in place of Playoffs', async () => {
+    const placed = teams.map((entry, index) => ({ ...entry, destination: index < 2 ? { label: 'Gold bracket', tone: 'success' as const, href: '/brackets/gold' } : { label: 'Eliminated' } }));
+    await render(<StandingsTable caption="Pool A standings" teams={placed} advancing={2} />);
+    expect(screen.queryByText('Playoffs')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Dig Deep advances to Gold bracket' })).toBeTruthy();
+    expect(screen.getAllByText('Eliminated')).toHaveLength(3);
+  });
 });

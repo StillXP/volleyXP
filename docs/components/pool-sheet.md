@@ -40,6 +40,7 @@ Data table with a Team column, which names each row, and a column for each team 
 - **Both sides:** each match shows twice, once in each team's row, each from that team's side, so a team's whole record reads across its row.
 - **Forfeits:** "Forfeit", with the check or cross for the team that won or lost by it.
 - **onMatchPress:** turns each result into a button that opens the match, as Bracket's do. Without it, the results are text.
+- **Destinations:** once the pool is final, each team can show where it goes next beside its name: `destination: { label, tone?, href? }`, such as `{ label: 'Gold bracket', tone: 'success', href: '/brackets/gold' }`, as Squilp's Tag (0148). With `href`, the tag is a link with the forward arrow; `onDestinationPress` routes it in the app. A team that is out gets `{ label: 'Eliminated' }`: a plain neutral tag, gray rather than red, with no link. The tags show only when every match has a winner, so a pool in progress never shows a guess.
 - **Pool sizes:** 2 to 8 teams. A sheet too wide for its space scrolls sideways: on the web inside its region, with the Team column and the caption kept in place; on tablets each column keeps room for a score and its icon. Scores never break across lines.
 - **Phones:** below the medium size class each team becomes a card listing its matches, as Data table's rows do. The team's own empty cell is still listed in its card: Data table has no way to leave out one cell of one row yet.
 
@@ -51,19 +52,20 @@ Data table with a Team column, which names each row, and a column for each team 
 ## Accessibility
 
 - **Role:** a table named by its caption, with each team as its row's header and each opponent as a column header.
-- **Announced:** each result as a sentence from the row team's side, such as "Dig Deep lost to Sandstorm, 15 to 21" or "Sandstorm against Block Party, upcoming, Court 2, 2:00 PM". The icon and the words carry the result; color is never alone (WCAG 1.4.1). A seed is read "seed 1".
-- **Test record:** not tested with screen readers yet.
+- **Announced:** each result as a sentence from the row team's side, such as "Dig Deep lost to Sandstorm, 15 to 21" or "Sandstorm against Block Party, upcoming, Court 2, 2:00 PM". The icon and the words carry the result; color is never alone (WCAG 1.4.1). A seed is read "seed 1". A destination link is named with the team, "Net Gains advances to Gold bracket", since it sits apart from the name; "Eliminated" is read as words after the name.
+- **Test record:** not tested with screen readers yet, destinations included.
 
 ## Tokens
 
-Data table's and Icon's tokens, `color.background.success-subtle`, `color.border.success`, `color.background.danger-subtle`, `color.border.danger`, `color.background.subtle`, `color.border.default`, `color.border.focus`, `color.text.live`, `color.text.muted`, `radius.control`, `size.control.md`, `space.inset.sm`, `space.inline.xs`, and the `body-sm` and `caption` text styles.
+Data table's, Icon's and Tag's tokens, `color.background.success-subtle`, `color.border.success`, `color.background.danger-subtle`, `color.border.danger`, `color.background.subtle`, `color.border.default`, `color.border.focus`, `color.text.live`, `color.text.muted`, `radius.control`, `size.control.md`, `space.inset.sm`, `space.inline.xs`, and the `body-sm` and `caption` text styles.
 
 ## API
 
 | Prop | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `teams` | `{ teamId, name, seed? }[]` | required | In seed order; rows and columns follow it. 2 to 8 teams |
+| `teams` | `{ teamId, name, seed?, destination? }[]` | required | In seed order; rows and columns follow it. 2 to 8 teams. `destination`: `{ label, tone?, href? }`, shown once the pool is final |
 | `matches` | `{ matchId, team1Id, team2Id, status, sets?, forfeitWinnerId?, detail? }[]` | required | `status` is `upcoming`, `live` or `completed`; `sets` lists each set's points, the first team's first |
 | `caption` | string | required | Names the sheet |
 | `hideCaption` | boolean | `false` | Keeps the caption for screen readers only |
 | `onMatchPress` | `(matchId) => void` | none | Makes each result a button |
+| `onDestinationPress` | `(teamId) => void` | none | Called in place of following a destination's `href`, for the app's own routing |

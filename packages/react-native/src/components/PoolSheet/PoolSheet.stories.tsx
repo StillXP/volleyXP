@@ -37,3 +37,24 @@ const roundRobin = (teams: { teamId: string }[]) => teams.flatMap((team, index) 
 export const TwoTeams: Story = { args: { teams: pool(2), matches: roundRobin(pool(2)) } };
 
 export const EightTeams: Story = { args: { teams: pool(8), matches: roundRobin(pool(8)) } };
+
+// Once every match has a winner, each team's destination shows beside its name (0148).
+const gold = { label: 'Gold bracket', tone: 'success' as const, href: 'https://volleyxp.com/brackets/gold' };
+export const Final: Story = {
+  args: {
+    teams: [
+      { teamId: 'dig', name: 'Dig Deep', seed: 1, destination: { label: 'Silver bracket', tone: 'info' as const, href: 'https://volleyxp.com/brackets/silver' } },
+      { teamId: 'sand', name: 'Sandstorm', seed: 5, destination: gold },
+      { teamId: 'block', name: 'Block Party', seed: 9, destination: { label: 'Eliminated' } },
+      { teamId: 'net', name: 'Net Gains', seed: 13, destination: gold },
+    ],
+    matches: [
+      played('m1', 'dig', 'sand', [15, 21]),
+      played('m2', 'dig', 'block', [21, 15]),
+      played('m3', 'dig', 'net', [15, 21]),
+      played('m4', 'sand', 'block', [21, 15]),
+      played('m5', 'sand', 'net', [15, 21]),
+      played('m6', 'block', 'net', [15, 21]),
+    ],
+  },
+};

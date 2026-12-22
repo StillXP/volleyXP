@@ -12,8 +12,8 @@
     "test:run": "vitest run"
   },
   "dependencies": {
-    "@squilp/react": "0.2.0",
-    "@squilp/tokens": "0.2.0",
+    "@squilp/react": "0.3.0",
+    "@squilp/tokens": "0.3.0",
     "@volleyxp/core": "workspace:*",
     "@volleyxp/react": "workspace:*"
   },

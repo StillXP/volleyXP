@@ -60,16 +60,18 @@ test('Filter bar leaves out what is hidden', () => {
 });
 
 test('Standings table reads advancing from its note', () => {
-  const values = { caption: 'Pool A', showCaption: true, showNote: true, note: 'The top 2 teams reach the playoffs.', layout: 'table' };
+  const values = { caption: 'Pool A', showCaption: true, showNote: true, note: 'The top 2 teams reach the playoffs.', layout: 'table', showPlayoffs: true, showDestinations: false };
   assert.equal(render('StandingsTable.figma.js', values), '<StandingsTable caption="Pool A" teams={teams} advancing={2} />');
   assert.match(render('StandingsTable.figma.js', { ...values, note: 'The top team reaches the playoffs.' }), /advancing=\{1\}/);
   assert.equal(render('StandingsTable.figma.js', { ...values, showNote: false, showCaption: false }), '<StandingsTable caption="Pool A" teams={teams} hideCaption />');
+  assert.match(render('StandingsTable.figma.js', { ...values, showPlayoffs: false, showDestinations: true }), /teams=\{teams \/\* each with destination: \{ label, tone, href \} \*\/\}/);
 });
 
 test('Pool sheet reads its caption, and hides it when asked', () => {
-  const values = { caption: 'Pool A sheet', showCaption: true, layout: 'table' };
+  const values = { caption: 'Pool A sheet', showCaption: true, layout: 'table', showDestinations: false };
   assert.equal(render('PoolSheet.figma.js', values), '<PoolSheet caption="Pool A sheet" teams={teams} matches={matches} />');
   assert.equal(render('PoolSheet.figma.js', { ...values, showCaption: false, layout: 'stacked' }), '<PoolSheet caption="Pool A sheet" teams={teams} matches={matches} hideCaption />');
+  assert.match(render('PoolSheet.figma.js', { ...values, showDestinations: true }), /destination: \{ label, tone, href \}/);
 });
 
 test('Team identity leaves out its defaults', () => {

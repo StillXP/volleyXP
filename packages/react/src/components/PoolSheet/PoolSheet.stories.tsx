@@ -148,3 +148,45 @@ export const EightTeamsOnPhone: Story = {
     await expect(canvas.getAllByText(/won against/)).toHaveLength(28);
   },
 };
+
+// Where each team goes, once every match has a winner (0148).
+const destinations = {
+  dig: { label: 'Silver bracket', tone: 'info' as const, href: '#silver' },
+  sand: { label: 'Gold bracket', tone: 'success' as const, href: '#gold' },
+  block: { label: 'Eliminated' },
+  net: { label: 'Gold bracket', tone: 'success' as const, href: '#gold' },
+};
+const placed = teams.map((team) => ({ ...team, destination: destinations[team.teamId as keyof typeof destinations] }));
+
+export const Final: Story = {
+  args: { teams: placed, onDestinationPress: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    // Each destination links there, named with the team; Eliminated goes nowhere.
+    const gold = canvas.getByRole('link', { name: 'Net Gains advances to Gold bracket' });
+    await expect(gold).toHaveAttribute('href', '#gold');
+    await expect(canvas.getAllByRole('link')).toHaveLength(3);
+    await expect(canvas.getByText('Eliminated')).toBeVisible();
+    await expect(canvas.queryByRole('link', { name: /Eliminated/ })).toBeNull();
+    // Eliminated goes nowhere, so it never presses, even when the app routes destinations.
+    await expect(canvas.queryByRole('button', { name: /Eliminated/ })).toBeNull();
+    await userEvent.click(gold);
+    await expect(args.onDestinationPress).toHaveBeenCalledWith('net');
+  },
+};
+
+export const FinalOnPhone: Story = {
+  args: { teams: placed },
+  decorators: [(Story) => <div style={{ inlineSize: '22rem' }}>{Story()}</div>],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Sandstorm advances to Gold bracket' })).toBeVisible();
+  },
+};
+
+export const NotFinalYet: Story = {
+  args: { ...InProgress.args, teams: placed },
+  play: async ({ canvas }) => {
+    // Destinations wait until every match has a winner.
+    await expect(canvas.queryByText('Gold bracket')).toBeNull();
+    await expect(canvas.queryByText('Eliminated')).toBeNull();
+  },
+};

@@ -1,8 +1,9 @@
 // A pool's standings: rank, team, record and set ratio, with the teams that
-// reach the playoffs marked (decision record 0127). Built on Squilp's Data
-// table; the order comes from the app, which knows the tournament's
-// tiebreakers.
+// reach the playoffs marked (decision record 0127), or where each goes next
+// (0148). Built on Squilp's Data table; the order comes from the app, which
+// knows the tournament's tiebreakers.
 import { formatRank, formatRecord, formatSetRatio, type Formatted } from '@squilp/core';
+import type { TeamDestination } from './destination.js';
 
 export type { Formatted } from '@squilp/core';
 
@@ -20,6 +21,8 @@ export interface StandingsTeam {
   setsLost: number;
   /** The team's place. Without it, its place in the list, from 1. */
   rank?: number;
+  /** Where the team goes next, once it is settled, shown beside its name in place of the Playoffs badge (0148). */
+  destination?: TeamDestination;
 }
 
 /** The props StandingsTable has on every platform. */
@@ -39,6 +42,8 @@ export interface StandingsTableProps {
   query?: string;
   /** Called when a team is pressed, with its id. Without it, a team with href is a link. */
   onTeamPress?: (teamId: string) => void;
+  /** Called in place of following a destination's href, with the team's id, for the app's own routing. A destination without href never presses. */
+  onDestinationPress?: (teamId: string) => void;
 }
 
 export const standingsWords = {
