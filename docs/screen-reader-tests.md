@@ -30,7 +30,7 @@ New (0146). Stories: VolleyXP/Pool sheet (One set matches, Set scores, In progre
 - [ ] Set scores: a longer match is read as sets, such as "won against Block Party, 2 sets to 1". A forfeit says "by forfeit".
 - [ ] In progress: a live match says "live" and its score; an upcoming one says "upcoming" with its court and time; one without a time says "not scheduled".
 - [ ] Pressable matches: each result is a button with the same sentence, Tab reaches each in turn, and Enter or Space opens it. A team's own cell is not a stop.
-- [ ] Phone: each team is a card, its name read first, then each opponent's name and the result. Note how the team's own empty line reads: it is a known gap (0146).
+- [ ] Phone: each team is a card, its name read first, then each opponent's name and the result. On the web there is no line for the team itself. On iOS and Android, note how the team's own empty line reads until the next Squilp release removes it.
 - [ ] iOS and Android: each team's name is read with its seed, and each result as the same sentence; pressable ones are buttons.
 - [ ] A win and a loss are clear without color, by the check or cross and the words, in light, dark and high contrast.
 - [ ] Text scaling: at 200% browser zoom and at the largest Dynamic Type and font scale, results stay readable and nothing is cut off.

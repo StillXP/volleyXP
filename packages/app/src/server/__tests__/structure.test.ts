@@ -277,6 +277,14 @@ describe("pool.assignTeam", () => {
     expect(prisma.poolTeam.upsert).not.toHaveBeenCalled();
   });
 
+  it("rejects a ninth team", async () => {
+    const { caller, prisma } = setup(OWNER);
+    prisma.poolTeam.count.mockImplementation(async (args) => ((args as { where: { pool?: unknown } }).where.pool ? 0 : 8));
+    await expect(caller.pool.assignTeam({ poolId: "p1", teamId: "tm9" })).rejects.toMatchObject({ code: "CONFLICT", message: "A pool holds at most 8 teams" });
+    expect(prisma.poolTeam.count).toHaveBeenCalledWith({ where: { poolId: "p1", teamId: { not: "tm9" } } });
+    expect(prisma.poolTeam.upsert).not.toHaveBeenCalled();
+  });
+
   it("updates the seed when the team is already in the pool", async () => {
     const { caller, prisma } = setup(OWNER);
     await caller.pool.assignTeam({ poolId: "p1", teamId: "tm1", seed: 2 });
