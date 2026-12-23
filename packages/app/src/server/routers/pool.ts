@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { poolSize } from "@volleyxp/core";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertPoolOwner, assertStageOwner } from "../ownership";
@@ -61,6 +62,10 @@ export const poolRouter = router({
         where: { teamId: input.teamId, poolId: { not: input.poolId }, pool: { stageId: pool.stageId } },
       });
       if (elsewhere > 0) throw conflict("Team is already in another pool in this stage");
+
+      // Pool sheet is designed for pools of up to poolSize.max teams.
+      const others = await ctx.prisma.poolTeam.count({ where: { poolId: input.poolId, teamId: { not: input.teamId } } });
+      if (others >= poolSize.max) throw conflict(`A pool holds at most ${poolSize.max} teams`);
 
       const { poolId, teamId, seed } = input;
       return ctx.prisma.poolTeam.upsert({

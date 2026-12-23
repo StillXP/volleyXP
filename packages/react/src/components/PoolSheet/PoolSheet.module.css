@@ -100,13 +100,9 @@
     padding-inline: var(--squilp-space-inset-md);
   }
 
-  /*
-   * Squilp 0.2.0's Data table leaves its caption a table caption when the
-   * table becomes a block, so with no sort buttons beside it the caption
-   * shrinks to its longest word. Remove this once Data table fixes it.
-   */
-  .sheet caption {
-    display: block;
+  /* A team's card leaves out its own empty cell: it has no match to show. */
+  .sheet td:has(> .self) {
+    display: none;
   }
 }
 

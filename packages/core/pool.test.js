@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { poolSheetFinal, poolSheetRows } from './dist/index.js';
+import { poolSheetFinal, poolSheetRows, poolSize } from './dist/index.js';
 
 const teams = [
   { teamId: 'dig', name: 'Dig Deep', seed: 1 },
@@ -81,4 +81,8 @@ test('shows destinations only once every match has a winner', () => {
   const final = poolSheetRows(placed, [...played, { matchId: 'm3', team1Id: 'dig', team2Id: 'block', status: 'completed', forfeitWinnerId: 'dig' }]);
   assert.equal(poolSheetFinal(final), true);
   assert.deepEqual(final.map((row) => row.destination?.label), ['Silver bracket', 'Gold bracket', 'Eliminated']);
+});
+
+test('a pool holds 2 to 8 teams', () => {
+  assert.deepEqual(poolSize, { min: 2, max: 8 });
 });

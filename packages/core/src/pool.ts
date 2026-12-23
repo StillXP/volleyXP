@@ -29,9 +29,12 @@ export interface PoolSheetMatch {
   detail?: string;
 }
 
+/** How many teams a pool holds: Pool sheet is designed and tested for 2 to 8. */
+export const poolSize = { min: 2, max: 8 } as const;
+
 /** The props PoolSheet has on every platform. */
 export interface PoolSheetProps {
-  /** The pool's teams, in seed order. Rows and columns follow it. */
+  /** The pool's teams, in seed order. Rows and columns follow it. From poolSize.min to poolSize.max. */
   teams: PoolSheetTeam[];
   /** The pool's matches. A pair of teams without one shows as not scheduled. */
   matches: PoolSheetMatch[];

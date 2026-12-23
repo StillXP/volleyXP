@@ -41,7 +41,8 @@ Data table with a Team column, which names each row, and a column for each team 
 - **Forfeits:** "Forfeit", with the check or cross for the team that won or lost by it.
 - **onMatchPress:** turns each result into a button that opens the match, as Bracket's do. Without it, the results are text.
 - **Destinations:** once the pool is final, each team can show where it goes next beside its name: `destination: { label, tone?, href? }`, such as `{ label: 'Gold bracket', tone: 'success', href: '/brackets/gold' }`, as Squilp's Tag (0148). With `href`, the tag is a link with the forward arrow; `onDestinationPress` routes it in the app. A team that is out gets `{ label: 'Eliminated' }`: a plain neutral tag, gray rather than red, with no link. The tags show only when every match has a winner, so a pool in progress never shows a guess.
-- **Pool sizes:** 2 to 8 teams. A sheet too wide for its space scrolls sideways: on the web inside its region, with the Team column and the caption kept in place; on tablets each column keeps room for a score and its icon. Scores never break across lines.
+- **Pool sizes:** 2 to 8 teams, exported as `poolSize`. The app refuses a ninth team in a pool. A sheet too wide for its space scrolls sideways: on the web inside its region, with the Team column and the caption kept in place; on tablets each column keeps room for a score and its icon. Scores never break across lines.
+- **Phones:** each team is a card of its matches, with no line for the team itself on the web. On iOS and Android the empty line stays until VolleyXP moves to the next Squilp release.
 - **Phones:** below the medium size class each team becomes a card listing its matches, as Data table's rows do. The team's own empty cell is still listed in its card: Data table has no way to leave out one cell of one row yet.
 
 ## Platform notes

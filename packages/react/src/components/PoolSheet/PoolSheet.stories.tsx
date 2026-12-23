@@ -91,6 +91,12 @@ export const PressableMatches: Story = {
 
 export const Phone: Story = {
   decorators: [(Story) => <div style={{ inlineSize: '22rem' }}>{Story()}</div>],
+  play: async ({ canvas }) => {
+    // Each team is a card of its matches, with no line for the team itself.
+    const card = canvas.getByRole('rowheader', { name: /Dig Deep/ }).closest('tr')!;
+    await expect(card.querySelector('[data-label="Dig Deep"]')).not.toBeVisible();
+    await expect(card.querySelector('[data-label="Sandstorm"]')).toBeVisible();
+  },
 };
 
 // Pools run from 2 to 8 teams. Every pair plays once; the higher seed wins.
