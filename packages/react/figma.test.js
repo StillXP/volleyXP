@@ -11,19 +11,24 @@ const read = (file) => readFileSync(new URL(file, folder), 'utf8');
 function render(file, values, instances = {}) {
   const body = read(file).replace("import figma from 'figma'", '').replace('export default', 'return');
   const code = (strings, ...parts) => strings.reduce((text, string, index) => text + string + (parts[index] ?? ''), '');
-  const value = (name) => {
-    assert.ok(Object.hasOwn(values, name), `${file} reads ${name}, which the test does not set`);
-    return values[name];
+  const reader = (set) => {
+    const value = (name) => {
+      assert.ok(Object.hasOwn(set, name), `${file} reads ${name}, which the test does not set`);
+      return set[name];
+    };
+    return {
+      type: 'INSTANCE',
+      getString: value,
+      getBoolean: value,
+      getEnum: (name, mapping) => {
+        assert.ok(Object.hasOwn(mapping, value(name)), `${file}: ${name}=${value(name)} is not mapped`);
+        return mapping[value(name)];
+      },
+    };
   };
-  const instance = {
-    getString: value,
-    getBoolean: value,
-    getEnum: (name, mapping) => {
-      assert.ok(Object.hasOwn(mapping, value(name)), `${file}: ${name}=${value(name)} is not mapped`);
-      return mapping[value(name)];
-    },
-    findInstance: (name) => (instances[name] ? { type: 'INSTANCE', getString: () => instances[name] } : { type: 'ERROR' }),
-  };
+  // A nested instance is its label, or all of its values.
+  const nested = (found) => (typeof found === 'string' ? { type: 'INSTANCE', getString: () => found } : reader(found));
+  const instance = { ...reader(values), findInstance: (name) => (instances[name] ? nested(instances[name]) : { type: 'ERROR' }) };
   return new Function('figma', body)({ code, selectedInstance: instance }).example;
 }
 
@@ -35,21 +40,37 @@ test('no template holds the library key, and each names a component this package
   }
 });
 
-const match = {
-  Status: 'Completed', Teams: 'Known', Winner: 'Team 1', 'Third set': false, 'Show id and status': true, 'Short id': 'W1', Meta: ' ',
-  'Team 1': 'Lopez/Reyes', 'Seed 1': '1', 'Team 1 set 1': '21', 'Team 1 set 2': '21', 'Team 1 set 3': '15', 'Team 1 sets won': '2',
-  'Team 2': 'Fischer/Mbeki', 'Seed 2': '8', 'Team 2 set 1': '15', 'Team 2 set 2': '18', 'Team 2 set 3': '12', 'Team 2 sets won': '0',
+const match = { Status: 'Completed', 'Show id and status': true, 'Short id': 'W1', Meta: ' ' };
+const teams = {
+  'Team 1': { State: 'Won', Name: 'Lopez/Reyes', Seed: '1', 'Set 1': '21', 'Set 2': '21', 'Set 3': '15', 'Sets won': '2', 'Third set': false },
+  'Team 2': { State: 'Lost', Name: 'Fischer/Mbeki', Seed: '8', 'Set 1': '15', 'Set 2': '18', 'Set 3': '12', 'Sets won': '0', 'Third set': false },
 };
+const withTeams = (first, second) => ({ 'Team 1': { ...teams['Team 1'], ...first }, 'Team 2': { ...teams['Team 2'], ...second } });
 
-test('Match card reads its scores, and leaves them out before the match', () => {
-  const done = render('MatchCard.figma.js', match);
+test('Match card reads each team’s scores, and leaves them out before the match', () => {
+  const done = render('MatchCard.figma.js', match, teams);
   assert.match(done, /shortId="W1"\n {2}status="completed"/);
   assert.match(done, /team1=\{\{ name: "Lopez\/Reyes", seed: 1, placeholder: false, setScores: \[21, 21\], totalSets: 2, winner: true \}\}/);
+  assert.match(done, /team2=\{\{ name: "Fischer\/Mbeki", seed: 8, placeholder: false, setScores: \[15, 18\], totalSets: 0, winner: false \}\}/);
   assert.doesNotMatch(done, /location|scoreOnly/);
-  const upcoming = render('MatchCard.figma.js', { ...match, Status: 'Upcoming', Winner: 'None', Meta: 'Court 2 · 12:00 PM' });
+  const upcoming = render('MatchCard.figma.js', { ...match, Status: 'Upcoming', Meta: 'Court 2 · 12:00 PM' }, withTeams({ State: 'Known' }, { State: 'Known' }));
   assert.match(upcoming, /location="Court 2"\n {2}startTime="12:00 PM"/);
-  assert.doesNotMatch(upcoming, /setScores/);
-  assert.match(render('MatchCard.figma.js', { ...match, 'Show id and status': false }), /scoreOnly/);
+  assert.doesNotMatch(upcoming, /setScores|winner: true/);
+  assert.match(render('MatchCard.figma.js', { ...match, 'Show id and status': false }, teams), /scoreOnly/);
+});
+
+test('Match card shows one team known while the other is awaited', () => {
+  const upcoming = render('MatchCard.figma.js', { ...match, Status: 'Upcoming' }, withTeams({ State: 'Awaited', Name: 'Winner of L5' }, { State: 'Known', Name: 'Shaw/Kent', Seed: '6' }));
+  assert.match(upcoming, /team1=\{\{ name: "Winner of L5", placeholder: true, winner: false \}\}/);
+  assert.match(upcoming, /team2=\{\{ name: "Shaw\/Kent", seed: 6, placeholder: false, winner: false \}\}/);
+});
+
+test('Match card reads a third set, and leaves out a set still to come', () => {
+  const three = render('MatchCard.figma.js', match, withTeams({ State: 'Lost', 'Third set': true }, { State: 'Won', 'Third set': true }));
+  assert.match(three, /setScores: \[21, 21, 15\], totalSets: 2, winner: false/);
+  assert.match(three, /setScores: \[15, 18, 12\], totalSets: 0, winner: true/);
+  const live = render('MatchCard.figma.js', { ...match, Status: 'Live', Meta: 'Court 4' }, withTeams({ State: 'Playing', 'Set 1': '14', 'Set 2': ' ', 'Sets won': '0' }, { State: 'Playing', 'Set 1': '12', 'Set 2': ' ' }));
+  assert.match(live, /setScores: \[14\], totalSets: 0, winner: false/);
 });
 
 test('Filter bar leaves out what is hidden', () => {
