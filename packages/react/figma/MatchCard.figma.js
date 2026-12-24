@@ -5,23 +5,26 @@ import figma from 'figma'
 const instance = figma.selectedInstance
 
 const status = instance.getEnum('Status', { Completed: 'completed', Live: 'live', Upcoming: 'upcoming' })
-const placeholder = instance.getEnum('Teams', { Known: false, Placeholders: true })
-const winner = instance.getEnum('Winner', { 'Team 1': 1, 'Team 2': 2, None: 0 })
-const thirdSet = instance.getBoolean('Third set')
 const full = instance.getBoolean('Show id and status')
 const shortId = instance.getString('Short id')
 // The court and the time share one line in Figma, parted by a dot.
 const [location, startTime] = instance.getString('Meta').split('·').map((part) => part.trim())
 
+// Each team is a Match team row, with its own state, name, seed and scores.
 const side = (number) => {
-  const played = status !== 'upcoming' && !placeholder
-  const scores = [1, 2, ...(thirdSet ? [3] : [])].map((set) => instance.getString(`Team ${number} set ${set}`))
+  const row = instance.findInstance(`Team ${number}`)
+  if (!row || row.type !== 'INSTANCE') return `team${number}`
+  const state = row.getEnum('State', { Known: 'known', Awaited: 'awaited', Playing: 'playing', Won: 'won', Lost: 'lost' })
+  const placeholder = state === 'awaited'
+  const played = !placeholder && state !== 'known'
+  // A set still to come is blank in Figma.
+  const scores = played ? [1, 2, ...(row.getBoolean('Third set') ? [3] : [])].map((set) => row.getString(`Set ${set}`).trim()).filter(Boolean) : []
   const parts = [
-    `name: ${JSON.stringify(instance.getString(`Team ${number}`))}`,
-    placeholder ? '' : `seed: ${instance.getString(`Seed ${number}`)}`,
+    `name: ${JSON.stringify(row.getString('Name'))}`,
+    placeholder ? '' : `seed: ${row.getString('Seed')}`,
     `placeholder: ${placeholder}`,
-    played ? `setScores: [${scores.join(', ')}], totalSets: ${instance.getString(`Team ${number} sets won`)}` : '',
-    `winner: ${winner === number}`,
+    played ? `setScores: [${scores.join(', ')}], totalSets: ${row.getString('Sets won')}` : '',
+    `winner: ${state === 'won'}`,
   ]
   return `{ ${parts.filter(Boolean).join(', ')} }`
 }
