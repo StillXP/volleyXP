@@ -46,6 +46,43 @@ export const Upcoming: Story = {
   },
 };
 
+// The event and round above the teams, for lists that mix them. One team is
+// known while the other is awaited.
+export const WithTitle: Story = {
+  args: {
+    title: 'Women’s · Losers round 3',
+    shortId: 'L9',
+    status: 'upcoming',
+    location: 'Court 4',
+    team1: { name: 'Winner of L5', placeholder: true, winner: false },
+    team2: side('Shaw/Kent', 6),
+  },
+  play: async ({ canvas }) => {
+    const title = canvas.getByText('Women’s · Losers round 3');
+    await expect(title).toBeVisible();
+    // It is read before the teams.
+    await expect(title.compareDocumentPosition(canvas.getByText('Winner of L5')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  },
+};
+
+// A title too long for the card is cut short on one line.
+export const LongTitle: Story = {
+  args: { title: 'Women’s Open Division Two · Losers bracket quarterfinal' },
+  play: async ({ canvas }) => {
+    const title = canvas.getByText(/Division Two/);
+    await expect(title.scrollWidth).toBeGreaterThan(title.clientWidth);
+    await expect(title.parentElement!.scrollWidth).toBeLessThanOrEqual(title.parentElement!.clientWidth);
+  },
+};
+
+// A bracket names the round itself, so its centered cards leave the title out.
+export const Centered: Story = {
+  args: { title: 'Men’s · Quarterfinal', centered: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText('Men’s · Quarterfinal')).toBeNull();
+  },
+};
+
 // The team under the pointer: green where it won, red where it lost.
 export const Highlighted: Story = {
   args: { highlightedTeamId: 'Quinn/Barros' },
@@ -53,8 +90,9 @@ export const Highlighted: Story = {
 
 // Only the teams, as a match's details show them.
 export const ScoreOnly: Story = {
-  args: { scoreOnly: true },
+  args: { scoreOnly: true, title: 'Men’s · Quarterfinal' },
   play: async ({ canvas }) => {
+    await expect(canvas.queryByText('Men’s · Quarterfinal')).toBeNull();
     await expect(canvas.queryByText('W1')).toBeNull();
     await expect(canvas.queryByText('Completed')).toBeNull();
   },

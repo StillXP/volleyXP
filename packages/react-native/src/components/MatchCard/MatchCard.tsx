@@ -68,8 +68,8 @@ function TeamRow({ team, opponent, status, first, highlightedTeamId }: { team: M
 
 // A match, drawn as VolleyXP draws it (0084, 0088): the short id on the card's
 // edge, two team rows with seeds and set scores, and the status with the court
-// and time under it. Bracket names it for screen readers and hides this drawing.
-export function MatchCard({ shortId, status, team1, team2, location, startTime, highlightedTeamId, scoreOnly = false, centered = false }: MatchCardProps) {
+// and time under it, with an optional title above (0156). Bracket names it for screen readers and hides this drawing.
+export function MatchCard({ title, shortId, status, team1, team2, location, startTime, highlightedTeamId, scoreOnly = false, centered = false }: MatchCardProps) {
   const colors = useColors();
   const meta = [status !== 'completed' && location, status === 'upcoming' && startTime].filter(Boolean).join('  ');
   const endRadius = theme.radius.control;
@@ -79,6 +79,11 @@ export function MatchCard({ shortId, status, team1, team2, location, startTime, 
   return (
     <View style={{ gap: theme.space.stack.xs, paddingVertical: scoreOnly ? 0 : theme.space.stack.sm, paddingLeft: shortId && !scoreOnly ? theme.space.inline.md : 0 }}>
       {balance && <View style={{ height: footer }} />}
+      {title && !scoreOnly && !centered ? (
+        <NativeText style={[theme.text.label.md, { color: colors.textDefault }]} numberOfLines={1} ellipsizeMode="tail">
+          {title}
+        </NativeText>
+      ) : null}
       <View>
       <View
         style={{
