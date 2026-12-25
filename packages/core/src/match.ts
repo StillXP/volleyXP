@@ -37,6 +37,10 @@ export interface MatchPath {
 
 /** The props MatchCard has on every platform. */
 export interface MatchCardProps {
+  /**
+   * The event and round above the teams, such as "Men's · Winners semifinal", for lists that mix them. Left out with scoreOnly or centered: a match's details and a bracket name the round themselves.
+   */
+  title?: string;
   /** The short id shown at its side, such as "W12". */
   shortId?: string;
   status: MatchStatus;

@@ -6,6 +6,8 @@ const instance = figma.selectedInstance
 
 const status = instance.getEnum('Status', { Completed: 'completed', Live: 'live', Upcoming: 'upcoming' })
 const full = instance.getBoolean('Show id and status')
+// Code leaves the title out with scoreOnly.
+const title = full && instance.getBoolean('Show title') ? instance.getString('Title') : ''
 const shortId = instance.getString('Short id')
 // The court and the time share one line in Figma, parted by a dot.
 const [location, startTime] = instance.getString('Meta').split('·').map((part) => part.trim())
@@ -30,7 +32,7 @@ const side = (number) => {
 }
 
 export default {
-  example: figma.code`<MatchCard${full ? `\n  shortId="${shortId}"` : ''}
+  example: figma.code`<MatchCard${title ? `\n  title=${JSON.stringify(title)}` : ''}${full ? `\n  shortId="${shortId}"` : ''}
   status="${status}"
   team1={${side(1)}}
   team2={${side(2)}}${full && location ? `\n  location="${location}"` : ''}${full && startTime ? `\n  startTime="${startTime}"` : ''}${full ? '' : '\n  scoreOnly'}

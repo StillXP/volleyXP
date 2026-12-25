@@ -40,7 +40,7 @@ test('no template holds the library key, and each names a component this package
   }
 });
 
-const match = { Status: 'Completed', 'Show id and status': true, 'Short id': 'W1', Meta: ' ' };
+const match = { Status: 'Completed', 'Show title': false, Title: 'Men’s · Winners semifinal', 'Show id and status': true, 'Short id': 'W1', Meta: ' ' };
 const teams = {
   'Team 1': { State: 'Won', Name: 'Lopez/Reyes', Seed: '1', 'Set 1': '21', 'Set 2': '21', 'Set 3': '15', 'Sets won': '2', 'Third set': false },
   'Team 2': { State: 'Lost', Name: 'Fischer/Mbeki', Seed: '8', 'Set 1': '15', 'Set 2': '18', 'Set 3': '12', 'Sets won': '0', 'Third set': false },
@@ -52,11 +52,16 @@ test('Match card reads each team’s scores, and leaves them out before the matc
   assert.match(done, /shortId="W1"\n {2}status="completed"/);
   assert.match(done, /team1=\{\{ name: "Lopez\/Reyes", seed: 1, placeholder: false, setScores: \[21, 21\], totalSets: 2, winner: true \}\}/);
   assert.match(done, /team2=\{\{ name: "Fischer\/Mbeki", seed: 8, placeholder: false, setScores: \[15, 18\], totalSets: 0, winner: false \}\}/);
-  assert.doesNotMatch(done, /location|scoreOnly/);
+  assert.doesNotMatch(done, /title=|location|scoreOnly/);
   const upcoming = render('MatchCard.figma.js', { ...match, Status: 'Upcoming', Meta: 'Court 2 · 12:00 PM' }, withTeams({ State: 'Known' }, { State: 'Known' }));
   assert.match(upcoming, /location="Court 2"\n {2}startTime="12:00 PM"/);
   assert.doesNotMatch(upcoming, /setScores|winner: true/);
   assert.match(render('MatchCard.figma.js', { ...match, 'Show id and status': false }, teams), /scoreOnly/);
+});
+
+test('Match card shows its title when Figma does, except with scoreOnly', () => {
+  assert.match(render('MatchCard.figma.js', { ...match, 'Show title': true }, teams), /^<MatchCard\n {2}title="Men’s · Winners semifinal"\n {2}shortId="W1"/);
+  assert.doesNotMatch(render('MatchCard.figma.js', { ...match, 'Show title': true, 'Show id and status': false }, teams), /title=/);
 });
 
 test('Match card shows one team known while the other is awaited', () => {

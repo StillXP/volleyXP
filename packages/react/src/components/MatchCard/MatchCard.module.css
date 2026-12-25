@@ -26,6 +26,14 @@
   grid-row: 3;
 }
 
+/* The event and round, in lists that mix them (0156). */
+.title {
+  overflow: hidden;
+  color: var(--squilp-color-text-default);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* A thick frame, square where the short id sits and rounded at the end. */
 .score {
   position: relative;

@@ -52,12 +52,13 @@ function TeamRow({ team, opponent, status, highlightedTeamId, onTeamHover, onTea
 
 // A match, drawn as VolleyXP draws it (0084, 0088): the short id on the card's
 // edge, two team rows with seeds and set scores, and the status with the court
-// and time under it. It has no target of its own: Bracket makes the whole match one.
-export function MatchCard({ shortId, status, team1, team2, location, startTime, highlightedTeamId, scoreOnly = false, centered = false, onTeamHover, onTeamLeave }: MatchCardProps) {
+// and time under it, with an optional title above (0156). It has no target of its own: Bracket makes the whole match one.
+export function MatchCard({ title, shortId, status, team1, team2, location, startTime, highlightedTeamId, scoreOnly = false, centered = false, onTeamHover, onTeamLeave }: MatchCardProps) {
   const rows = { status, highlightedTeamId, ...(onTeamHover && { onTeamHover }), ...(onTeamLeave && { onTeamLeave }) };
   const meta = [status !== 'completed' && location, status === 'upcoming' && startTime].filter((part): part is string => Boolean(part));
   return (
     <div className={cx(styles.match, scoreOnly && styles.scoreOnly, centered && !scoreOnly && styles.centered)}>
+      {title && !scoreOnly && !centered && <span className={cx(textStyles['label-md'], styles.title)}>{title}</span>}
       <div className={styles.score}>
         {!scoreOnly && shortId && <span className={cx(textStyles['label-sm'], styles.id)}>{shortId}</span>}
         <TeamRow team={team1} opponent={team2} {...rows} />

@@ -65,7 +65,7 @@ import { Bracket } from '@volleyxp/react'; // or '@volleyxp/react-native'
 | `label` | string | `Bracket` | Its name for screen readers |
 | `renderMatchActions` | `(matchId) => ReactNode` | none | Content in an open match's details, under the score, such as scoring controls |
 
-MatchCard and MatchView are exported too. MatchCard takes `highlightedTeamId`, `scoreOnly` and `centered` (room above the teams as tall as the status line, so a bracket's lines meet the middle of the teams), and on the web `onTeamHover` and `onTeamLeave`. MatchView takes `match` (from `bracketView`), `open`, `onClose`, `onNavigate`, `shareUrl` and `children`.
+MatchCard and MatchView are exported too. MatchCard takes `title` (the event and round above the teams, for lists that mix them; left out with `scoreOnly` or `centered`), `highlightedTeamId`, `scoreOnly` and `centered` (room above the teams as tall as the status line, so a bracket's lines meet the middle of the teams), and on the web `onTeamHover` and `onTeamLeave`. MatchView takes `match` (from `bracketView`), `open`, `onClose`, `onNavigate`, `shareUrl` and `children`.
 
 `@volleyxp/core` also exports `bracketView`, which builds what Bracket draws, so a server or another screen can use the same rounds, titles and paths.
 
@@ -77,6 +77,7 @@ MatchCard and MatchView are exported too. MatchCard takes `highlightedTeamId`, `
 
 ## Changelog
 
+- MatchCard takes `title`, for the lists on a tournament's pages (0156). Brackets look the same.
 - At Beta, after screen reader, keyboard and text scaling tests on web, iOS and Android, with its page in the Squilp Figma library (0092).
 - The winner is in bold, as in VolleyXP, with the new strong text styles (0091).
 - Cards are VolleyXP's fixed width with long names cut short, the lines meet each card at the middle of its teams, and a highlighted row no longer covers the card's rounded border (0090).
