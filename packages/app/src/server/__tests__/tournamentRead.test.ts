@@ -7,7 +7,7 @@ import { appRouter } from "../root";
 import { createCallerFactory, type Context } from "../trpc";
 
 function setup() {
-  const prisma = { tournament: { findUniqueOrThrow: vi.fn(async (_args: unknown) => ({ id: "t1" })) } };
+  const prisma = { tournament: { findUniqueOrThrow: vi.fn(async (_args: unknown) => ({ id: "t1", events: [] as unknown[] })) } };
   const caller = createCallerFactory(appRouter)({ prisma, userId: null } as unknown as Context);
   return { prisma, caller };
 }
@@ -36,6 +36,15 @@ describe("tournament.getById", () => {
     expect(events.orderBy).toEqual({ createdAt: "asc" });
     expect(events.select._count).toEqual({ select: { teams: true } });
     expect(events.select).not.toHaveProperty("teams");
+  });
+
+  it("returns each event's prizes, and an empty list for an event without any", async () => {
+    const { caller, prisma } = setup();
+    const payouts = [{ place: 1, amount: 500, label: "1st Place" }];
+    prisma.tournament.findUniqueOrThrow.mockResolvedValue({ id: "t1", events: [{ id: "e1", payouts }, { id: "e2", payouts: null }] });
+    const { events } = await caller.tournament.getById({ id: "t1" });
+    expect(events.map((e) => e.payouts)).toEqual([payouts, []]);
+    expect((selected(prisma).events as { select: Select }).select.payouts).toBe(true);
   });
 
   it("uses select rather than include, so only the listed fields can be returned", async () => {

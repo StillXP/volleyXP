@@ -137,8 +137,9 @@ model Tournament {
   status      TournamentStatus @default(DRAFT)
   startDate   DateTime?
   endDate     DateTime?
-  // [{ place: 1, amount: 500, label: "1st Place" }]
-  payouts     Json?
+  // Prizes belong to events now (Event.payouts). The column stays until the version of
+  // the app that reads it is no longer running, then a later migration drops it.
+  payouts     Json?            @ignore
   // [{ platform: "YouTube", url: "https://..." }]
   liveStreams  Json?
   createdAt   DateTime         @default(now())
@@ -211,6 +212,9 @@ model Event {
   pointsToWin         Int  @default(25)
   // if null, same as pointsToWin
   pointsToWinLastGame Int?
+  // Prizes in place order, amounts in whole US dollars; null when there are none.
+  // [{ place: 1, amount: 500, label: "1st Place" }], see src/lib/payouts.ts
+  payouts      Json?
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
