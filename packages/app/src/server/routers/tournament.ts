@@ -2,6 +2,7 @@ import { z } from "zod";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertLocationOwner, assertTournamentOwner } from "../ownership";
 import { formattedTextMaxLength } from "@volleyxp/core";
+import { readPayouts } from "../../lib/payouts";
 import { TournamentStatus } from "../../generated/prisma/client";
 
 // Public responses never include the owner's email.
@@ -47,8 +48,8 @@ export const tournamentRouter = router({
   // counts rather than every team, and only the owner's id and name.
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
-    .query(({ ctx, input }) =>
-      ctx.prisma.tournament.findUniqueOrThrow({
+    .query(async ({ ctx, input }) => {
+      const tournament = await ctx.prisma.tournament.findUniqueOrThrow({
         where: { id: input.id },
         select: {
           id: true,
@@ -61,11 +62,12 @@ export const tournamentRouter = router({
           location: { select: { id: true, name: true, address: true } },
           events: {
             orderBy: { createdAt: "asc" },
-            select: { id: true, name: true, teamSize: true, bestOf: true, entryCap: true, status: true, _count: { select: { teams: true } } },
+            select: { id: true, name: true, teamSize: true, bestOf: true, entryCap: true, status: true, payouts: true, _count: { select: { teams: true } } },
           },
         },
-      })
-    ),
+      });
+      return { ...tournament, events: tournament.events.map((e) => ({ ...e, payouts: readPayouts(e.payouts) })) };
+    }),
 
   create: protectedProcedure
     .input(z.object({ name: z.string().min(1), description: z.string().max(formattedTextMaxLength).optional() }))

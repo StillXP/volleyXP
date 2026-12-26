@@ -5,6 +5,8 @@ import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertEventOwner, assertTournamentOwner } from "../ownership";
 import { writeBracket } from "../bracketWrite";
 import { advanceTournament, conflict, lockEvent, promoteWaitlist } from "../registration";
+import { payoutsInput, readPayouts, type Payout } from "../../lib/payouts";
+import { Prisma } from "../../generated/prisma/client";
 
 // A best-of series needs an odd number of games so it can't end level.
 const bestOf = z.number().int().min(1).max(7).refine((n) => n % 2 === 1, "bestOf must be odd");
@@ -18,7 +20,12 @@ const settings = z.object({
   bestOf: bestOf.optional(),
   pointsToWin: z.number().int().min(1).optional(),
   pointsToWinLastGame: z.number().int().min(1).optional(),
+  payouts: payoutsInput.optional(),
 });
+
+// Leaves the column alone when prizes weren't sent, and empties it for null or no prizes.
+const payoutsData = (payouts: Payout[] | null | undefined) =>
+  payouts === undefined ? undefined : payouts?.length ? payouts : Prisma.DbNull;
 
 const createWithBracketInput = z
   .object({
@@ -39,8 +46,8 @@ export const eventRouter = router({
   // deep enough to hit TypeScript's instantiation limit in the client.
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
-    .query(({ ctx, input }) =>
-      ctx.prisma.event.findUniqueOrThrow({
+    .query(async ({ ctx, input }) => {
+      const event = await ctx.prisma.event.findUniqueOrThrow({
         where: { id: input.id },
         select: {
           id: true,
@@ -52,6 +59,7 @@ export const eventRouter = router({
           bestOf: true,
           pointsToWin: true,
           pointsToWinLastGame: true,
+          payouts: true,
           tournament: { select: { id: true, name: true, ownerId: true } },
           stages: {
             orderBy: { order: "asc" },
@@ -60,14 +68,15 @@ export const eventRouter = router({
           courts: { select: { court: { select: { id: true, name: true, surface: true } } } },
           _count: { select: { teams: true } },
         },
-      })
-    ),
+      });
+      return { ...event, payouts: readPayouts(event.payouts) };
+    }),
 
   create: protectedProcedure
     .input(settings.extend({ tournamentId: z.string() }))
     .mutation(async ({ ctx, input }) => {
       await assertTournamentOwner(ctx.prisma, ctx.userId, input.tournamentId);
-      return ctx.prisma.event.create({ data: input });
+      return ctx.prisma.event.create({ data: { ...input, payouts: payoutsData(input.payouts) } });
     }),
 
   update: protectedProcedure
@@ -77,10 +86,12 @@ export const eventRouter = router({
         // Null clears an optional setting.
         entryCap: z.number().int().min(1).nullable().optional(),
         pointsToWinLastGame: z.number().int().min(1).nullable().optional(),
+        payouts: payoutsInput.nullable().optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const { id, ...data } = input;
+      const { id, payouts, ...rest } = input;
+      const data = { ...rest, payouts: payoutsData(payouts) };
       await assertEventOwner(ctx.prisma, ctx.userId, id);
       if (data.entryCap === undefined) return ctx.prisma.event.update({ where: { id }, data });
 
@@ -140,7 +151,7 @@ export const eventRouter = router({
     return ctx.prisma.$transaction(async (tx) => {
       const tournamentId =
         input.tournamentId ?? (await tx.tournament.create({ data: { name: input.tournamentName!, ownerId: ctx.userId } })).id;
-      const event = await tx.event.create({ data: { ...input.event, tournamentId, status: "IN_PROGRESS" } });
+      const event = await tx.event.create({ data: { ...input.event, payouts: payoutsData(input.event.payouts), tournamentId, status: "IN_PROGRESS" } });
       await advanceTournament(tx, tournamentId, "IN_PROGRESS");
       await tx.team.createMany({ data: teams.map((t) => ({ ...t, eventId: event.id })) });
       const { stageId } = await writeBracket(tx, { eventId: event.id, teams, format: input.format, order: 1 });

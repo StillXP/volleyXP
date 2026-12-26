@@ -131,6 +131,37 @@ describe.skipIf(!url)("against a real database", () => {
     await me.tournament.setLocation({ id: tournament.id, locationId: null });
     await me.location.delete({ id: venue.id });
   });
+
+  describe("prizes", () => {
+    const payouts = [{ place: 1, amount: 500, label: "1st Place" }, { place: 2, amount: 250 }];
+
+    it("saves, reads, keeps and clears an event's prizes", async () => {
+      const tournament = await me.tournament.create({ name: "Prize Open" });
+      const { id } = await me.event.create({ tournamentId: tournament.id, name: "Quads", teamSize: 4, payouts: [...payouts].reverse() });
+      const visitor = createCallerFactory(appRouter)({ prisma, userId: null } as unknown as Context);
+      expect((await visitor.event.getById({ id })).payouts).toEqual(payouts);
+      expect((await visitor.tournament.getById({ id: tournament.id })).events[0]!.payouts).toEqual(payouts);
+
+      await me.event.update({ id, name: "Coed Quads" });
+      expect((await me.event.getById({ id })).payouts).toEqual(payouts);
+
+      // Clearing leaves SQL NULL behind, not a JSON null.
+      await me.event.update({ id, payouts: null });
+      expect((await me.event.getById({ id })).payouts).toEqual([]);
+      expect(await prisma.$queryRaw`SELECT "payouts" IS NULL AS empty FROM "Event" WHERE "id" = ${id}`).toEqual([{ empty: true }]);
+    });
+
+    it("saves the prizes of an event made with its bracket", async () => {
+      const { eventId: id } = await me.event.createWithBracket({
+        tournamentName: "Prize Bracket",
+        event: { name: "Doubles", payouts },
+        teams: ["Spikers", "Setters"],
+        format: "single",
+      });
+      expect((await me.event.getById({ id })).payouts).toEqual(payouts);
+    });
+  });
+
   describe("event.createWithBracket", () => {
     const stored = (stageId: string) => prisma.match.findMany({ where: { stageId } });
 
