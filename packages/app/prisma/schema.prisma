@@ -137,9 +137,6 @@ model Tournament {
   status      TournamentStatus @default(DRAFT)
   startDate   DateTime?
   endDate     DateTime?
-  // Prizes belong to events now (Event.payouts). The column stays until the version of
-  // the app that reads it is no longer running, then a later migration drops it.
-  payouts     Json?            @ignore
   // [{ platform: "YouTube", url: "https://..." }]
   liveStreams  Json?
   createdAt   DateTime         @default(now())
