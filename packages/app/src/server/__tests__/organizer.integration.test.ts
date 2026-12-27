@@ -188,8 +188,8 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       const { stages } = await me.event.saveFormat({ eventId, stages: [pools, gold] });
       await fill(stages[0]!.id);
       const id = await idOf("T3");
-      for (const action of [me.team.moveSeed({ id, seed: 1 }), me.team.delete({ id }), me.team.remove({ eventId, teamIds: [id] })]) {
-        await expect(action).rejects.toMatchObject({ code: "CONFLICT" });
+      for (const action of [() => me.team.moveSeed({ id, seed: 1 }), () => me.team.delete({ id }), () => me.team.remove({ eventId, teamIds: [id] })]) {
+        await expect(action()).rejects.toMatchObject({ code: "CONFLICT" });
       }
       expect(await prisma.match.count({ where: { stageId: stages[0]!.id, OR: [{ team1Id: null }, { team2Id: null }] } })).toBe(0);
     });
