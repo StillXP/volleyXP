@@ -35,7 +35,6 @@ function setup(userId: string | null) {
     stage: { findFirst: findFirst() },
     team: {
       findFirst: findFirst(),
-      create: vi.fn(async () => ({})),
       update: vi.fn(async () => ({})),
       count: vi.fn(async () => 2),
     },
@@ -64,7 +63,7 @@ const guarded: { name: string; call: (c: Caller) => Promise<unknown>; write: (p:
   { name: "tournament.setDescription", call: (c) => c.tournament.setDescription({ id: "t1", description: "# Parking" }), write: (p) => p.tournament.update },
   { name: "tournament.updateStatus", call: (c) => c.tournament.updateStatus({ id: "t1", status: "COMPLETED" }), write: (p) => p.tournament.update },
   { name: "tournament.delete", call: (c) => c.tournament.delete({ id: "t1" }), write: (p) => p.tournament.delete },
-  { name: "team.create", call: (c) => c.team.create({ eventId: "e1", name: "Spikers" }), write: (p) => p.team.create },
+  { name: "team.create", call: (c) => c.team.create({ eventId: "e1", name: "Spikers" }), write: (p) => p.$transaction },
   { name: "team.update", call: (c) => c.team.update({ id: "tm1", name: "Setters" }), write: (p) => p.team.update },
   { name: "team.delete", call: (c) => c.team.delete({ id: "tm1" }), write: (p) => p.$transaction },
   { name: "team.remove", call: (c) => c.team.remove({ eventId: "e1", teamIds: ["tm1"] }), write: (p) => p.$transaction },

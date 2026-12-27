@@ -1,0 +1,419 @@
+/*
+ * The format canvas and its stage cards. Card sizes are worked out in StageCard.tsx before
+ * they are drawn, so heights here are in rem and match the sums there.
+ */
+.canvas {
+  position: relative;
+  overflow: hidden;
+  block-size: 100%;
+  min-block-size: 20rem;
+  background-color: var(--squilp-color-background-page);
+  background-image: radial-gradient(var(--squilp-color-border-default) 1px, transparent 1px);
+  background-size: 1.5rem 1.5rem;
+  cursor: grab;
+  touch-action: none;
+}
+
+.canvas[data-dragging],
+.canvas[data-dragging] * {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.canvas:focus-visible {
+  outline: var(--squilp-border-width-thick) solid var(--squilp-color-border-focus);
+  outline-offset: calc(-1 * var(--squilp-border-width-thick));
+}
+
+.world {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 0;
+  block-size: 0;
+  transform-origin: 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .world[data-smooth] {
+    transition: transform var(--squilp-motion-duration-normal, 200ms) ease;
+  }
+}
+
+.links {
+  position: absolute;
+  overflow: visible;
+}
+
+.links path {
+  fill: none;
+  stroke: var(--squilp-color-border-strong);
+  stroke-width: 1.5;
+}
+
+.links marker path {
+  fill: var(--squilp-color-border-strong);
+  stroke: none;
+}
+
+.label,
+.from {
+  padding: 0.1875rem 0.5625rem;
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-strong);
+  border-radius: var(--squilp-radius-pill);
+  background-color: var(--squilp-color-background-raised);
+  color: var(--squilp-color-text-default);
+}
+
+.label {
+  position: absolute;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.day {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.toolsStart,
+.toolsEnd {
+  position: absolute;
+  inset-block-end: var(--squilp-space-inset-md);
+  display: flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+  cursor: auto;
+}
+
+.toolsStart {
+  inset-inline-start: var(--squilp-space-inset-md);
+}
+
+.toolsEnd {
+  inset-inline-end: var(--squilp-space-inset-md);
+}
+
+.toolsStart button,
+.toolsEnd button {
+  background-color: var(--squilp-color-background-page);
+}
+
+.percent {
+  min-inline-size: 2.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.all {
+  display: flex;
+  gap: var(--squilp-space-inline-sm);
+}
+
+/* A stage's card */
+.card {
+  box-sizing: border-box;
+  padding: 1rem;
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-strong);
+  border-radius: var(--squilp-radius-container);
+  background-color: var(--squilp-color-background-raised);
+  color: var(--squilp-color-text-default);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+  min-block-size: 1.5rem;
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toggle {
+  display: flex;
+  margin: -0.25rem;
+}
+
+.opened {
+  rotate: 180deg;
+}
+
+.muted,
+.row dt {
+  color: var(--squilp-color-text-muted);
+}
+
+.rows {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--squilp-space-inline-sm);
+  block-size: 1.25rem;
+  margin-block-start: 0.25rem;
+  white-space: nowrap;
+}
+
+.row dt,
+.row dd {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+}
+
+.row dt {
+  flex-shrink: 0;
+}
+
+p.row {
+  overflow: hidden;
+  color: var(--squilp-color-text-muted);
+}
+
+.warning {
+  display: flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-xs);
+  margin-block-start: var(--squilp-space-stack-sm);
+  color: var(--squilp-color-text-warning);
+}
+
+.current {
+  margin-block-start: 0.75rem;
+  padding-block-start: 0.5rem;
+  border-block-start: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+}
+
+.hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* An open card */
+.inside {
+  margin-block-start: 0.75rem;
+}
+
+.pools {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.pool {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 0.75rem;
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  border-radius: var(--squilp-radius-control);
+}
+
+.pool h4 {
+  font: inherit;
+  font-weight: var(--squilp-font-weight-medium);
+}
+
+.pool ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pool li {
+  overflow: hidden;
+  margin-block-start: 0.25rem;
+  color: var(--squilp-color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+table.pool {
+  display: block;
+}
+
+table.pool thead,
+table.pool tbody {
+  display: block;
+}
+
+table.pool tr {
+  display: flex;
+  gap: var(--squilp-space-inline-xs);
+  block-size: 1.25rem;
+}
+
+table.pool tbody tr {
+  margin-block-start: 0.25rem;
+}
+
+table.pool :is(th, td) {
+  flex: 0 0 3.75rem;
+  padding: 0;
+  font-weight: inherit;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+table.pool th:first-child {
+  flex: 1;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+table.pool thead th:first-child {
+  font-weight: var(--squilp-font-weight-medium);
+}
+
+table.pool thead th:not(:first-child) {
+  color: var(--squilp-color-text-muted);
+}
+
+/* A small bracket, drawn where bracketDrawing.ts places it */
+.bracket {
+  position: relative;
+  margin-inline-start: 0.75rem;
+}
+
+.bracket svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.bracket path {
+  fill: none;
+  stroke: var(--squilp-color-border-default);
+  stroke-width: 1.5;
+}
+
+.bracket ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.round {
+  position: absolute;
+  font-weight: var(--squilp-font-weight-medium);
+  white-space: nowrap;
+}
+
+.round span {
+  display: block;
+  font-weight: var(--squilp-font-weight-regular);
+}
+
+.match {
+  position: absolute;
+  box-sizing: border-box;
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-strong);
+  border-radius: var(--squilp-radius-control);
+  background-color: var(--squilp-color-background-page);
+}
+
+.match .side {
+  block-size: 1.625rem;
+  padding-inline: 1.5rem 0.5rem;
+}
+
+.match .side + .side {
+  border-block-start: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+}
+
+.live {
+  border-color: var(--squilp-color-background-live);
+}
+
+.id {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  padding-inline: 0.25rem;
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-strong);
+  border-radius: var(--squilp-radius-control);
+  background-color: var(--squilp-color-background-raised);
+  transform: translate(-50%, -50%);
+}
+
+.side {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 0.375rem;
+  box-sizing: border-box;
+  block-size: 1.5rem;
+  color: var(--squilp-color-text-muted);
+}
+
+.side > span:first-child {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side b {
+  flex: none;
+  min-inline-size: 1.125rem;
+  color: var(--squilp-color-text-default);
+  font-weight: var(--squilp-font-weight-semibold);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.side .lower {
+  color: var(--squilp-color-text-muted);
+  font-weight: var(--squilp-font-weight-regular);
+}
+
+.known {
+  color: var(--squilp-color-text-default);
+}
+
+.won > span:first-child {
+  font-weight: var(--squilp-font-weight-semibold);
+}
+
+/* The list a phone shows */
+.list,
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+}
+
+.list .all > * {
+  flex: 1;
+}
+
+.from {
+  align-self: center;
+  text-align: center;
+}
+
+.step .inside {
+  overflow-x: auto;
+}
+
+.step .pools {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* No room beside the name, and the closed card says the same. */
+.step .settings {
+  display: none;
+}

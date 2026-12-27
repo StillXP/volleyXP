@@ -28,8 +28,8 @@ export const useManagedEvent = () => {
   return managed;
 };
 
-// Format joins when the canvas is built.
 const sections = [
+  { key: "format", label: "Format", icon: "bracket" },
   { key: "registration", label: "Registration", icon: "team" },
   { key: "prizes", label: "Prizes", icon: "prize" },
   { key: "details", label: "Details", icon: "info" },
@@ -45,6 +45,8 @@ export function ManageEvent({ id, children }: { id: string; children: React.Reac
     Promise.all([
       utils.event.getManaged.invalidate({ id }),
       utils.event.getById.invalidate({ id }),
+      utils.event.getFormat.invalidate({ eventId: id }),
+      utils.event.getProgress.invalidate({ eventId: id }),
       utils.team.getByEvent.invalidate({ eventId: id }),
       utils.tournament.getManaged.invalidate(),
     ])
@@ -72,6 +74,7 @@ export function ManageEvent({ id, children }: { id: string; children: React.Reac
           ...sections.map((s) => ({ ...s, href: href(s.key), onPress: () => router.push(href(s.key)) })),
         ]}
         section={section.key}
+        fill={section.key === "format"}
         onBack={() => router.push(events)}
         note={edits.state === "failed" ? "" : edits.message}
         actions={[

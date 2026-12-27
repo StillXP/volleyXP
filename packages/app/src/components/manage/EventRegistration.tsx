@@ -47,6 +47,10 @@ export function EventRegistration() {
   const { data: teams } = trpc.team.getByEvent.useQuery({ eventId: e.id }, { refetchInterval: registrationPollInterval(e.status) });
   const update = trpc.event.update.useMutation();
   const removeTeams = trpc.team.remove.useMutation();
+  const addTeam = trpc.team.create.useMutation();
+  const deleteTeam = trpc.team.delete.useMutation();
+  const [newTeam, setNewTeam] = useState<string | null>(null);
+  const [newChecked, setNewChecked] = useState(false);
   const moveSeed = trpc.team.moveSeed.useMutation();
   const [limit, setLimit] = useDraft(e.entryCap === null ? "" : String(e.entryCap));
   const [query, setQuery] = useState("");
@@ -92,6 +96,21 @@ export function EventRegistration() {
     await save({ what: "the teams", save: () => removeTeams.mutateAsync({ eventId: e.id, teamIds }) });
     (titles[which].current ?? titles.teams.current)?.focus();
   };
+
+  const closeNew = () => { setNewTeam(null); setNewChecked(false); };
+  const add = () => {
+    const name = newTeam?.trim();
+    setNewChecked(true);
+    if (!name) return;
+    let id: string | undefined;
+    closeNew();
+    void save({
+      what: name,
+      save: async () => { ({ id } = await addTeam.mutateAsync({ eventId: e.id, name })); },
+      undo: () => deleteTeam.mutateAsync({ id: id! }),
+    });
+  };
+  const addButton = <Button variant="secondary" onPress={() => setNewTeam("")}>Add team</Button>;
 
   const columns = (which: "teams" | "waitlist") => [
     {
@@ -141,14 +160,19 @@ export function EventRegistration() {
           <h3 ref={titles.teams} tabIndex={-1} className={textStyles["heading-xs"]}>Teams</h3>
           <Text color="muted" variant="body-sm">{teams ? (e.entryCap === null ? `${signed} signed up.` : `${signed} of ${e.entryCap} signed up.`) : "Loading teams…"}</Text>
         </div>
-        {teams && signed === 0 ? <Text color="muted" variant="body-sm">Teams show here as they sign up.</Text> : null}
+        {teams && signed === 0 ? (
+          <>
+            <Text color="muted" variant="body-sm">Teams show here as they sign up.</Text>
+            {e.locked ? null : <div>{addButton}</div>}
+          </>
+        ) : null}
         {signed > 0 ? (
           <>
             <div className={own.tools}>
               <SearchField label="Find a team" value={query} onValueChange={setQuery} />
               {e.locked ? null : (
                 <div className={own.actions}>
-                  {seeding ? <Button onPress={() => setSeeding(false)}>Done</Button> : <>{removeButton("teams")}<Button variant="secondary" onPress={() => setSeeding(true)}>Edit seeds</Button></>}
+                  {seeding ? <Button onPress={() => setSeeding(false)}>Done</Button> : <>{removeButton("teams")}<Button variant="secondary" onPress={() => setSeeding(true)}>Edit seeds</Button>{addButton}</>}
                 </div>
               )}
             </div>
@@ -173,6 +197,25 @@ export function EventRegistration() {
           {lists.waitlist.length > 0 ? table("waitlist") : null}
         </div>
       ) : null}
+
+      {newTeam === null ? null : (
+        <Dialog
+          title="Add team"
+          description={full ? "The event is full, so it joins the waitlist." : "For walk-ups and teams that won’t sign up themselves. It’s seeded last."}
+          open
+          onOpenChange={(next) => { if (!next) closeNew(); }}
+          actions={
+            <>
+              <Button variant="secondary" onPress={closeNew}>Cancel</Button>
+              <Button onPress={add}>Add team</Button>
+            </>
+          }
+        >
+          <form noValidate onSubmit={(ev) => { ev.preventDefault(); add(); }}>
+            <TextField label="Team name" required value={newTeam} onValueChange={(name) => setNewTeam(name.slice(0, 60))} error={newChecked && !newTeam.trim() ? "Enter a name." : undefined} />
+          </form>
+        </Dialog>
+      )}
 
       <Dialog
         role="alertdialog"

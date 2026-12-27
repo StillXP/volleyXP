@@ -8,6 +8,15 @@
   max-inline-size: 65ch;
 }
 
+@media (min-width: 64rem) {
+  .canvas {
+    block-size: 36rem;
+    overflow: hidden;
+    border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+    border-radius: var(--squilp-radius-container);
+  }
+}
+
 .section {
   display: flex;
   flex-direction: column;

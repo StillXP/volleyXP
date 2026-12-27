@@ -30,7 +30,7 @@ export function TournamentEvents() {
       <ul className={styles.events}>
         {tournament.events.map((event) => {
           const { label, tone, solid } = eventBadge(event);
-          const href = `/event/${event.id}/manage/registration`;
+          const href = `/event/${event.id}/manage/format`;
           return (
             <li key={event.id} className={styles.event}>
               <div className={styles.eventTitle}>

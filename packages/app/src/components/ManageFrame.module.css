@@ -126,4 +126,10 @@
   .content {
     padding: var(--squilp-space-inset-lg) var(--squilp-space-8);
   }
+
+  /* Exactly the rest of the window, under the site header and the bar. */
+  .fill {
+    block-size: calc(100dvh - 2 * var(--squilp-space-16));
+    padding: 0;
+  }
 }

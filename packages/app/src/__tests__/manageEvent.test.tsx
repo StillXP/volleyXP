@@ -12,6 +12,8 @@ const h = vi.hoisted(() => ({
   setRegistration: vi.fn(),
   remove: vi.fn(),
   moveSeed: vi.fn(),
+  addTeam: vi.fn(),
+  deleteTeam: vi.fn(),
   redraw: [] as (() => void)[],
 }));
 
@@ -32,13 +34,13 @@ vi.mock("../lib/trpc", async () => {
   });
   return {
     trpc: {
-      useUtils: () => ({ event: { getManaged: { invalidate }, getById: { invalidate } }, team: { getByEvent: { invalidate } }, tournament: { getManaged: { invalidate } } }),
+      useUtils: () => ({ event: { getManaged: { invalidate }, getById: { invalidate }, getFormat: { invalidate }, getProgress: { invalidate } }, team: { getByEvent: { invalidate } }, tournament: { getManaged: { invalidate } } }),
       event: {
         getManaged: query(() => ({ data: h.state.event, error: h.state.error, isLoading: !h.state.event && !h.state.error })),
         update: mutation((input) => h.update(input)),
         setRegistration: mutation((input) => h.setRegistration(input)),
       },
-      team: { getByEvent: query(() => ({ data: h.state.teams })), remove: mutation((input) => h.remove(input)), moveSeed: mutation((input) => h.moveSeed(input)) },
+      team: { getByEvent: query(() => ({ data: h.state.teams })), remove: mutation((input) => h.remove(input)), moveSeed: mutation((input) => h.moveSeed(input)), create: mutation((input) => h.addTeam(input)), delete: mutation((input) => h.deleteTeam(input)) },
     },
   };
 });
@@ -127,6 +129,29 @@ describe("Registration", () => {
     expect(screen.getByText("Player 3a (1 of 2)")).toBeTruthy();
     const [, waitlist] = screen.getAllByRole("table");
     expect(within(waitlist!).getAllByRole("row")[1]!.textContent).toContain("1stTeam 4No players listed");
+  });
+
+  it("adds a team by hand, and Undo takes it out again", async () => {
+    merge({ entryCap: 8 });
+    h.addTeam.mockImplementation(async ({ name }: { name: string }) => { const t = { ...team(9, "REGISTERED", 0), name }; h.state.teams = [...h.state.teams, t]; return t; });
+    h.deleteTeam.mockImplementation(async ({ id }: { id: string }) => { h.state.teams = (h.state.teams as Team[]).filter((t) => t.id !== id); });
+    show("registration");
+    await userEvent.click(screen.getByRole("button", { name: "Add team" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Add team" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Add team" }));
+    expect(dialog.getByText("Enter a name.")).toBeTruthy();
+    await userEvent.type(dialog.getByRole("textbox", { name: /^Team name/ }), "Walk/Ups{Enter}");
+    expect(h.addTeam).toHaveBeenCalledWith({ eventId: "e1", name: "Walk/Ups" });
+    await said("Saved");
+    expect(seeds().at(-1)).toBe("Walk/Ups");
+    await userEvent.click(undo());
+    await waitFor(() => expect(h.deleteTeam).toHaveBeenCalledWith({ id: "t9" }));
+  });
+
+  it("says a team added to a full event will wait", async () => {
+    show("registration");
+    await userEvent.click(screen.getByRole("button", { name: "Add team" }));
+    expect(screen.getByText("The event is full, so it joins the waitlist.")).toBeTruthy();
   });
 
   it("finds a team by its name or its players", async () => {

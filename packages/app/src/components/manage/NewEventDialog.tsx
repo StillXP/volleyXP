@@ -65,7 +65,7 @@ export function NewEventDialog({ tournament, open, onOpenChange }: { tournament:
         tournamentId: tournament.id, name: form.name.trim(), teamSize: Number(form.teamSize), entryCap, firstDay: form.firstDay, days: form.days, ...(stages && { stages }),
       });
       close();
-      router.push(`/event/${id}/manage/registration`);
+      router.push(`/event/${id}/manage/format`);
     } catch {
       // create.error says why, in the form.
     }

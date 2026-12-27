@@ -5,6 +5,7 @@ import { bracketPlacings, incomingTeams, isPools, type FlowMatch, type FlowStage
 import { poolFinished } from "./poolStandings";
 import { moveToSeed } from "./seedOrder";
 import type { StageFormat } from "./eventFormat";
+import { stageProgress, type StageProgress } from "./stageProgress";
 import { planBracket } from "../server/bracketPlan";
 import { planPools, poolCount } from "../server/poolPlan";
 
@@ -208,6 +209,10 @@ export function playSampleRound(event: SampleEvent, id: string): SampleEvent {
   }
   return { ...event, stages: event.stages.map((s) => (s.id === id ? { ...s, matches: [...matches.values()] } : s)) };
 }
+
+/** How far each stage has got, as the canvas shows it. */
+export const sampleProgress = (event: SampleEvent): Record<string, StageProgress> =>
+  Object.fromEntries(event.stages.filter(sampleFilled).map((s) => [s.id, stageProgress(s, sampleName)]));
 
 export const sampleFilled = (stage: SampleStage) => stage.matches.length > 0;
 export const sampleFinished = (stage: SampleStage) =>

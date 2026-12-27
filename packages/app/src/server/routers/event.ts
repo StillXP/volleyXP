@@ -6,6 +6,7 @@ import { assertEventOwner, assertTournamentOwner } from "../ownership";
 import { writeBracket } from "../bracketWrite";
 import { stagesInput } from "../../lib/eventFormat";
 import { loadManagedEvent } from "../eventManage";
+import { loadProgress } from "../eventProgress";
 import { assertNothingFilled } from "../teamAdmin";
 import { loadFormat, saveFormat, saveFormatInput } from "../formatSave";
 import { seedTeams } from "../seeding";
@@ -145,6 +146,14 @@ export const eventRouter = router({
     .query(async ({ ctx, input }) => {
       await assertEventOwner(ctx.prisma, ctx.userId, input.eventId);
       return loadFormat(ctx.prisma, input.eventId);
+    }),
+
+  // Pools, brackets and scores so far, for the organizer's canvas.
+  getProgress: protectedProcedure
+    .input(z.object({ eventId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      await assertEventOwner(ctx.prisma, ctx.userId, input.eventId);
+      return loadProgress(ctx.prisma, input.eventId);
     }),
 
   // Saves every stage at once, until the first one has its matches.

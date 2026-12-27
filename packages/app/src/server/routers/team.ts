@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertEventOwner, assertTeamOwner } from "../ownership";
-import { moveSeed, removeTeams } from "../teamAdmin";
+import { addTeam, moveSeed, removeTeams } from "../teamAdmin";
 import { TeamStatus } from "../../generated/prisma/client";
 
 // Public responses never include a member's email.
@@ -21,17 +21,18 @@ export const teamRouter = router({
       })
     ),
 
+  // Adds a team by hand, such as a walk-up. It joins the waitlist when the event is full.
   create: protectedProcedure
     .input(
       z.object({
         eventId: z.string(),
-        name: z.string().min(1),
+        name: z.string().trim().min(1).max(60),
         seed: z.number().int().optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
       await assertEventOwner(ctx.prisma, ctx.userId, input.eventId);
-      return ctx.prisma.team.create({ data: input, include: { members }, omit: { inviteCode: true } });
+      return ctx.prisma.$transaction((tx) => addTeam(tx, input));
     }),
 
   update: protectedProcedure

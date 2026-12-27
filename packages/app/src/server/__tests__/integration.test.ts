@@ -96,10 +96,10 @@ describe.skipIf(!url)("against a real database", () => {
     const [pools, bracket] = (await prisma.stage.findMany({ where: { eventId }, orderBy: { order: "asc" } })).filter(
       (s) => s.name !== "Consolation"
     );
-    const pool = await me.pool.create({ stageId: pools!.id, name: "Pool A" });
     const t1 = await me.team.create({ eventId, name: "Spikers" });
     const t2 = await me.team.create({ eventId, name: "Setters" });
     const t3 = await me.team.create({ eventId, name: "Diggers" });
+    const pool = await me.pool.create({ stageId: pools!.id, name: "Pool A" });
     await me.pool.assignTeam({ poolId: pool.id, teamId: t1.id, seed: 1 });
     await me.pool.assignTeam({ poolId: pool.id, teamId: t2.id, seed: 2 });
     const net = (await prisma.court.findFirstOrThrow({ where: { eventId, name: "Net 1" } })).id;
@@ -265,8 +265,10 @@ describe.skipIf(!url)("against a real database", () => {
       const { stageId } = await me.event.generateBracket({ eventId: id, format: "single" });
       await expect(me.event.generateBracket({ eventId: id, format: "double" })).rejects.toMatchObject({ code: "CONFLICT" });
 
-      await me.team.create({ eventId: id, name: "C" });
+      // Its matches were made from these teams, so no more can join until it is gone.
+      await expect(me.team.create({ eventId: id, name: "C" })).rejects.toMatchObject({ code: "CONFLICT" });
       await me.stage.delete({ id: stageId });
+      await me.team.create({ eventId: id, name: "C" });
       expect(await prisma.match.count({ where: { stageId } })).toBe(0);
 
       const again = await me.event.generateBracket({ eventId: id, format: "double" });

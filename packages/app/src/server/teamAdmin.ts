@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import type { Prisma } from "../generated/prisma/client";
 import { moveToSeed } from "../lib/seedOrder";
-import { conflict, lockEvent, notFound, promoteWaitlist } from "./registration";
+import { conflict, countedTeams, lockEvent, notFound, promoteWaitlist } from "./registration";
 import { seedTeams, writeSeeds } from "./seeding";
 
 type Tx = Prisma.TransactionClient;
@@ -18,6 +18,18 @@ export async function assertNothingFilled(tx: Tx, eventId: string, what: string)
     select: { name: true },
   });
   if (filled) throw conflict(`${filled.name} already has its matches, so ${what} can't change`);
+}
+
+/** Adds a team without players, whether or not registration is open. A full event puts it on the waitlist. */
+export async function addTeam(tx: Tx, input: { eventId: string; name: string; seed?: number }) {
+  const event = await lockEvent(tx, input.eventId);
+  await assertNothingFilled(tx, input.eventId, "its teams");
+  const full = event.entryCap !== null && (await countedTeams(tx, input.eventId)) >= event.entryCap;
+  return tx.team.create({
+    data: { ...input, status: full ? "WAITLISTED" : "REGISTERED" },
+    include: { members: { include: { user: { select: { id: true, name: true } } } } },
+    omit: { inviteCode: true },
+  });
 }
 
 /**
