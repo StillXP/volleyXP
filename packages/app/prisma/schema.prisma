@@ -446,10 +446,11 @@ model Match {
   poolId  String?
   pool    Pool?  @relation(fields: [poolId], references: [id])
 
-  // Bracket positioning — null for pool play
+  // Bracket positioning; the round is null for pool play
   // e.g. "Winners Final", "Losers Round 2", "Semifinal"
   bracketRound    String?
-  // slot index within that round (used to wire up next-match progression)
+  // slot index within that round (used to wire up next-match progression). In a pool, the
+  // match's place in the order of play, from 0.
   bracketPosition Int?
 
   // null = TBD (seeded in after earlier matches complete)
