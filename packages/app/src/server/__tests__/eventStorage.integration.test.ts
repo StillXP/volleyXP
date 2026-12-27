@@ -243,6 +243,32 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
     });
   });
 
+  it("keeps teams' invite codes out of everything the public can read", async () => {
+    const codes = [1, 2, 3, 4].map((n) => `secret-${eventId}-${n}`);
+    await prisma.team.createMany({ data: codes.map((inviteCode, i) => ({ eventId, name: `Team ${i + 1}`, inviteCode })) });
+    const { id: stageId } = await stage(1, { poolSize: 4 });
+    await me.pool.generate({ stageId });
+    const [match] = await me.match.getByStage({ stageId });
+    await me.match.complete({ id: match!.id, winnerId: match!.team1Id! });
+    await me.event.generateBracket({ eventId, format: "single" });
+
+    const visitor = as(null);
+    const read = await Promise.all([
+      visitor.match.getByStage({ stageId }),
+      visitor.match.getByEvent({ eventId }),
+      visitor.stage.getByEvent({ eventId }),
+      visitor.pool.getByStage({ stageId }),
+      visitor.pool.standings({ stageId }),
+      visitor.team.getByEvent({ eventId }),
+      visitor.event.getById({ id: eventId }),
+      visitor.tournament.getById({ id }),
+    ]);
+    const sent = JSON.stringify(read);
+    expect(sent).toContain("Team 1");
+    expect(sent).not.toContain("inviteCode");
+    expect(sent).not.toContain("secret-");
+  });
+
   it("scores each match by its side and round of the bracket", async () => {
     for (let n = 1; n <= 4; n++) await me.team.create({ eventId, name: `Team ${n}`, seed: n });
     await me.event.generateBracket({ eventId, format: "double" });

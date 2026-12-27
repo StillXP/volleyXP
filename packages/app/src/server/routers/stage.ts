@@ -14,7 +14,7 @@ export const stageRouter = router({
     .query(({ ctx, input }) =>
       ctx.prisma.stage.findMany({
         where: { eventId: input.eventId },
-        include: { pools: { include: { teams: { include: { team: true } } } } },
+        include: { pools: { include: { teams: { include: { team: { omit: { inviteCode: true } } } } } } },
         orderBy: { order: "asc" },
       })
     ),
