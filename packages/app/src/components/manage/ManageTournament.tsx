@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Heading, Link, Text } from "@squilp/react";
+import { Text } from "@squilp/react";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../server/root";
 import { trpc } from "../../lib/trpc";
@@ -12,6 +12,7 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useSavedEdits, type Edit, type SaveState } from "../../lib/useSavedEdits";
 import { ManageFrame } from "../ManageFrame";
 import { NewTournamentDialog } from "./NewTournamentDialog";
+import { Unavailable } from "./Unavailable";
 import styles from "./manage.module.css";
 
 export type ManagedTournament = inferRouterOutputs<AppRouter>["tournament"]["getManaged"];
@@ -49,20 +50,7 @@ export function ManageTournament({ id, children }: { id: string; children: React
   const section = sections.find((s) => pathname.endsWith(`/manage/${s.key}`)) ?? sections[0];
   useDocumentTitle(tournament && `${section.label} · ${tournament.name}`);
 
-  if (!tournament) {
-    if (isLoading) return <div className={styles.message}><Text color="muted">Loading tournament…</Text></div>;
-    const signedOut = error?.data?.code === "UNAUTHORIZED";
-    const missing = error?.data?.code === "NOT_FOUND";
-    return (
-      <div className={styles.message}>
-        <Heading level={1} size="md">{signedOut ? "Sign in to manage this tournament" : missing ? "Tournament not found" : "This tournament couldn't be loaded"}</Heading>
-        <Text color="muted">
-          {signedOut ? "Only its organizer can open this page." : missing ? "It may have been deleted, or belong to someone else." : "Check your connection and try again."}
-        </Text>
-        <p>{signedOut ? <Link href="/sign-in" onPress={() => router.push("/sign-in")}>Sign in</Link> : <Link href="/dashboard" onPress={() => router.push("/dashboard")}>Go to your tournaments</Link>}</p>
-      </div>
-    );
-  }
+  if (!tournament) return <Unavailable what="tournament" code={isLoading ? undefined : (error?.data?.code ?? "UNKNOWN")} />;
 
   const href = (key: string) => `/tournament/${id}/manage/${key}`;
   const when = tournament.startDate ? dayRange(tournament.startDate, tournament.endDate) : "No dates yet";

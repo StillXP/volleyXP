@@ -326,6 +326,45 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
     });
   });
 
+  describe("an event", () => {
+    const managed = () => me.event.getManaged({ id: eventId });
+
+    it("starts with its stages, courts and sizes, or not at all", async () => {
+      const make = (day: number) => me.event.create({ tournamentId, name: "Women’s Open", teamSize: 2, entryCap: 12, firstDay: 2, stages: [{ ...gold, day }] });
+      const { id } = await make(1);
+      expect(await me.event.getFormat({ eventId: id })).toMatchObject({ teamSize: 2, entryCap: 12, days: 1, stages: [{ name: "Gold", type: "DOUBLE_ELIM" }] });
+      await expect(make(2)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      expect(await prisma.event.count({ where: { tournamentId } })).toBe(2);
+    });
+
+    it("reads as its pages need it", async () => {
+      await me.tournament.update({ id: tournamentId, startDate: "2027-06-18", endDate: "2027-06-20" });
+      await me.event.update({ id: eventId, description: "  Open to all.  ", payouts: [{ place: 2, item: "Medals" }, { place: 1, amount: 500 }] });
+      expect(await managed()).toMatchObject({
+        name: "Quads", description: "Open to all.", status: "DRAFT", teamSize: 4, entryCap: 8, firstDay: 1, days: 2, locked: false, stages: [],
+        payouts: [{ place: 1, amount: 500 }, { place: 2, item: "Medals" }],
+        tournament: { id: tournamentId, name: "Summer Sand Classic", startDate: "2027-06-18", endDate: "2027-06-20" },
+      });
+      await me.event.update({ id: eventId, description: null, payouts: [] });
+      expect(await managed()).toMatchObject({ description: null, payouts: [] });
+    });
+
+    it("keeps its size once its matches are made, but not its name or prizes", async () => {
+      await addTeams(8);
+      const { stages } = await me.event.saveFormat({ eventId, stages: [pools, gold] });
+      await fill(stages[0]!.id);
+      expect(await managed()).toMatchObject({ locked: true, stages: [{ matches: 12, done: 0 }, { matches: 0, done: 0 }] });
+      for (const change of [{ teamSize: 2 }, { entryCap: 16 }]) await expect(me.event.update({ id: eventId, ...change })).rejects.toMatchObject({ code: "CONFLICT" });
+      await me.event.update({ id: eventId, name: "Coed Quads", payouts: [{ place: 1, amount: 100 }] });
+      expect(await managed()).toMatchObject({ name: "Coed Quads", teamSize: 4 });
+    });
+
+    it("is only for its organizer", async () => {
+      await expect(other.event.getManaged({ id: eventId })).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(as(null).event.getManaged({ id: eventId })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    });
+  });
+
   it("are only for the event's organizer", async () => {
     await addTeams(2);
     const id = await idOf("T1");

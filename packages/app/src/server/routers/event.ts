@@ -4,6 +4,9 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertEventOwner, assertTournamentOwner } from "../ownership";
 import { writeBracket } from "../bracketWrite";
+import { stagesInput } from "../../lib/eventFormat";
+import { loadManagedEvent } from "../eventManage";
+import { assertNothingFilled } from "../teamAdmin";
 import { loadFormat, saveFormat, saveFormatInput } from "../formatSave";
 import { seedTeams } from "../seeding";
 import { advanceTournament, conflict, lockEvent, promoteWaitlist } from "../registration";
@@ -84,16 +87,18 @@ export const eventRouter = router({
     }),
 
   create: protectedProcedure
-    .input(settings.extend({ tournamentId: z.string() }))
-    .mutation(async ({ ctx, input }) => {
+    // Its stages can come with it, from a template or a simple format.
+    .input(settings.extend({ tournamentId: z.string(), stages: stagesInput.optional() }))
+    .mutation(async ({ ctx, input: { stages, ...input } }) => {
       await assertTournamentOwner(ctx.prisma, ctx.userId, input.tournamentId);
       return ctx.prisma.$transaction(async (tx) => {
         const event = await tx.event.create({ data: { ...input, payouts: payoutsData(input.payouts) }, select: saved });
         // It starts with every court the tournament uses.
         const courts = await tx.tournamentCourt.findMany({ where: { tournamentId: input.tournamentId }, select: { courtId: true } });
         await tx.eventCourt.createMany({ data: courts.map((c) => ({ eventId: event.id, courtId: c.courtId })) });
+        if (stages?.length) await saveFormat(tx, { eventId: event.id, stages, courts: [] });
         return event;
-      });
+      }, { timeout: 15_000 });
     }),
 
   update: protectedProcedure
@@ -101,6 +106,7 @@ export const eventRouter = router({
       settings.partial().extend({
         id: z.string(),
         // Null clears an optional setting.
+        description: z.string().nullable().optional(),
         entryCap: z.number().int().min(1).nullable().optional(),
         pointsToWinLastGame: z.number().int().min(1).nullable().optional(),
         payouts: payoutsInput.nullable().optional(),
@@ -110,10 +116,12 @@ export const eventRouter = router({
       const { id, payouts, ...rest } = input;
       const data = { ...rest, payouts: payoutsData(payouts) };
       await assertEventOwner(ctx.prisma, ctx.userId, id);
-      if (data.entryCap === undefined && data.days === undefined) return ctx.prisma.event.update({ where: { id }, data, select: saved });
+      if (data.description !== undefined) data.description = data.description?.trim() || null;
+      if (data.entryCap === undefined && data.days === undefined && data.teamSize === undefined) return ctx.prisma.event.update({ where: { id }, data, select: saved });
 
       return ctx.prisma.$transaction(async (tx) => {
         await lockEvent(tx, id);
+        if (data.entryCap !== undefined || data.teamSize !== undefined) await assertNothingFilled(tx, id, "the size of the event");
         const event = await tx.event.update({ where: { id }, data, select: saved });
         // A new cap can free places, so move waitlisted teams up under the registration lock.
         if (data.entryCap !== undefined) await promoteWaitlist(tx, id, event.entryCap);
@@ -121,6 +129,14 @@ export const eventRouter = router({
         if (data.days !== undefined) await tx.stage.updateMany({ where: { eventId: id, day: { gt: data.days } }, data: { day: data.days } });
         return event;
       });
+    }),
+
+  // What the organizer's own pages show, which nobody else can open.
+  getManaged: protectedProcedure
+    .input(z.object({ id: z.string() }))
+    .query(async ({ ctx, input }) => {
+      await assertEventOwner(ctx.prisma, ctx.userId, input.id);
+      return loadManagedEvent(ctx.prisma, input.id);
     }),
 
   // The event's stages and how they connect, for the organizer's editor.

@@ -17,6 +17,8 @@ const h = vi.hoisted(() => ({
   setStreams: vi.fn(),
   updateCourt: vi.fn(),
   deleteCourt: vi.fn(),
+  createEvent: vi.fn(),
+  templates: [] as object[],
   redraw: () => {},
 }));
 
@@ -64,6 +66,8 @@ vi.mock("../lib/trpc", async () => {
         setStreams: mutation((input) => h.setStreams(input)),
       },
       court: { update: mutation((input) => h.updateCourt(input)), delete: mutation((input) => h.deleteCourt(input)) },
+      template: { listMine: { useQuery: () => ({ data: h.templates }) } },
+      event: { create: mutation((input) => h.createEvent(input)) },
       location: { listMine: { useQuery: () => ({ data: h.state.venues }) }, create: mutation((input) => h.createVenue(input)), update: mutation((input) => h.updateVenue(input)) },
     },
   };
@@ -286,8 +290,56 @@ describe("Events", () => {
     expect(quads!.textContent).toBe("Coed QuadsLiveQuads · 1 pool stage, then 1 bracket · Sat, Jun 1924 teams · 39 of 50 matches played");
     expect(social!.textContent).toBe("Quads SocialDraftQuads · No format yet · Fri, Jun 1812 teams at most");
     await userEvent.click(within(quads!).getByRole("link", { name: "Coed Quads" }));
-    expect(h.push).toHaveBeenCalledWith("/event/e1");
+    expect(h.push).toHaveBeenCalledWith("/event/e1/manage/registration");
     await expectAccessible(container);
+  });
+
+  describe("New event", () => {
+    const openDialog = async () => {
+      events();
+      await userEvent.click(screen.getByRole("button", { name: "New event" }));
+      return within(screen.getByRole("dialog", { name: "New event" }));
+    };
+    beforeEach(() => {
+      h.templates = [];
+      h.createEvent.mockResolvedValue({ id: "e9" });
+    });
+
+    it("starts an event with a simple format", async () => {
+      const dialog = await openDialog();
+      expect(dialog.queryByRole("radio", { name: /Saved template/ })).toBeNull();
+      await expectAccessible(document.body);
+      await userEvent.clear(dialog.getByRole("textbox", { name: /^Most teams/ }));
+      await userEvent.click(dialog.getByRole("button", { name: "Create event" }));
+      expect(dialog.getByText("Enter a name.")).toBeTruthy();
+      expect(dialog.getByText("Enter a whole number from 2 to 512.")).toBeTruthy();
+      expect(h.createEvent).not.toHaveBeenCalled();
+
+      await userEvent.type(dialog.getByRole("textbox", { name: /^Name/ }), "Women’s Open");
+      await userEvent.type(dialog.getByRole("textbox", { name: /^Most teams/ }), "24");
+      await userEvent.click(dialog.getByRole("radio", { name: /^Round robin/ }));
+      await userEvent.selectOptions(dialog.getByRole("combobox", { name: /^Players per team/ }), "2");
+      await userEvent.selectOptions(dialog.getByRole("combobox", { name: /^Number of days/ }), "3");
+      // Starting on the last day leaves room for one.
+      await userEvent.selectOptions(dialog.getByRole("combobox", { name: /^First day/ }), "Sun, Jun 20");
+      await userEvent.click(dialog.getByRole("button", { name: "Create event" }));
+      expect(h.createEvent).toHaveBeenCalledWith({
+        tournamentId: "t1", name: "Women’s Open", teamSize: 2, entryCap: 24, firstDay: 3, days: 1,
+        stages: [expect.objectContaining({ name: "Pools", type: "POOL_PLAY", poolSize: 4 })],
+      });
+      await waitFor(() => expect(h.push).toHaveBeenCalledWith("/event/e9/manage/registration"));
+    });
+
+    it("fills in from a template, with its days fitted to the tournament", async () => {
+      const stage = { key: "a", name: "Pools", type: "POOL_PLAY", day: 5, poolSize: 4, matchFormat: null, next: [] };
+      h.templates = [{ id: "x1", name: "Big weekend", teamSize: 6, entryCap: 128, days: 5, stages: [stage] }];
+      const dialog = await openDialog();
+      await userEvent.click(dialog.getByRole("radio", { name: /^Saved template/ }));
+      expect(dialog.getByText("Sixes · 128 teams · Round robin · 5 days")).toBeTruthy();
+      await userEvent.type(dialog.getByRole("textbox", { name: /^Name/ }), "Open Sixes");
+      await userEvent.click(dialog.getByRole("button", { name: "Create event" }));
+      expect(h.createEvent).toHaveBeenCalledWith({ tournamentId: "t1", name: "Open Sixes", teamSize: 6, entryCap: 128, firstDay: 1, days: 3, stages: [{ ...stage, day: 3 }] });
+    });
   });
 
   it("explains events when there are none", () => {

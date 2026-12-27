@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, SideNavigation, TopAppBar, type BadgeProps, type SideNavigationItem } from "@squilp/react";
+import { Badge, Button, Link, SideNavigation, TopAppBar, type BadgeProps, type SideNavigationItem } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
 import { useEffect, useRef } from "react";
 import styles from "./ManageFrame.module.css";
@@ -19,9 +19,14 @@ interface Props {
   title: string;
   /** The line over the title: when and where, or the event's tournament. */
   overline?: string;
+  /** Makes the overline a link, to what this belongs to. */
+  overlineLink?: { href: string; onPress: () => void };
   status: { label: string; tone: BadgeProps["tone"]; solid?: boolean };
   /** The places in the sidebar, which are a row under the title on a phone. */
-  sections: Omit<SideNavigationItem, "items">[];
+  sections: (Omit<SideNavigationItem, "items"> & {
+    /** Leaves it out of the phone's row, where the back button does the same. */
+    wideOnly?: boolean;
+  })[];
   /** The key of the section showing. */
   section: string;
   /** Where the phone's back button goes. */
@@ -42,7 +47,7 @@ const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).j
  * the title and actions on a wide screen, or a Top app bar and a row of sections on a
  * phone. The styles show one title or the other, so the page always has one main heading.
  */
-export function ManageFrame({ tournament, title, overline, status, sections, section, onBack, primaryAction, actions = [], note, children }: Props) {
+export function ManageFrame({ tournament, title, overline, overlineLink, status, sections, section, onBack, primaryAction, actions = [], note, children }: Props) {
   // Brings the current section into view in the phone's row, without moving the page.
   const row = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -58,7 +63,7 @@ export function ManageFrame({ tournament, title, overline, status, sections, sec
         <TopAppBar title={title} onBack={onBack} menu={actions.map(({ key, label, onPress, disabled }) => ({ key, label, onPress, disabled }))} />
         <nav ref={row} aria-label="Sections" className={styles.phoneSections}>
           <ul>
-            {sections.map(({ key, label, href, onPress }) => {
+            {sections.filter((s) => !s.wideOnly).map(({ key, label, href, onPress }) => {
               const shared = { className: cx(styles.phoneSection, textStyles["label-md"]), "aria-current": key === section ? ("page" as const) : undefined };
               return (
                 <li key={key}>
@@ -79,12 +84,12 @@ export function ManageFrame({ tournament, title, overline, status, sections, sec
       </div>
 
       <div className={styles.sidebar}>
-        <SideNavigation label={`${title} sections`} header={{ title: tournament.name, description: tournament.host }} items={sections} value={section} />
+        <SideNavigation label={`${title} sections`} header={{ title: tournament.name, description: tournament.host }} items={sections.map(({ wideOnly: _wideOnly, ...item }) => item)} value={section} />
       </div>
 
       <div className={styles.bar}>
         <div className={styles.where}>
-          {overline ? <p className={cx(styles.muted, textStyles["body-sm"])}>{overline}</p> : null}
+          {overline ? <p className={cx(styles.muted, textStyles["body-sm"])}>{overlineLink ? <Link variant="subtle" {...overlineLink}>{overline}</Link> : overline}</p> : null}
           <div className={styles.title}>
             <h1 className={textStyles["heading-xs"]}>{title}</h1>
             {badge}
