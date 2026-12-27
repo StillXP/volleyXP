@@ -43,13 +43,25 @@ export function poolCount(teams: number, size: number): { count: number } | { pr
   return { count };
 }
 
-/** Deals teams, given in seed order, into pools back and forth (A B C, C B A), so each gets an even mix. */
-export function planPools(teamIds: string[], count: number): PlannedPool[] {
+/**
+ * Deals teams, given in seed order, into pools back and forth (A B C, C B A), so each gets
+ * an even mix. A row slides along when teams would meet someone from their last pool
+ * again, which `groupOf` names, as far as it can.
+ */
+export function planPools(teamIds: string[], count: number, groupOf: (teamId: string) => string | null = () => null): PlannedPool[] {
   const pools: string[][] = Array.from({ length: count }, () => []);
-  teamIds.forEach((id, i) => {
-    const row = Math.floor(i / count);
-    const place = i % count;
-    pools[row % 2 ? count - 1 - place : place]!.push(id);
-  });
+  for (let row = 0; row * count < teamIds.length; row++) {
+    const teams = teamIds.slice(row * count, (row + 1) * count);
+    const poolFor = (i: number, slide: number) => {
+      const place = (i + slide) % count;
+      return pools[row % 2 ? count - 1 - place : place]!;
+    };
+    const rematches = (slide: number) =>
+      teams.filter((id, i) => groupOf(id) !== null && poolFor(i, slide).some((other) => groupOf(other) === groupOf(id))).length;
+    // Sliding a part-filled last row would change which pools are the bigger ones.
+    const slides = Array.from({ length: teams.length === count ? count : 1 }, (_, slide) => ({ slide, again: rematches(slide) }));
+    const { slide } = slides.reduce((best, next) => (next.again < best.again ? next : best));
+    teams.map((id, i) => [id, poolFor(i, slide)] as const).forEach(([id, pool]) => pool.push(id));
+  }
   return pools.map((ids, i) => ({ name: poolName(i, count), teamIds: ids, matches: roundRobin(ids) }));
 }

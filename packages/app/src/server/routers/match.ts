@@ -2,6 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertMatchOwner, assertStageOwner } from "../ownership";
+import { assertNotMovedOn } from "../stageFill";
 import { completeByForfeit, recordGameScore, reopenMatch } from "../matchScoring";
 import { bracketPlace, readMatchFormat, rulesFor } from "../../lib/matchFormat";
 import { MatchStatus } from "../../generated/prisma/client";
@@ -64,6 +65,7 @@ export const matchRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       await assertStageOwner(ctx.prisma, ctx.userId, input.stageId);
+      await assertNotMovedOn(ctx.prisma, input.stageId);
 
       // Teams must belong to the event this stage is part of.
       const teamIds = [...new Set([input.team1Id, input.team2Id].filter((id): id is string => !!id))];
@@ -123,7 +125,14 @@ export const matchRouter = router({
         throw new TRPCError({ code: "CONFLICT", message: "This match is completed. Edit its last game or reopen it." });
       }
       const data = input.status === "IN_PROGRESS" ? { status: input.status, actualStartTime: new Date() } : { status: input.status };
-      return ctx.prisma.match.update({ where: { id: input.id }, data });
+      if (match.status !== "CANCELLED") return ctx.prisma.match.update({ where: { id: input.id }, data });
+      // Bringing a match back reopens its stage, which mustn't happen as teams move on.
+      return ctx.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Match" WHERE id = ${input.id} FOR UPDATE`;
+        const { stageId } = await tx.match.findUniqueOrThrow({ where: { id: input.id }, select: { stageId: true } });
+        await assertNotMovedOn(tx, stageId);
+        return tx.match.update({ where: { id: input.id }, data });
+      });
     }),
 
   // Records a game's score, which may be a game still being played (call it again as

@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import type { Prisma } from "../generated/prisma/client";
 import { gameWinner, matchOutcome, targetFor, type ScoringRules, type Side } from "../lib/matchRules";
+import { assertNotMovedOn } from "./stageFill";
 import { bracketPlace, readMatchFormat, rulesFor } from "../lib/matchFormat";
 
 type Tx = Prisma.TransactionClient;
@@ -98,6 +99,7 @@ function requireTeams(match: ScoringMatch) {
 export async function recordGameScore(tx: Tx, input: { matchId: string; gameNumber: number; team1Score: number; team2Score: number }) {
   const match = await lockAndLoad(tx, input.matchId);
   requireTeams(match);
+  if (match.status === "COMPLETED") await assertNotMovedOn(tx, match.stageId);
   const rules = await loadRules(tx, match);
   const { gameNumber, team1Score, team2Score } = input;
 
@@ -182,6 +184,7 @@ export async function completeByForfeit(tx: Tx, input: { matchId: string; winner
   }
 
   if (match.status === "COMPLETED") {
+    await assertNotMovedOn(tx, match.stageId);
     await assertDownstreamNotStarted(tx, match);
     await retract(tx, match);
   }
@@ -201,6 +204,7 @@ export async function reopenMatch(tx: Tx, matchId: string) {
   if (winner || drawn) {
     throw conflict("This match was decided by its games. Edit the last game to change the result.");
   }
+  await assertNotMovedOn(tx, match.stageId);
   await assertDownstreamNotStarted(tx, match);
   await retract(tx, match);
   await tx.match.update({

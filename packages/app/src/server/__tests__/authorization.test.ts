@@ -47,6 +47,7 @@ function setup(userId: string | null) {
     },
     pool: { count: vi.fn(async () => 1) },
     // By default every requested team is in the pool.
+    stageLink: { findFirst: vi.fn(async () => null) },
     poolTeam: { count: vi.fn(async ({ where }: { where: { teamId: { in: string[] } } }) => where.teamId.in.length) },
     eventCourt: { count: vi.fn(async () => 1) },
   };

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertEventOwner, assertStageOwner } from "../ownership";
+import { clearStage, fillStage, loadIncoming } from "../stageFill";
 import { StageType } from "../../generated/prisma/client";
 
 const POOL_TYPES: StageType[] = ["POOL_PLAY", "ROUND_ROBIN"];
@@ -59,6 +60,31 @@ export const stageRouter = router({
         }
       }
       return ctx.prisma.stage.update({ where: { id }, data });
+    }),
+
+  // Who the stage gets once the ones before it finish, for the organizer to check.
+  incoming: protectedProcedure
+    .input(z.object({ stageId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      await assertStageOwner(ctx.prisma, ctx.userId, input.stageId);
+      const { filled, waitingFor, teams, problem } = await ctx.prisma.$transaction((tx) => loadIncoming(tx, input.stageId));
+      return { filled, waitingFor, problem, teams: teams.map(({ teamId, name, from }) => ({ teamId, name, from })) };
+    }),
+
+  // Puts the confirmed teams into the stage and makes its pools or bracket.
+  fill: protectedProcedure
+    .input(z.object({ stageId: z.string(), teamIds: z.array(z.string()).max(512) }))
+    .mutation(async ({ ctx, input }) => {
+      const { eventId } = await assertStageOwner(ctx.prisma, ctx.userId, input.stageId);
+      await ctx.prisma.$transaction((tx) => fillStage(tx, { ...input, eventId }));
+    }),
+
+  // Undoes fill until a match starts, such as to correct a result in the stage before.
+  clear: protectedProcedure
+    .input(z.object({ stageId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      await assertStageOwner(ctx.prisma, ctx.userId, input.stageId);
+      await ctx.prisma.$transaction((tx) => clearStage(tx, input.stageId));
     }),
 
   delete: protectedProcedure

@@ -56,6 +56,12 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
   const tournamentCourts = async () => (await prisma.tournamentCourt.findMany({ where: { tournamentId: id } })).map((c) => c.courtId).sort();
   const stage = (order: number, data = {}) => prisma.stage.create({ data: { eventId, order, name: `Stage ${order}`, type: "POOL_PLAY", ...data } });
 
+  /** Confirms whoever the stage is about to get. */
+  const fill = async (stageId: string) => {
+    const { teams } = await me.stage.incoming({ stageId });
+    await me.stage.fill({ stageId, teamIds: teams.map((t) => t.teamId) });
+  };
+
   it("brings the venue's courts, and swaps them with the venue", async () => {
     expect(await tournamentCourts()).toEqual([...courts].sort());
     await me.event.setCourts({ eventId, courtIds: courts });
@@ -152,7 +158,7 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
     const drawn = async (teams: number, data = {}) => {
       await addTeams(teams);
       const { id: stageId } = await stage(1, { poolSize: 4, ...data });
-      await me.pool.generate({ stageId });
+      await fill(stageId);
       return stageId;
     };
 
@@ -178,14 +184,14 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
     it("are made once, even when asked twice at the same time", async () => {
       await addTeams(8);
       const { id: stageId } = await stage(1, { poolSize: 4 });
-      const tries = await Promise.allSettled([1, 2].map(() => me.pool.generate({ stageId })));
+      const tries = await Promise.allSettled([1, 2].map(() => fill(stageId)));
       expect(tries.map((t) => t.status).sort()).toEqual(["fulfilled", "rejected"]);
       expect(await prisma.pool.count({ where: { stageId } })).toBe(2);
     });
 
     it.each([
       ["a stage with no pool size", { poolSize: null }, 8],
-      ["a bracket", { type: "SINGLE_ELIM", poolSize: null }, 8],
+      ["a bracket with one team", { type: "SINGLE_ELIM", poolSize: null }, 1],
       ["one team", {}, 1],
       ["a team left alone", { poolSize: 2 }, 3],
     ])("refuse %s", async (_name, data, teams) => {
@@ -198,28 +204,28 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
       await addTeams(8);
       await stage(1, { poolSize: 4 });
       const second = await stage(2, { poolSize: 4 });
-      await expect(me.pool.generate({ stageId: second.id })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      await expect(fill(second.id)).rejects.toMatchObject({ code: "BAD_REQUEST" });
     });
 
     it("belong to the organizer", async () => {
       const stageId = await drawn(4);
       for (const caller of [other, as(null)]) {
-        await expect(caller.pool.clear({ stageId })).rejects.toThrow();
-        await expect(caller.pool.generate({ stageId })).rejects.toThrow();
+        await expect(caller.stage.clear({ stageId })).rejects.toThrow();
+        await expect(caller.stage.fill({ stageId, teamIds: [] })).rejects.toThrow();
       }
       expect(await prisma.match.count({ where: { stageId } })).toBe(6);
     });
 
     it("can be cleared and drawn again until a match starts", async () => {
       const stageId = await drawn(8);
-      await expect(me.pool.generate({ stageId })).rejects.toMatchObject({ code: "CONFLICT" });
-      await me.pool.clear({ stageId });
+      await expect(fill(stageId)).rejects.toMatchObject({ code: "CONFLICT" });
+      await me.stage.clear({ stageId });
       expect(await prisma.pool.count({ where: { stageId } })).toBe(0);
       expect(await prisma.match.count({ where: { stageId } })).toBe(0);
-      await me.pool.generate({ stageId });
+      await fill(stageId);
       const [match] = await me.match.getByStage({ stageId });
       await me.match.recordGame({ matchId: match!.id, gameNumber: 1, team1Score: 1, team2Score: 0 });
-      await expect(me.pool.clear({ stageId })).rejects.toMatchObject({ code: "CONFLICT" });
+      await expect(me.stage.clear({ stageId })).rejects.toMatchObject({ code: "CONFLICT" });
       expect(await prisma.match.count({ where: { stageId } })).toBe(12);
     });
 
@@ -243,11 +249,106 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
     });
   });
 
+  describe("moving on", () => {
+    /** Two pools of four, whose top two go to Gold and the rest to more pools. */
+    const format = async () => {
+      await prisma.team.createMany({ data: Array.from({ length: 8 }, (_, i) => ({ eventId, name: `Team ${i + 1}`, seed: i + 1 })) });
+      const pools = await stage(1, { poolSize: 4 });
+      const gold = await stage(2, { type: "DOUBLE_ELIM", name: "Gold bracket" });
+      const silver = await stage(3, { poolSize: 4, name: "Silver pools" });
+      await prisma.stageLink.createMany({
+        data: [1, 2, 3, 4].map((place) => ({ fromStageId: pools.id, place, toStageId: place < 3 ? gold.id : silver.id })),
+      });
+      await fill(pools.id);
+      return { pools: pools.id, gold: gold.id, silver: silver.id };
+    };
+    /** Finishes a stage's open matches, the better event seed winning. */
+    const playOut = async (stageId: string, leave = 0) => {
+      for (;;) {
+        const open = (await me.match.getByStage({ stageId })).filter((m) => m.status === "SCHEDULED" && m.team1 && m.team2);
+        if (open.length <= leave) return;
+        for (const m of open.slice(leave)) await me.match.complete({ id: m.id, winnerId: m.team1!.seed! < m.team2!.seed! ? m.team1Id! : m.team2Id! });
+      }
+    };
+    const names = async (stageId: string) => (await me.stage.incoming({ stageId })).teams.map((t) => t.name.replace("Team ", "")).join("");
+
+    it("fills each next stage from a finished one, once confirmed", async () => {
+      const { pools, gold, silver } = await format();
+      await playOut(pools, 1);
+      expect(await me.stage.incoming({ stageId: gold })).toEqual({ filled: false, waitingFor: ["Stage 1"], problem: null, teams: [] });
+      await expect(fill(gold)).rejects.toMatchObject({ code: "CONFLICT", message: "Stage 1 must finish first" });
+      await playOut(pools);
+      // Pool A was 1 4 5 8 and Pool B 2 3 6 7.
+      expect(await names(gold)).toBe("1243");
+      expect(await names(silver)).toBe("5687");
+      await fill(gold);
+      await fill(silver);
+      const first = (await me.match.getByStage({ stageId: gold })).filter((m) => m.bracketKey?.startsWith("r1-"));
+      expect(first.map((m) => [m.team1!.name, m.team2!.name])).toEqual([["Team 1", "Team 3"], ["Team 2", "Team 4"]]);
+      expect((await me.pool.standings({ stageId: silver }))[0]!.teams).toHaveLength(4);
+      await expect(fill(gold)).rejects.toMatchObject({ code: "CONFLICT" });
+    });
+
+    it("refuses teams that changed after the organizer looked", async () => {
+      const { pools, gold } = await format();
+      await playOut(pools);
+      const { teams } = await me.stage.incoming({ stageId: gold });
+      const [match] = (await me.match.getByStage({ stageId: pools })).filter((m) => m.team1!.name === "Team 1" && m.team2!.name === "Team 4");
+      await me.match.complete({ id: match!.id, winnerId: match!.team2Id! });
+      await expect(me.stage.fill({ stageId: gold, teamIds: teams.map((t) => t.teamId) })).rejects.toMatchObject({ code: "CONFLICT", message: expect.stringContaining("changed") });
+      expect(await names(gold)).toBe("4213");
+      await fill(gold);
+    });
+
+    it("locks the results teams moved on from, until the next stage is cleared", async () => {
+      const { pools, gold } = await format();
+      await playOut(pools);
+      await fill(gold);
+      const [match] = await me.match.getByStage({ stageId: pools });
+      await expect(me.match.reopen({ id: match!.id })).rejects.toMatchObject({ code: "CONFLICT", message: expect.stringContaining("Gold bracket") });
+      await expect(me.match.create({ stageId: pools })).rejects.toMatchObject({ code: "CONFLICT" });
+      await me.stage.clear({ stageId: gold });
+      await me.match.reopen({ id: match!.id });
+      expect((await me.stage.incoming({ stageId: gold })).waitingFor).toEqual(["Stage 1"]);
+    });
+
+    it("never lets a correction and a confirm both win", async () => {
+      const { pools, gold } = await format();
+      await playOut(pools);
+      const { teams } = await me.stage.incoming({ stageId: gold });
+      const [match] = await me.match.getByStage({ stageId: pools });
+      const both = await Promise.allSettled([
+        me.stage.fill({ stageId: gold, teamIds: teams.map((t) => t.teamId) }),
+        me.match.reopen({ id: match!.id }),
+      ]);
+      expect(both.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    });
+
+    it("starts an event whose first stage is a bracket, and carries on from its winner", async () => {
+      await prisma.team.createMany({ data: [1, 2, 3, 4].map((n) => ({ eventId, name: `Team ${n}`, seed: n })) });
+      const open = await stage(1, { type: "SINGLE_ELIM", name: "Open" });
+      const last = await stage(2, { poolSize: 4 });
+      await prisma.stageLink.create({ data: { fromStageId: open.id, place: 3, andBelow: true, toStageId: last.id } });
+      await fill(open.id);
+      expect((await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).status).toBe("IN_PROGRESS");
+      await playOut(open.id);
+      expect((await me.stage.incoming({ stageId: last.id })).teams).toMatchObject([{ name: "Team 3", from: "3rd, Open" }, { name: "Team 4", from: "4th, Open" }]);
+    });
+
+    it("says when nothing leads to a stage, and is only for the organizer", async () => {
+      const { gold } = await format();
+      const lost = await stage(4, { type: "SINGLE_ELIM" });
+      expect((await me.stage.incoming({ stageId: lost.id })).problem).toBe("No stage sends teams here yet");
+      await expect(fill(lost.id)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      for (const caller of [other, as(null)]) await expect(caller.stage.incoming({ stageId: gold })).rejects.toThrow();
+    });
+  });
+
   it("keeps teams' invite codes out of everything the public can read", async () => {
     const codes = [1, 2, 3, 4].map((n) => `secret-${eventId}-${n}`);
     await prisma.team.createMany({ data: codes.map((inviteCode, i) => ({ eventId, name: `Team ${i + 1}`, inviteCode })) });
     const { id: stageId } = await stage(1, { poolSize: 4 });
-    await me.pool.generate({ stageId });
+    await fill(stageId);
     const [match] = await me.match.getByStage({ stageId });
     await me.match.complete({ id: match!.id, winnerId: match!.team1Id! });
     await me.event.generateBracket({ eventId, format: "single" });
