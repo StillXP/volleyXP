@@ -107,6 +107,19 @@ describe("toBracketView with the generator", () => {
   });
 });
 
+describe("toBracketView in a later stage", () => {
+  it("seeds teams by their place in this bracket, not by their event seed", () => {
+    // Event seeds 9, 4, 7 and 2 reached this bracket in that order.
+    const entered = [9, 4, 7, 2].map((n) => team(n));
+    const side = (s: { kind: string; teamId?: string }) => (s.kind === "team" ? entered.find((t) => t.id === s.teamId)! : null);
+    for (const format of ["single", "double"] as const) {
+      const matches = planBracket(entered.map((t, i) => ({ id: t.id, name: t.name, seed: i + 1 })), format)
+        .map((p) => match({ bracketKey: p.key, team1: side(p.team1), team2: side(p.team2) }));
+      expect(toBracketView(matches).teams.map((t) => [t.id, t.seed])).toEqual(entered.map((t, i) => [t.id, i + 1]));
+    }
+  });
+});
+
 describe("toBracketView with planned brackets", () => {
   const sizes = Array.from({ length: 31 }, (_, i) => i + 2);
   const named = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `t${i + 1}`, name: `Team ${i + 1}`, seed: i + 1 }));

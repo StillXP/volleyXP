@@ -12,11 +12,6 @@ export async function writeBracket(
   args: { eventId: string; teams: BracketTeam[]; format: EliminationFormat; order: number }
 ) {
   const double = args.format === "double";
-  const plan = planBracket(args.teams, args.format);
-  // Ids are chosen up front so matches can point at each other in a single write.
-  const matchIds = new Map(plan.map((m) => [m.key, randomUUID()]));
-  const teamId = (source: SlotSource) => (source.kind === "team" ? source.teamId : null);
-
   const stage = await tx.stage.create({
     data: {
       eventId: args.eventId,
@@ -25,10 +20,23 @@ export async function writeBracket(
       type: double ? "DOUBLE_ELIM" : "SINGLE_ELIM",
     },
   });
+  await writeBracketMatches(tx, { stageId: stage.id, teams: args.teams, format: args.format });
+  return { stageId: stage.id };
+}
+
+/** Writes every match of a bracket into a stage that already exists. */
+export async function writeBracketMatches(
+  tx: Prisma.TransactionClient,
+  args: { stageId: string; teams: BracketTeam[]; format: EliminationFormat }
+) {
+  const plan = planBracket(args.teams, args.format);
+  // Ids are chosen up front so matches can point at each other in a single write.
+  const matchIds = new Map(plan.map((m) => [m.key, randomUUID()]));
+  const teamId = (source: SlotSource) => (source.kind === "team" ? source.teamId : null);
   await tx.match.createMany({
     data: plan.map((m) => ({
       id: matchIds.get(m.key)!,
-      stageId: stage.id,
+      stageId: args.stageId,
       bracketKey: m.key,
       bracketRound: m.bracketRound,
       bracketPosition: m.bracketPosition,
@@ -40,5 +48,4 @@ export async function writeBracket(
       nextLoserSlot: m.loserTo?.slot ?? null,
     })),
   });
-  return { stageId: stage.id };
 }

@@ -67,6 +67,7 @@ function setup(userId: string | null, overrides: Partial<Row> = {}) {
       update: vi.fn(async (_args: { where: { id: string }; data: Record<string, unknown> }) => ({})),
       count: vi.fn(async (_args: unknown) => 0),
     },
+    stageLink: { findFirst: vi.fn(async (_args: unknown): Promise<{ toStage: { name: string } } | null> => null) },
     game: { upsert: vi.fn(async (_args: { create: Record<string, unknown>; update: Record<string, unknown> }) => ({})) },
     $queryRaw: vi.fn(async () => []),
     $transaction: vi.fn(async (run: (client: unknown) => Promise<unknown>) => run(tx.client)),
@@ -391,6 +392,22 @@ describe("match.reopen", () => {
     prisma.match.count.mockResolvedValue(1);
     await expect(caller.match.reopen({ id: "m1" })).rejects.toMatchObject({ code: "CONFLICT" });
     expect(prisma.match.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("a stage whose teams have moved on", () => {
+  type Caller = ReturnType<typeof setup>["caller"];
+  it.each<[string, Partial<Row>, (c: Caller) => Promise<unknown>]>([
+    ["a score correction", { status: "COMPLETED", winnerId: "tm1", games: [played(1, 25, 20), played(2, 25, 18)] }, (c) => c.match.recordGame({ matchId: "m1", gameNumber: 2, team1Score: 25, team2Score: 21 })],
+    ["a new forfeit winner", { status: "COMPLETED", winnerId: "tm1" }, (c) => c.match.complete({ id: "m1", winnerId: "tm2" })],
+    ["reopening a forfeit", { status: "COMPLETED", winnerId: "tm1" }, (c) => c.match.reopen({ id: "m1" })],
+    ["bringing back a cancelled match", { status: "CANCELLED" }, (c) => c.match.updateStatus({ id: "m1", status: "SCHEDULED" })],
+  ])("refuses %s", async (_name, row, call) => {
+    const { caller, prisma } = setup(OWNER, row);
+    prisma.stageLink.findFirst.mockResolvedValue({ toStage: { name: "Gold bracket" } });
+    await expect(call(caller)).rejects.toMatchObject({ code: "CONFLICT", message: expect.stringContaining("Gold bracket") });
+    expect(prisma.match.update).not.toHaveBeenCalled();
+    expect(prisma.game.upsert).not.toHaveBeenCalled();
   });
 });
 

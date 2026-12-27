@@ -58,6 +58,20 @@ describe("planPools", () => {
     ]);
   });
 
+  it("keeps teams from the same earlier pool apart when it can", () => {
+    // First and second from pools w, x, y and z, into two pools of four.
+    const teams = ["w1", "x1", "y1", "z1", "w2", "x2", "y2", "z2"];
+    const group = (id: string) => id[0]!;
+    for (const pool of planPools(teams, 4, group)) expect(new Set(pool.teamIds.map(group)).size).toBe(2);
+    // Without the earlier pools, the usual back and forth.
+    expect(planPools(teams, 4)[3]!.teamIds).toEqual(["z1", "w2"]);
+  });
+
+  it("deals everyone in even when some must meet again", () => {
+    const pools = planPools(ids(8), 2, () => "same");
+    expect(pools.flatMap((p) => p.teamIds).sort()).toEqual(ids(8).sort());
+  });
+
   it("numbers the pools once letters run out", () => {
     expect(planPools(ids(52), 26).at(-1)!.name).toBe("Pool Z");
     expect(planPools(ids(54), 27).map((p) => p.name).slice(-1)).toEqual(["Pool 27"]);

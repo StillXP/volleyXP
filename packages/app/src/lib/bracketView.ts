@@ -1,4 +1,5 @@
 import type { BracketMatchData, BracketTeam } from "@volleyxp/core";
+import { bracketSeeds } from "./bracketSeeds";
 
 interface StoredTeam {
   id: string;
@@ -39,10 +40,12 @@ export function toBracketView(matches: StoredMatch[]): { teams: BracketTeam[]; m
   const byId = new Map<string, StoredTeam>();
   for (const m of matches) for (const t of [m.team1, m.team2]) if (t) byId.set(t.id, t);
 
-  // Ranked rather than trusting stored seeds, so the drawn bracket always has seeds 1..N.
-  const teams = [...byId.values()]
-    .sort((a, b) => (a.seed ?? Infinity) - (b.seed ?? Infinity) || a.name.localeCompare(b.name))
-    .map((t, i) => ({ id: t.id, name: t.name, seed: i + 1 }));
+  // Seeded 1..N by where the teams were placed, or by their event seeds if that can't be read.
+  const placed = bracketSeeds(matches.map((m) => ({ bracketKey: m.bracketKey, team1Id: m.team1?.id ?? null, team2Id: m.team2?.id ?? null })));
+  const ranked = placed
+    ? placed.map((id) => byId.get(id)!)
+    : [...byId.values()].sort((a, b) => (a.seed ?? Infinity) - (b.seed ?? Infinity) || a.name.localeCompare(b.name));
+  const teams = ranked.map((t, i) => ({ id: t.id, name: t.name, seed: i + 1 }));
 
   const matchData: BracketMatchData[] = [];
   for (const m of matches) {
