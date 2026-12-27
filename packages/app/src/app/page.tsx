@@ -22,6 +22,14 @@ export default function HomePage() {
         <Link as={NextLink} href="/create" variant="standalone">Try the bracket generator</Link>
       </div>
 
+      <section style={section} aria-labelledby="preview-heading">
+        <h2 id="preview-heading" style={heading}>In progress: the event editor</h2>
+        <p style={muted}>
+          Pools, brackets and moving teams from one stage to the next. Click through a sample event to see how far it has come.
+        </p>
+        <div><Link as={NextLink} href="/preview" variant="standalone">Open the preview</Link></div>
+      </section>
+
       <section style={section} aria-labelledby="tournaments-heading">
         <h2 id="tournaments-heading" style={heading}>Tournaments</h2>
         <HomeTournaments />

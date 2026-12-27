@@ -48,6 +48,11 @@ describe("home page", () => {
     expect(screen.getByRole("link", { name: "Try the bracket generator" }).getAttribute("href")).toBe("/create");
   });
 
+  it("links to the event editor preview", () => {
+    render(<HomePage />);
+    expect(screen.getByRole("link", { name: "Open the preview" }).getAttribute("href")).toBe("/preview");
+  });
+
   it("has its own title and description", () => {
     expect(String(metadata.title)).toContain("Volley");
     expect(metadata.description).toBeTruthy();
