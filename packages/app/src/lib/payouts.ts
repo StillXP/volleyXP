@@ -1,13 +1,17 @@
 import { z } from "zod";
 
-// One prize: what each team that finishes in a place wins. Amounts are whole US dollars.
-// Teams that tie for a place each win its full amount, so a place is listed once.
-const payout = z.object({
-  place: z.number().int().min(1),
-  amount: z.number().int().min(1),
-  // What to call the place, such as "1st Place". Optional.
-  label: z.string().trim().min(1).max(40).optional(),
-});
+// One prize: what each team that finishes in a place wins, either cash in whole US
+// dollars or something else, such as medals. Teams that tie for a place each win all of
+// it, so a place is listed once.
+const payout = z
+  .object({
+    place: z.number().int().min(1),
+    amount: z.number().int().min(1).optional(),
+    item: z.string().trim().min(1).max(80).optional(),
+    // What to call the place, such as "1st Place". Optional.
+    label: z.string().trim().min(1).max(40).optional(),
+  })
+  .refine((p) => (p.amount === undefined) !== (p.item === undefined), "A prize is either cash or an item");
 
 export type Payout = z.infer<typeof payout>;
 

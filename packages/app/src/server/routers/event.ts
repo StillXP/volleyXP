@@ -21,11 +21,18 @@ const settings = z.object({
   pointsToWin: z.number().int().min(1).optional(),
   pointsToWinLastGame: z.number().int().min(1).optional(),
   payouts: payoutsInput.optional(),
+  // The day of the tournament it starts on, from 1, and how many days it runs
+  firstDay: z.number().int().min(1).max(31).optional(),
+  days: z.number().int().min(1).max(31).optional(),
 });
 
 // Leaves the column alone when prizes weren't sent, and empties it for null or no prizes.
 const payoutsData = (payouts: Payout[] | null | undefined) =>
   payouts === undefined ? undefined : payouts?.length ? payouts : Prisma.DbNull;
+
+// What saving an event returns. Not the whole row: the type of its JSON column is deep
+// enough to hit TypeScript's instantiation limit in the client.
+const saved = { id: true, entryCap: true } as const;
 
 const createWithBracketInput = z
   .object({
@@ -60,6 +67,8 @@ export const eventRouter = router({
           pointsToWin: true,
           pointsToWinLastGame: true,
           payouts: true,
+          firstDay: true,
+          days: true,
           tournament: { select: { id: true, name: true, ownerId: true } },
           stages: {
             orderBy: { order: "asc" },
@@ -76,7 +85,7 @@ export const eventRouter = router({
     .input(settings.extend({ tournamentId: z.string() }))
     .mutation(async ({ ctx, input }) => {
       await assertTournamentOwner(ctx.prisma, ctx.userId, input.tournamentId);
-      return ctx.prisma.event.create({ data: { ...input, payouts: payoutsData(input.payouts) } });
+      return ctx.prisma.event.create({ data: { ...input, payouts: payoutsData(input.payouts) }, select: saved });
     }),
 
   update: protectedProcedure
@@ -93,13 +102,15 @@ export const eventRouter = router({
       const { id, payouts, ...rest } = input;
       const data = { ...rest, payouts: payoutsData(payouts) };
       await assertEventOwner(ctx.prisma, ctx.userId, id);
-      if (data.entryCap === undefined) return ctx.prisma.event.update({ where: { id }, data });
+      if (data.entryCap === undefined && data.days === undefined) return ctx.prisma.event.update({ where: { id }, data, select: saved });
 
-      // A new cap can free places, so move waitlisted teams up under the registration lock.
       return ctx.prisma.$transaction(async (tx) => {
         await lockEvent(tx, id);
-        const event = await tx.event.update({ where: { id }, data });
-        await promoteWaitlist(tx, id, event.entryCap);
+        const event = await tx.event.update({ where: { id }, data, select: saved });
+        // A new cap can free places, so move waitlisted teams up under the registration lock.
+        if (data.entryCap !== undefined) await promoteWaitlist(tx, id, event.entryCap);
+        // Stages on a day the event no longer has move to its last one.
+        if (data.days !== undefined) await tx.stage.updateMany({ where: { eventId: id, day: { gt: data.days } }, data: { day: data.days } });
         return event;
       });
     }),
@@ -205,7 +216,7 @@ export const eventRouter = router({
       });
     }),
 
-  // Sets which fixed (venue) courts the event uses. Temporary courts are managed
+  // Sets which of the tournament's courts the event uses. Temporary courts are managed
   // through the court router and are left alone here.
   setCourts: protectedProcedure
     .input(z.object({ eventId: z.string(), courtIds: z.array(z.string()) }))
@@ -213,12 +224,16 @@ export const eventRouter = router({
       await assertEventOwner(ctx.prisma, ctx.userId, input.eventId);
       const courtIds = [...new Set(input.courtIds)];
 
-      // Every court must be a fixed court at a venue the caller owns.
-      const owned = await ctx.prisma.court.count({
-        where: { id: { in: courtIds }, location: { ownerId: ctx.userId } },
+      // Every court must be one the tournament uses, at a venue the caller owns.
+      const usable = await ctx.prisma.court.count({
+        where: {
+          id: { in: courtIds },
+          location: { ownerId: ctx.userId },
+          tournamentCourts: { some: { tournament: { events: { some: { id: input.eventId } } } } },
+        },
       });
-      if (owned !== courtIds.length) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "Courts must belong to a venue you own" });
+      if (usable !== courtIds.length) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Courts must be ones this tournament uses" });
       }
 
       // A court that already has matches at this event can't be dropped.

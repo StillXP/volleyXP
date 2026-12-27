@@ -71,6 +71,8 @@ describe.skipIf(!url)("against a real database", () => {
     const nets = await me.court.bulkCreateForEvent({ eventId, count: 2 });
     expect(nets.map((n) => n.name)).toEqual(["Net 1", "Net 2"]);
 
+    const { tournamentId } = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
+    await me.tournament.setLocation({ id: tournamentId, locationId: venue.id });
     await me.event.setCourts({ eventId, courtIds: fixed.map((c) => c.id) });
     await me.event.setCourts({ eventId, courtIds: [fixed[0]!.id] });
 
