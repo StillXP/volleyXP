@@ -46,6 +46,15 @@ export const Shortcuts: Story = {
   },
 };
 
+export const Tooltips: Story = {
+  play: async ({ canvas, userEvent }) => {
+    // The shortcut is in the tooltip, and not under the label.
+    await userEvent.hover(canvas.getByRole('button', { name: 'Bold' }));
+    await waitFor(() => expect(canvas.getByText(/^Bold \((Ctrl\+|⌘)B\)$/)).toBeVisible());
+    await expect(canvas.queryByText(/Markdown/)).toBeNull();
+  },
+};
+
 export const Undo: Story = {
   args: { defaultValue: 'Parking' },
   play: async ({ canvas, userEvent }) => {

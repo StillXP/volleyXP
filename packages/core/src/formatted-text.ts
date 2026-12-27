@@ -12,7 +12,6 @@ export const formattedTextWords = {
   write: 'Write',
   preview: 'Preview',
   previewEmpty: 'Nothing to preview yet.',
-  help: 'Uses Markdown: **bold**, _italic_, # Heading, - List item, and [link text](https://…). Ctrl or ⌘ with B, I or K also formats.',
   buttons: { bold: 'Bold', italic: 'Italic', heading: 'Heading', list: 'List', link: 'Link' },
   placeholders: { bold: 'bold text', italic: 'italic text', heading: 'Heading', list: 'List item', link: 'link text' },
 } as const satisfies { buttons: Record<FormatKind, string>; placeholders: Record<FormatKind, string> } & Record<string, unknown>;
@@ -51,10 +50,7 @@ export interface FormattedTextFieldProps {
   onValueChange?: (value: string) => void;
   /** Called when the field loses focus. */
   onBlur?: () => void;
-  /**
-   * Help under the label.
-   * @default formattedTextWords.help
-   */
+  /** Help under the label. */
   description?: string;
   /** What is wrong and how to fix it. */
   error?: string;

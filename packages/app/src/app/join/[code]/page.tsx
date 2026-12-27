@@ -32,7 +32,7 @@ export default function JoinPage() {
         <p style={{ ...muted, marginTop: cssVars.space.sm }}>
           The team may have withdrawn, or the captain made a new link. Ask them to send you the latest one.
         </p>
-        <p style={{ marginTop: cssVars.space.md }}><Link as={NextLink} href="/">Back to Volley</Link></p>
+        <p style={{ marginTop: cssVars.space.md }}><Link as={NextLink} href="/">Back to VolleyXP</Link></p>
       </Page>
     );
   }

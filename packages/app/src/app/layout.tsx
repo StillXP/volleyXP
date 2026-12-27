@@ -10,7 +10,7 @@ import { TRPCProvider } from '../lib/TRPCProvider'
 import { AppHeader } from '../components/AppHeader'
 
 export const metadata: Metadata = {
-  title: 'Volley',
+  title: 'VolleyXP',
   description: 'Tournament bracket generator',
 }
 

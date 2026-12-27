@@ -85,7 +85,7 @@ describe("join page", () => {
 
   it("titles the tab after the team", () => {
     render(<JoinPage />);
-    expect(document.title).toBe("Join Kim · Volley");
+    expect(document.title).toBe("Join Kim · VolleyXP");
   });
 
   it("doesn't retry a link that is not valid", () => {
@@ -148,8 +148,8 @@ describe("join page", () => {
     render(<JoinPage />);
     expect(screen.getByRole("heading", { level: 1, name: "This invite link isn't valid" })).toBeTruthy();
     expect(screen.getByText(/withdrawn, or the captain made a new link/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Back to Volley" }).getAttribute("href")).toBe("/");
-    expect(document.title).toBe("Invite link not valid · Volley");
+    expect(screen.getByRole("link", { name: "Back to VolleyXP" }).getAttribute("href")).toBe("/");
+    expect(document.title).toBe("Invite link not valid · VolleyXP");
   });
 
   it("says when it is loading", () => {

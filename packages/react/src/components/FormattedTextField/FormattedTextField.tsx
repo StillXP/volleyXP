@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, ButtonGroup, Tabs, Text, TextArea } from '@squilp/react';
+import { ButtonGroup, IconButton, Tabs, Text, TextArea, Tooltip } from '@squilp/react';
 import {
   applyFormat,
   formatKinds,
@@ -16,7 +16,12 @@ import styles from './FormattedTextField.module.css';
 
 export type FormattedTextFieldProps = SharedFormattedTextFieldProps;
 
-// Markdown in Squilp's Text area, with a toolbar and a preview (0150). Each
+// The key of each format that has a shortcut, for its tooltip.
+const shortcutKeys = Object.fromEntries(Object.entries(formatShortcuts).map(([key, kind]) => [kind, key.toUpperCase()])) as Partial<Record<FormatKind, string>>;
+
+// Markdown in Squilp's Text area, with a toolbar and a preview (0150). The
+// toolbar is icons with tooltips that name them and their shortcuts (0152,
+// 0153). Each
 // button, and Ctrl or ⌘ with B, I and K, formats the selection through Text
 // area's ref (0149), then returns focus to the field with the new text
 // selected. The change goes through the browser's own editing, so Undo takes
@@ -27,7 +32,7 @@ export function FormattedTextField({
   defaultValue = '',
   onValueChange,
   onBlur,
-  description = formattedTextWords.help,
+  description,
   error,
   rows = 6,
   maxLength = formattedTextMaxLength,
@@ -95,13 +100,23 @@ export function FormattedTextField({
     return () => node.removeEventListener('keydown', press);
   }, []);
 
+  // Read once the page has loaded, so the server and the browser first draw the same.
+  const [modifier, setModifier] = useState('Ctrl+');
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) setModifier('⌘');
+  }, []);
+  const tip = (kind: FormatKind) => {
+    const key = shortcutKeys[kind];
+    return key ? `${formattedTextWords.buttons[kind]} (${modifier}${key})` : formattedTextWords.buttons[kind];
+  };
+
   const write = (
     <div className={styles.panel}>
       <ButtonGroup label={formattedTextWords.toolbar}>
         {formatKinds.map((kind) => (
-          <Button key={kind} variant="tertiary" size="sm" disabled={disabled} onPress={() => format(kind)}>
-            {formattedTextWords.buttons[kind]}
-          </Button>
+          <Tooltip key={kind} content={tip(kind)}>
+            <IconButton icon={kind} label={formattedTextWords.buttons[kind]} size="sm" disabled={disabled} onPress={() => format(kind)} />
+          </Tooltip>
         ))}
       </ButtonGroup>
       <TextArea

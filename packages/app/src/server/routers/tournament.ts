@@ -4,6 +4,8 @@ import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertLocationOwner, assertTournamentOwner } from "../ownership";
 import { formattedTextMaxLength } from "@volleyxp/core";
 import { readPayouts } from "../../lib/payouts";
+import { assertDates, day, loadManaged, tournamentName, updateInput, updateTournament, venueMatches } from "../tournamentManage";
+import { fromDay } from "../../lib/days";
 import { TournamentStatus, type Prisma } from "../../generated/prisma/client";
 
 // Public responses never include the owner's email.
@@ -101,13 +103,46 @@ export const tournamentRouter = router({
       return { ...tournament, events: tournament.events.map((e) => ({ ...e, payouts: readPayouts(e.payouts) })) };
     }),
 
+  // What the organizer's own pages show, which nobody else can open.
+  getManaged: protectedProcedure
+    .input(z.object({ id: z.string() }))
+    .query(async ({ ctx, input }) => {
+      await assertTournamentOwner(ctx.prisma, ctx.userId, input.id);
+      return loadManaged(ctx.prisma, input.id);
+    }),
+
   create: protectedProcedure
-    .input(z.object({ name: z.string().min(1), description: z.string().max(formattedTextMaxLength).optional() }))
+    .input(
+      z.object({
+        name: tournamentName,
+        description: z.string().max(formattedTextMaxLength).optional(),
+        startDate: day.optional(),
+        endDate: day.optional(),
+        // One of the caller's venues, whose courts come with it.
+        locationId: z.string().optional(),
+      })
+    )
     .mutation(async ({ ctx, input }) => {
+      const { startDate, endDate, locationId, ...rest } = input;
+      assertDates(startDate ?? null, endDate ?? null);
+      if (locationId) await assertLocationOwner(ctx.prisma, ctx.userId, locationId);
+      const courts = locationId ? await ctx.prisma.court.findMany({ where: { locationId }, select: { id: true } }) : [];
       return ctx.prisma.tournament.create({
-        data: { name: input.name, description: input.description, ownerId: ctx.userId },
+        data: {
+          ...rest,
+          ownerId: ctx.userId,
+          ...(startDate && { startDate: fromDay(startDate) }),
+          ...(endDate && { endDate: fromDay(endDate) }),
+          ...(locationId && { locationId, courts: { create: courts.map((c) => ({ courtId: c.id })) } }),
+        },
       });
     }),
+
+  // Saves the name, dates or description, whichever are sent.
+  update: protectedProcedure.input(updateInput).mutation(async ({ ctx, input }) => {
+    await assertTournamentOwner(ctx.prisma, ctx.userId, input.id);
+    await ctx.prisma.$transaction((tx) => updateTournament(tx, input));
+  }),
 
   // Links the tournament to one of the caller's venues, with all of its courts, or
   // clears it with null. Its events lose the old venue's courts, so it can't change once
@@ -123,12 +158,7 @@ export const tournamentRouter = router({
         // Choosing the same venue again keeps the courts as they are.
         if (before.locationId === input.locationId) return before;
 
-        const stuck = await tx.match.count({
-          where: {
-            stage: { event: { tournamentId: input.id } },
-            OR: [{ status: { in: ["IN_PROGRESS", "COMPLETED"] } }, { games: { some: {} } }, { court: { locationId: { not: null } } }],
-          },
-        });
+        const stuck = await tx.match.count({ where: venueMatches(input.id) });
         if (stuck > 0) throw conflict("Matches have started or have courts, so the venue can't change");
 
         await dropCourts(tx, input.id, []);

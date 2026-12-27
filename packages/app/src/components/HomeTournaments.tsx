@@ -4,11 +4,9 @@ import NextLink from "next/link";
 import { Link, Tag } from "@lockin/react";
 import { cssVars } from "@lockin/tokens";
 import { trpc } from "../lib/trpc";
+import { dayRange, toDay } from "../lib/days";
 import { statusTag } from "../lib/tournamentStatus";
 import { muted } from "./PageShell";
-
-const formatDate = (date: string | Date) =>
-  new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
 /** The tournaments anyone can see: opened up, so no drafts or cancelled ones. */
 export function HomeTournaments() {
@@ -33,7 +31,7 @@ export function HomeTournaments() {
         const details = [
           `${t._count.events} event${t._count.events === 1 ? "" : "s"}`,
           t.location?.name,
-          t.startDate ? formatDate(t.startDate) : undefined,
+          t.startDate ? dayRange(toDay(t.startDate), null) : undefined,
           `Hosted by ${t.owner.name}`,
         ].filter(Boolean);
         return (
