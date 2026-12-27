@@ -61,11 +61,18 @@ export const tournamentRouter = router({
     })
   ),
 
+  // Just what the dashboard lists. A select, not an include: with every event column,
+  // the type is deep enough to hit TypeScript's instantiation limit in the client.
   getMine: protectedProcedure.query(({ ctx }) =>
     ctx.prisma.tournament.findMany({
       where: { ownerId: ctx.userId },
-      include: { owner: publicOwner, location: true, events: true },
       orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        events: { orderBy: { createdAt: "asc" }, select: { id: true, name: true } },
+      },
     })
   ),
 
