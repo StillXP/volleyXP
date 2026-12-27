@@ -123,7 +123,7 @@ describe("event", () => {
   it("lets update clear the entry cap with null", async () => {
     const { caller, prisma } = setup(OWNER);
     await caller.event.update({ id: "e1", entryCap: null });
-    expect(prisma.event.update).toHaveBeenCalledWith({ where: { id: "e1" }, data: { entryCap: null } });
+    expect(prisma.event.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "e1" }, data: { entryCap: null } }));
   });
 
   it("won't delete an event that has recorded games", async () => {

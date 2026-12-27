@@ -30,6 +30,10 @@ const settings = z.object({
 const payoutsData = (payouts: Payout[] | null | undefined) =>
   payouts === undefined ? undefined : payouts?.length ? payouts : Prisma.DbNull;
 
+// What saving an event returns. Not the whole row: the type of its JSON column is deep
+// enough to hit TypeScript's instantiation limit in the client.
+const saved = { id: true, entryCap: true } as const;
+
 const createWithBracketInput = z
   .object({
     // Add the event to one of your tournaments, or name a new one to create it.
@@ -81,7 +85,7 @@ export const eventRouter = router({
     .input(settings.extend({ tournamentId: z.string() }))
     .mutation(async ({ ctx, input }) => {
       await assertTournamentOwner(ctx.prisma, ctx.userId, input.tournamentId);
-      return ctx.prisma.event.create({ data: { ...input, payouts: payoutsData(input.payouts) } });
+      return ctx.prisma.event.create({ data: { ...input, payouts: payoutsData(input.payouts) }, select: saved });
     }),
 
   update: protectedProcedure
@@ -98,11 +102,11 @@ export const eventRouter = router({
       const { id, payouts, ...rest } = input;
       const data = { ...rest, payouts: payoutsData(payouts) };
       await assertEventOwner(ctx.prisma, ctx.userId, id);
-      if (data.entryCap === undefined && data.days === undefined) return ctx.prisma.event.update({ where: { id }, data });
+      if (data.entryCap === undefined && data.days === undefined) return ctx.prisma.event.update({ where: { id }, data, select: saved });
 
       return ctx.prisma.$transaction(async (tx) => {
         await lockEvent(tx, id);
-        const event = await tx.event.update({ where: { id }, data });
+        const event = await tx.event.update({ where: { id }, data, select: saved });
         // A new cap can free places, so move waitlisted teams up under the registration lock.
         if (data.entryCap !== undefined) await promoteWaitlist(tx, id, event.entryCap);
         // Stages on a day the event no longer has move to its last one.
