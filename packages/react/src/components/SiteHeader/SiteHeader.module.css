@@ -1,0 +1,123 @@
+/*
+ * Site header (0158): space.16 tall on color.background.page, with a
+ * border.width.thin line below. The name is heading.lg. The current place has
+ * color.text.accent and a border.width.thick line on the header's edge, as a
+ * selected Tab does. Sign in looks like a small secondary Button, but is a
+ * link. Under the medium size class the places move behind the menu button.
+ */
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+  box-sizing: border-box;
+  block-size: var(--squilp-space-16);
+  padding-inline: var(--squilp-space-inset-md);
+  border-block-end: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  background-color: var(--squilp-color-background-page);
+}
+
+.name {
+  color: var(--squilp-color-text-default);
+  text-decoration: none;
+}
+
+.nav {
+  display: none;
+}
+
+.places {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.place {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: var(--squilp-space-16);
+  padding-inline: var(--squilp-space-inset-md);
+  color: var(--squilp-color-text-muted);
+  text-decoration: none;
+}
+
+.place:hover {
+  color: var(--squilp-color-text-default);
+}
+
+.place[aria-current] {
+  color: var(--squilp-color-text-accent);
+}
+
+.place[aria-current]::after {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  block-size: var(--squilp-border-width-thick);
+  background-color: var(--squilp-color-border-accent);
+  content: '';
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+.person {
+  display: flex;
+  border-radius: var(--squilp-radius-control);
+}
+
+.signIn {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: var(--squilp-size-control-sm);
+  padding-inline: var(--squilp-space-inset-sm);
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-strong);
+  border-radius: var(--squilp-radius-control);
+  color: var(--squilp-color-text-default);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.signIn:hover {
+  background-color: var(--squilp-color-background-subtle-hover);
+}
+
+.name:focus-visible,
+.person:focus-visible,
+.signIn:focus-visible {
+  outline: var(--squilp-border-width-thick) solid var(--squilp-color-border-focus);
+  outline-offset: var(--squilp-border-width-thick);
+}
+
+.place:focus-visible {
+  outline: var(--squilp-border-width-thick) solid var(--squilp-color-border-focus);
+  outline-offset: calc(-1 * var(--squilp-border-width-thick));
+}
+
+/* The medium size class (0048), which a query cannot read as a variable. */
+@media (min-width: 40rem) {
+  .header {
+    gap: var(--squilp-space-inline-lg);
+    padding-inline: var(--squilp-space-inset-lg);
+  }
+
+  .menu {
+    display: none;
+  }
+
+  .nav {
+    display: block;
+  }
+}
+
+@media (forced-colors: active) {
+  .place[aria-current]::after {
+    background-color: Highlight;
+  }
+}

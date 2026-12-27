@@ -16,3 +16,17 @@ if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.sho
     this.removeAttribute("open");
   };
 }
+
+// jsdom has no popovers, which Squilp's Menu and Tooltip open.
+if (typeof HTMLElement !== "undefined" && !HTMLElement.prototype.showPopover) {
+  const matches = Element.prototype.matches;
+  Element.prototype.matches = function (selector: string) {
+    return selector === ":popover-open" ? this.hasAttribute("data-popover-open") : matches.call(this, selector);
+  };
+  HTMLElement.prototype.showPopover = function () {
+    this.setAttribute("data-popover-open", "");
+  };
+  HTMLElement.prototype.hidePopover = function () {
+    this.removeAttribute("data-popover-open");
+  };
+}

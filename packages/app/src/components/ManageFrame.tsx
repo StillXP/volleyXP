@@ -1,0 +1,98 @@
+"use client";
+
+import { Badge, Button, SideNavigation, TopAppBar, type BadgeProps, type SideNavigationItem } from "@squilp/react";
+import textStyles from "@squilp/tokens/text-styles.module.css";
+import styles from "./ManageFrame.module.css";
+
+export interface FrameAction {
+  key: string;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}
+
+interface Props {
+  /** The tournament everything here belongs to, for the sidebar's top. */
+  tournament: { name: string; host?: string };
+  /** What is being managed: the tournament's name, or the event's. */
+  title: string;
+  /** The line over the title: when and where, or the event's tournament. */
+  overline?: string;
+  status: { label: string; tone: BadgeProps["tone"]; solid?: boolean };
+  /** The places in the sidebar, which are a row under the title on a phone. */
+  sections: Omit<SideNavigationItem, "items">[];
+  /** The key of the section showing. */
+  section: string;
+  /** Where the phone's back button goes. */
+  onBack: () => void;
+  /** The main thing to do next. On a phone it stays at the bottom of the screen. */
+  primaryAction?: FrameAction;
+  /** Other things to do, in a menu on a phone. */
+  actions?: FrameAction[];
+  children: React.ReactNode;
+}
+
+const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
+
+/**
+ * The frame around everything an organizer manages: a sidebar of sections and a bar with
+ * the title and actions on a wide screen, or a Top app bar and a row of sections on a
+ * phone. The styles show one title or the other, so the page always has one main heading.
+ */
+export function ManageFrame({ tournament, title, overline, status, sections, section, onBack, primaryAction, actions = [], children }: Props) {
+  const badge = <Badge tone={status.tone} variant={status.solid ? "solid" : "subtle"} size="sm">{status.label}</Badge>;
+  return (
+    <div className={styles.frame} data-manage-frame>
+      <div className={styles.phoneBar}>
+        <TopAppBar title={title} onBack={onBack} menu={actions.map(({ key, label, onPress, disabled }) => ({ key, label, onPress, disabled }))} />
+        <nav aria-label="Sections" className={styles.phoneSections}>
+          <ul>
+            {sections.map(({ key, label, href, onPress }) => {
+              const shared = { className: cx(styles.phoneSection, textStyles["label-md"]), "aria-current": key === section ? ("page" as const) : undefined };
+              return (
+                <li key={key}>
+                  {href === undefined ? (
+                    <button type="button" {...shared} onClick={onPress}>{label}</button>
+                  ) : (
+                    <a {...shared} href={href} onClick={(e) => {
+                      if (!onPress || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                      e.preventDefault();
+                      onPress();
+                    }}>{label}</a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </div>
+
+      <div className={styles.sidebar}>
+        <SideNavigation label={`${title} sections`} header={{ title: tournament.name, description: tournament.host }} items={sections} value={section} />
+      </div>
+
+      <div className={styles.bar}>
+        <div className={styles.where}>
+          {overline ? <p className={cx(styles.muted, textStyles["body-sm"])}>{overline}</p> : null}
+          <div className={styles.title}>
+            <h1 className={textStyles["heading-xs"]}>{title}</h1>
+            {badge}
+          </div>
+        </div>
+        {actions.map((a) => <Button key={a.key} variant="secondary" disabled={a.disabled} onPress={a.onPress}>{a.label}</Button>)}
+        {primaryAction ? <Button disabled={primaryAction.disabled} onPress={primaryAction.onPress}>{primaryAction.label}</Button> : null}
+      </div>
+
+      <div className={styles.content}>
+        <div className={styles.phoneStatus}>{badge}</div>
+        {children}
+      </div>
+
+      {primaryAction ? (
+        <div className={styles.phoneAction}>
+          <Button fullWidth disabled={primaryAction.disabled} onPress={primaryAction.onPress}>{primaryAction.label}</Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

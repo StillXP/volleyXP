@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 // The providers need Next's runtime; the landmarks are what's under test.
 vi.mock("../lib/StyledComponentsRegistry", () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("../lib/TRPCProvider", () => ({ TRPCProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock("../components/AccountLink", () => ({ AccountLink: () => <nav aria-label="Account"><a href="/sign-in">Sign in</a></nav> }));
+vi.mock("../components/AppHeader", () => ({ AppHeader: () => <header><a href="/sign-in">Sign in</a></header> }));
 
 import RootLayout from "../app/layout";
 

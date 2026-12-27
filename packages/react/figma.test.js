@@ -105,6 +105,11 @@ test('Team identity leaves out its defaults', () => {
   assert.equal(render('TeamIdentity.figma.js', { name: 'Dig Deep', showDetail: true, detail: 'Seed 2', size: 'lg' }), '<TeamIdentity name="Dig Deep" detail="Seed 2" size="lg" />');
 });
 
+test('Site header shows the account only when signed in', () => {
+  assert.equal(render('SiteHeader.figma.js', { signedIn: 'false' }), '<SiteHeader places={places} value={place} signInHref="/sign-in" onNavigate={navigate} />');
+  assert.match(render('SiteHeader.figma.js', { signedIn: 'true' }), /value=\{place\} account=\{\{ name, href \}\}/);
+});
+
 test('Stat tile and Schedule list leave out their defaults', () => {
   const tile = { label: 'Matches won', value: '9', detail: 'of 12 played', showDetail: true, change: '+3 since last week', showChange: true, tone: 'positive' };
   assert.equal(render('StatTile.figma.js', tile), `<StatTile label="Matches won" value="9" detail="of 12 played" change={{ text: "+3 since last week", tone: 'positive' }} />`);

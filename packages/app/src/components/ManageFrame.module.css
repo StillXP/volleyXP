@@ -1,0 +1,125 @@
+/*
+ * Phone first: a Top app bar, a row of sections that scrolls sideways, the content, and
+ * the main action at the bottom. From the expanded size class (64rem) the sidebar and the
+ * bar take their place, under the site header.
+ */
+.frame {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+  background-color: var(--squilp-color-background-page);
+  color: var(--squilp-color-text-default);
+}
+
+.sidebar,
+.bar {
+  display: none;
+}
+
+.phoneSections {
+  overflow-x: auto;
+  border-block-end: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  background-color: var(--squilp-color-background-raised);
+  scrollbar-width: none;
+}
+
+.phoneSections ul {
+  display: flex;
+  gap: var(--squilp-space-inline-xs);
+  margin: 0;
+  padding: var(--squilp-space-inset-sm);
+  list-style: none;
+}
+
+.phoneSection {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--squilp-size-target-min);
+  padding-inline: var(--squilp-space-inset-md);
+  border: 0;
+  border-radius: var(--squilp-radius-control);
+  background: none;
+  color: var(--squilp-color-text-default);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.phoneSection[aria-current] {
+  background-color: var(--squilp-color-background-accent-subtle);
+  color: var(--squilp-color-text-on-accent-subtle);
+}
+
+.phoneSection:focus-visible {
+  outline: var(--squilp-border-width-thick) solid var(--squilp-color-border-focus);
+  outline-offset: calc(-1 * var(--squilp-border-width-thick));
+}
+
+.content {
+  flex: 1;
+  min-inline-size: 0;
+  padding: var(--squilp-space-inset-md);
+}
+
+.phoneStatus {
+  margin-block-end: var(--squilp-space-stack-md);
+}
+
+.phoneAction {
+  position: sticky;
+  inset-block-end: 0;
+  padding: var(--squilp-space-inset-md);
+  border-block-start: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  background-color: var(--squilp-color-background-raised);
+}
+
+.muted {
+  color: var(--squilp-color-text-muted);
+}
+
+@media (min-width: 64rem) {
+  .frame {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    min-block-size: calc(100dvh - var(--squilp-space-16));
+  }
+
+  .phoneBar,
+  .phoneStatus,
+  .phoneAction {
+    display: none;
+  }
+
+  .sidebar {
+    display: block;
+    grid-row: 1 / -1;
+    border-inline-end: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+    background-color: var(--squilp-color-background-raised);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: var(--squilp-space-inline-md);
+    box-sizing: border-box;
+    min-block-size: var(--squilp-space-16);
+    padding-inline: var(--squilp-space-8);
+    border-block-end: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  }
+
+  .where {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .title {
+    display: flex;
+    align-items: center;
+    gap: var(--squilp-space-inline-sm);
+  }
+
+  .content {
+    padding: var(--squilp-space-inset-lg) var(--squilp-space-8);
+  }
+}

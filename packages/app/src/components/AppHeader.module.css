@@ -1,0 +1,6 @@
+/* Inside a tournament or event on a narrow screen, the frame's Top app bar takes its place (0158). */
+@media (max-width: 63.99rem) {
+  :global(body:has([data-manage-frame])) .header {
+    display: none;
+  }
+}
