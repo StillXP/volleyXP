@@ -95,7 +95,7 @@ export function SampleEventPreview() {
             {winner ? <p style={{ ...muted, color: cssVars.color.text.primary }}>Winner: <strong>{winner}</strong></p> : null}
 
             {filled && isPools(stage.type) ? (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 32rem), 1fr))", gap: cssVars.space.lg }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: cssVars.space.lg }}>
                 {stage.pools.map((pool) => (
                   <StandingsTable
                     key={pool.id}
