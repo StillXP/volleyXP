@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import type { Prisma } from "../generated/prisma/client";
-import { gameWinner, matchOutcome, targetFor, type Side } from "../lib/matchRules";
+import { gameWinner, matchOutcome, targetFor, type ScoringRules, type Side } from "../lib/matchRules";
+import { bracketPlace, readMatchFormat, rulesFor } from "../lib/matchFormat";
 
 type Tx = Prisma.TransactionClient;
 
@@ -9,6 +10,8 @@ const conflict = (message: string) => new TRPCError({ code: "CONFLICT", message 
 
 const SCORING_SELECT = {
   id: true,
+  stageId: true,
+  bracketKey: true,
   status: true,
   team1Id: true,
   team2Id: true,
@@ -22,7 +25,7 @@ const SCORING_SELECT = {
     orderBy: { gameNumber: "asc" },
     select: { gameNumber: true, team1Score: true, team2Score: true, winnerId: true, completedAt: true },
   },
-  stage: { select: { event: { select: { bestOf: true, pointsToWin: true, pointsToWinLastGame: true } } } },
+  stage: { select: { matchFormat: true, event: { select: { bestOf: true, pointsToWin: true, pointsToWinLastGame: true } } } },
 } satisfies Prisma.MatchSelect;
 
 type ScoringMatch = Prisma.MatchGetPayload<{ select: typeof SCORING_SELECT }>;
@@ -34,6 +37,16 @@ type ScoringMatch = Prisma.MatchGetPayload<{ select: typeof SCORING_SELECT }>;
 async function lockAndLoad(tx: Tx, matchId: string): Promise<ScoringMatch> {
   await tx.$queryRaw`SELECT id FROM "Match" WHERE id = ${matchId} FOR UPDATE`;
   return tx.match.findUniqueOrThrow({ where: { id: matchId }, select: SCORING_SELECT });
+}
+
+/** The match's rules, from its stage's format for its side and round of the bracket. */
+async function loadRules(tx: Tx, match: ScoringMatch): Promise<ScoringRules> {
+  const format = readMatchFormat(match.stage.matchFormat);
+  // Rounds count from the end, which takes the whole bracket to work out.
+  const stage = format?.rounds?.length && match.bracketKey
+    ? await tx.match.findMany({ where: { stageId: match.stageId, bracketKey: { not: null } }, select: { bracketKey: true } })
+    : [];
+  return rulesFor(format, match.stage.event, bracketPlace(match.bracketKey, stage.map((m) => m.bracketKey)));
 }
 
 const slotField = (slot: number | null) => (slot === 2 ? "team2Id" : "team1Id");
@@ -79,19 +92,19 @@ function requireTeams(match: ScoringMatch) {
 /**
  * Records a game's score, which may be a game still being played. When the score
  * finishes the game and that gives a team enough games, the match completes and the
- * winner and loser move on. Editing the latest game, or one that keeps its winner,
+ * winner and loser move on. A two-game match also completes at 1-1, with no winner. Editing the latest game, or one that keeps its winner,
  * corrects an earlier mistake, as long as nothing downstream has started.
  */
 export async function recordGameScore(tx: Tx, input: { matchId: string; gameNumber: number; team1Score: number; team2Score: number }) {
   const match = await lockAndLoad(tx, input.matchId);
   requireTeams(match);
-  const rules = match.stage.event;
+  const rules = await loadRules(tx, match);
   const { gameNumber, team1Score, team2Score } = input;
 
-  if (gameNumber > rules.bestOf) throw badRequest(`This match is a best of ${rules.bestOf}`);
+  if (gameNumber > rules.bestOf) throw badRequest(rules.bestOf === 2 ? "This match is 2 games" : `This match is a best of ${rules.bestOf}`);
 
   const before = matchOutcome(match.games, rules);
-  if (match.status === "COMPLETED" && !before.winner) {
+  if (match.status === "COMPLETED" && !before.winner && !before.drawn) {
     throw conflict("This match was completed by forfeit. Reopen it to record games.");
   }
 
@@ -151,7 +164,8 @@ export async function recordGameScore(tx: Tx, input: { matchId: string; gameNumb
     // A score correction that leaves the winner alone has nothing new to move.
     if (resultChanged) await advance(tx, match, newWinnerId, loserTeam(match, after.winner!));
   } else {
-    await tx.match.update({ where: { id: match.id }, data: { status: "IN_PROGRESS", winnerId: null, actualStartTime: started } });
+    const status = after.drawn ? "COMPLETED" : "IN_PROGRESS";
+    await tx.match.update({ where: { id: match.id }, data: { status, winnerId: null, actualStartTime: started } });
   }
 }
 
@@ -163,6 +177,9 @@ export async function completeByForfeit(tx: Tx, input: { matchId: string; winner
     throw badRequest("Winner must be one of the match's teams");
   }
   if (match.status === "COMPLETED" && match.winnerId === input.winnerId) return;
+  if (match.status === "COMPLETED" && !match.winnerId) {
+    throw conflict("This match was drawn on its games. Edit the last game to change the result.");
+  }
 
   if (match.status === "COMPLETED") {
     await assertDownstreamNotStarted(tx, match);
@@ -180,7 +197,8 @@ export async function completeByForfeit(tx: Tx, input: { matchId: string; winner
 export async function reopenMatch(tx: Tx, matchId: string) {
   const match = await lockAndLoad(tx, matchId);
   if (match.status !== "COMPLETED") throw conflict("Only a completed match can be reopened");
-  if (matchOutcome(match.games, match.stage.event).winner) {
+  const { winner, drawn } = matchOutcome(match.games, await loadRules(tx, match));
+  if (winner || drawn) {
     throw conflict("This match was decided by its games. Edit the last game to change the result.");
   }
   await assertDownstreamNotStarted(tx, match);

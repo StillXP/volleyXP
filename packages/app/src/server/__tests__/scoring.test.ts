@@ -23,7 +23,7 @@ interface Row {
   nextLoserMatchId: string | null;
   nextLoserSlot: number | null;
   games: { gameNumber: number; team1Score: number; team2Score: number; winnerId: string | null; completedAt: Date | null }[];
-  stage: { event: { bestOf: number; pointsToWin: number; pointsToWinLastGame: number | null } };
+  stage: { matchFormat?: unknown; event: { bestOf: number; pointsToWin: number; pointsToWinLastGame: number | null } };
 }
 
 // A match between tm1 and tm2 in a best of 3 (25 points, 15 in the decider). The winner goes
@@ -235,6 +235,46 @@ describe("match.recordGame scoring", () => {
     const { caller, prisma } = setup(OWNER, { nextWinnerMatchId: null, nextWinnerSlot: null, nextLoserMatchId: null, nextLoserSlot: null, stage: { event: { bestOf: 1, pointsToWin: 25, pointsToWinLastGame: null } } });
     await caller.match.recordGame({ ...game1, team1Score: 25, team2Score: 20 });
     expect(prisma.match.update.mock.calls.map(([a]) => a.where.id)).toEqual(["m1"]);
+  });
+});
+
+describe("match.recordGame in a stage with its own format", () => {
+  const event = { bestOf: 3, pointsToWin: 25, pointsToWinLastGame: 15 };
+  const twoSets = { nextWinnerMatchId: null, nextLoserMatchId: null, stage: { matchFormat: { sets: 2, pointsToWin: 21 }, event } };
+  const set = (gameNumber: number, team1Score: number, team2Score: number) => ({ ...played(gameNumber, team1Score, team2Score), winnerId: team1Score > team2Score ? "tm1" : "tm2" });
+
+  it("plays to the stage's points", async () => {
+    const { caller, prisma } = setup(OWNER, { stage: { matchFormat: { sets: 1, pointsToWin: 28 }, event } });
+    await caller.match.recordGame({ ...game1, team1Score: 25, team2Score: 20 });
+    expect(updatesTo(prisma, "m1")).toEqual([expect.objectContaining({ status: "IN_PROGRESS" })]);
+    await caller.match.recordGame({ ...game1, team1Score: 28, team2Score: 20 });
+    expect(updatesTo(prisma, "m1").at(-1)).toMatchObject({ status: "COMPLETED", winnerId: "tm1" });
+  });
+
+  it("completes a two-game match at 1-1 with no winner", async () => {
+    const { caller, prisma } = setup(OWNER, { ...twoSets, games: [set(1, 21, 15)] });
+    await caller.match.recordGame({ matchId: "m1", gameNumber: 2, team1Score: 15, team2Score: 21 });
+    expect(updatesTo(prisma, "m1")).toEqual([expect.objectContaining({ status: "COMPLETED", winnerId: null })]);
+  });
+
+  describe("once drawn", () => {
+    const drawn = { ...twoSets, status: "COMPLETED" as const, games: [set(1, 21, 15), set(2, 15, 21)] };
+
+    it("can be corrected by its last game", async () => {
+      const { caller, prisma } = setup(OWNER, drawn);
+      await caller.match.recordGame({ matchId: "m1", gameNumber: 2, team1Score: 21, team2Score: 15 });
+      expect(updatesTo(prisma, "m1")).toEqual([expect.objectContaining({ status: "COMPLETED", winnerId: "tm1" })]);
+    });
+
+    it.each([
+      ["a third game", (c: ReturnType<typeof setup>["caller"]) => c.match.recordGame({ matchId: "m1", gameNumber: 3, team1Score: 1, team2Score: 0 }), "BAD_REQUEST"],
+      ["a forfeit", (c: ReturnType<typeof setup>["caller"]) => c.match.complete({ id: "m1", winnerId: "tm1" }), "CONFLICT"],
+      ["being reopened", (c: ReturnType<typeof setup>["caller"]) => c.match.reopen({ id: "m1" }), "CONFLICT"],
+    ])("refuses %s", async (_name, call, code) => {
+      const { caller, prisma } = setup(OWNER, drawn);
+      await expect(call(caller)).rejects.toMatchObject({ code });
+      expect(prisma.match.update).not.toHaveBeenCalled();
+    });
   });
 });
 

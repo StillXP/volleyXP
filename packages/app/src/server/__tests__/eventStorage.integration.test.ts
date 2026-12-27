@@ -146,6 +146,33 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
     expect(await prisma.stageLink.count({ where: { fromStageId: pools.id } })).toBe(0);
   });
 
+  it("scores each match by its side and round of the bracket", async () => {
+    for (let n = 1; n <= 4; n++) await me.team.create({ eventId, name: `Team ${n}`, seed: n });
+    await me.event.generateBracket({ eventId, format: "double" });
+    const { id: stageId } = await prisma.stage.findFirstOrThrow({ where: { eventId } });
+    const matches = async () => Object.fromEntries((await me.match.getByStage({ stageId })).map((m) => [m.bracketKey, m]));
+    // No format of its own yet, so the event's.
+    expect((await matches())["r1-m1"]!.rules).toEqual({ bestOf: 1, pointsToWin: 25, pointsToWinLastGame: null });
+
+    const matchFormat = {
+      sets: 1, pointsToWin: 28,
+      losers: { sets: 1, pointsToWin: 15 },
+      rounds: [{ side: "winners", roundsFromEnd: 1, sets: 3, pointsToWin: 21, pointsToWinLastGame: 11 }],
+    };
+    await prisma.stage.update({ where: { id: stageId }, data: { matchFormat } });
+    const byKey = await matches();
+    expect(["r1-m1", "r2-m1", "gf-m1", "lb-r1-m1"].map((k) => [byKey[k]!.rules.bestOf, byKey[k]!.rules.pointsToWin])).toEqual([[1, 28], [3, 21], [3, 21], [1, 15]]);
+
+    // The server scores to the same rules the page was given.
+    for (const key of ["r1-m1", "r1-m2"]) {
+      expect((await me.match.recordGame({ matchId: byKey[key]!.id, gameNumber: 1, team1Score: 25, team2Score: 10 })).status).toBe("IN_PROGRESS");
+      expect((await me.match.recordGame({ matchId: byKey[key]!.id, gameNumber: 1, team1Score: 28, team2Score: 10 })).status).toBe("COMPLETED");
+    }
+    expect((await me.match.recordGame({ matchId: byKey["lb-r1-m1"]!.id, gameNumber: 1, team1Score: 15, team2Score: 3 })).status).toBe("COMPLETED");
+    expect((await me.match.recordGame({ matchId: byKey["r2-m1"]!.id, gameNumber: 1, team1Score: 21, team2Score: 3 })).status).toBe("IN_PROGRESS");
+    expect((await me.match.recordGame({ matchId: byKey["r2-m1"]!.id, gameNumber: 2, team1Score: 21, team2Score: 3 })).status).toBe("COMPLETED");
+  });
+
   it("saves prizes that aren't cash", async () => {
     const payouts = [{ place: 1, amount: 500 }, { place: 2, item: "Medals", label: "Runner-up" }];
     await me.event.update({ id: eventId, payouts });

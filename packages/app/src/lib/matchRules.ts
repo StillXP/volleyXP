@@ -1,5 +1,5 @@
 export interface ScoringRules {
-  /** Games in the longest possible match. Odd, so a match can't end level. */
+  /** Games in the longest possible match. 2 means both are always played, so a match can end 1-1. */
   bestOf: number;
   pointsToWin: number;
   /** Points for the deciding game of a multi-game match; null means the same as pointsToWin. */
@@ -19,7 +19,7 @@ export const gamesToWin = (bestOf: number) => Math.floor(bestOf / 2) + 1;
 
 /** Points a game has to reach. The deciding game of a multi-game match may be shorter. */
 export function targetFor(gameNumber: number, rules: ScoringRules) {
-  const deciding = rules.bestOf > 1 && gameNumber === rules.bestOf;
+  const deciding = rules.bestOf > 2 && gameNumber === rules.bestOf;
   return deciding ? (rules.pointsToWinLastGame ?? rules.pointsToWin) : rules.pointsToWin;
 }
 
@@ -32,8 +32,10 @@ export function gameWinner(team1Score: number, team2Score: number, target: numbe
 export interface MatchOutcome {
   /** Games each side has won. */
   wins: Record<Side, number>;
-  /** The side that has won enough games, or null while the match is open. */
+  /** The side that has won enough games, or null while the match is open or if it was drawn. */
   winner: Side | null;
+  /** Every game has been played and neither side won, which only two-game matches allow. */
+  drawn: boolean;
 }
 
 /** Tallies finished games only; a game still being played counts for nobody. */
@@ -44,5 +46,6 @@ export function matchOutcome(games: GameScore[], rules: ScoringRules): MatchOutc
     if (winner) wins[winner] += 1;
   }
   const needed = gamesToWin(rules.bestOf);
-  return { wins, winner: wins[1] >= needed ? 1 : wins[2] >= needed ? 2 : null };
+  const winner = wins[1] >= needed ? 1 : wins[2] >= needed ? 2 : null;
+  return { wins, winner, drawn: !winner && wins[1] + wins[2] >= rules.bestOf };
 }
