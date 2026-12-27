@@ -3,6 +3,8 @@ import { bracketPlace, rulesFor, type MatchFormat } from "./matchFormat";
 import { gameWinner, matchOutcome, targetFor, type GameScore } from "./matchRules";
 import { bracketPlacings, incomingTeams, isPools, type FlowMatch, type FlowStage, type IncomingTeam } from "./stageFlow";
 import { poolFinished } from "./poolStandings";
+import { moveToSeed } from "./seedOrder";
+import type { StageFormat } from "./eventFormat";
 import { planBracket } from "../server/bracketPlan";
 import { planPools, poolCount } from "../server/poolPlan";
 
@@ -33,38 +35,86 @@ export interface SampleStage {
 export interface SampleEvent {
   /** Changes the made-up scores. */
   run: number;
+  format: SampleFormatId;
+  /** The teams taking part, in seed order. */
+  teams: string[];
+  /** The teams waiting for a place, longest first. */
+  waiting: string[];
   stages: SampleStage[];
 }
 
 const names = [
   "Net Gains", "Sand Sharks", "Block Party", "Dig Dug", "Set Point", "Beach Please", "Kiss My Ace", "High Tide",
   "Sets on the Beach", "Bump in the Night", "Spiked Punch", "Side Out", "Hot Sand", "Low Tide", "Pancake House", "Free Ball",
+  "Late Hits", "Rain Delay", "Shank You",
 ];
+const LIMIT = 16;
 export const sampleTeams = names.map((name, i) => ({ id: `team-${i + 1}`, name, seed: i + 1 }));
 const teamById = new Map(sampleTeams.map((t) => [t.id, t]));
 
-const link = (place: number, to: string) => ({ place, andBelow: false, to });
+const link = (place: number, to: string, andBelow = false) => ({ place, andBelow, to });
+const best3 = { sets: 3 as const, pointsToWin: 21, pointsToWinLastGame: 15 };
+const pools = { type: "POOL_PLAY" as const, day: 1, poolSize: 4, matchFormat: best3 };
+const bracket = { day: 1, poolSize: null, next: [] };
 
-export function startSample(run = 1): SampleEvent {
-  const empty = { pools: [], matches: [] };
-  const event: SampleEvent = {
-    run,
+/** Whole formats, each in the shape an event saves. The text says how a stage is played. */
+export const sampleFormats = {
+  brackets: {
+    name: "Pools to Gold and Silver brackets",
     stages: [
-      { id: "pools", name: "Pools", type: "POOL_PLAY", poolSize: 4, format: { sets: 3, pointsToWin: 21, pointsToWinLastGame: 15 }, formatText: "Best of 3 to 21, last set to 15", links: [link(1, "gold"), link(2, "gold"), link(3, "silver"), link(4, "silver")], ...empty },
-      {
-        id: "gold", name: "Gold bracket", type: "DOUBLE_ELIM", links: [], ...empty,
-        format: { sets: 3, pointsToWin: 21, pointsToWinLastGame: 15, losers: { sets: 1, pointsToWin: 28 } },
-        formatText: "Double elimination. Best of 3 to 21, losers bracket 1 set to 28",
-      },
-      {
-        id: "silver", name: "Silver bracket", type: "SINGLE_ELIM", links: [], ...empty,
-        format: { sets: 1, pointsToWin: 28, rounds: [{ side: "winners", roundsFromEnd: 1, sets: 3, pointsToWin: 21, pointsToWinLastGame: 15 }] },
-        formatText: "Single elimination. 1 set to 28, best of 3 from the semifinals",
-      },
+      { ...pools, key: "pools", name: "Pools", next: [link(1, "gold"), link(2, "gold"), link(3, "silver"), link(4, "silver")] },
+      { ...bracket, key: "gold", name: "Gold bracket", type: "DOUBLE_ELIM", matchFormat: { ...best3, losers: { sets: 1, pointsToWin: 28 } } },
+      { ...bracket, key: "silver", name: "Silver bracket", type: "SINGLE_ELIM", matchFormat: { sets: 1, pointsToWin: 28, rounds: [{ side: "winners", roundsFromEnd: 1, ...best3 }] } },
     ],
-  };
-  return fillSample(event, "pools");
+    text: ["Best of 3 to 21, last set to 15", "Double elimination. Best of 3 to 21, losers bracket 1 set to 28", "Single elimination. 1 set to 28, best of 3 from the semifinals"],
+  },
+  twice: {
+    name: "Two rounds of pools, then a bracket",
+    stages: [
+      { ...pools, key: "first", name: "Morning pools", next: [link(1, "second"), link(2, "second")] },
+      { ...pools, key: "second", name: "Afternoon pools", next: [link(1, "final"), link(2, "final")] },
+      { ...bracket, key: "final", name: "Championship", type: "SINGLE_ELIM", matchFormat: best3 },
+    ],
+    text: ["Best of 3 to 21, last set to 15", "Best of 3 to 21. Teams from the same morning pool are kept apart", "Single elimination. Best of 3 to 21"],
+  },
+  consolation: {
+    name: "One bracket, then a consolation bracket",
+    stages: [
+      { ...bracket, key: "open", name: "Open bracket", type: "SINGLE_ELIM", matchFormat: best3, next: [link(3, "consolation", true)] },
+      { ...bracket, key: "consolation", name: "Consolation bracket", type: "SINGLE_ELIM", matchFormat: { sets: 1, pointsToWin: 28 } },
+    ],
+    text: ["Single elimination. Best of 3 to 21", "Single elimination, for everyone but the finalists. 1 set to 28"],
+  },
+} satisfies Record<string, { name: string; stages: StageFormat[]; text: string[] }>;
+export type SampleFormatId = keyof typeof sampleFormats;
+
+const emptyStages = (format: SampleFormatId): SampleStage[] => {
+  const { stages, text }: { stages: StageFormat[]; text: string[] } = sampleFormats[format];
+  return stages.map((s, i) => ({
+    id: s.key, name: s.name, type: s.type, ...(s.poolSize && { poolSize: s.poolSize }), format: s.matchFormat!, formatText: text[i]!, links: s.next, pools: [], matches: [],
+  }));
+};
+
+export function startSample(run = 1, format: SampleFormatId = "brackets"): SampleEvent {
+  const ids = sampleTeams.map((t) => t.id);
+  return { run, format, teams: ids.slice(0, LIMIT), waiting: ids.slice(LIMIT), stages: emptyStages(format) };
 }
+
+/** The format, teams and seeds can change until the first stage has its matches. */
+export const sampleLocked = (event: SampleEvent) => event.stages.some((s) => s.matches.length > 0);
+
+export const setSampleFormat = (event: SampleEvent, format: SampleFormatId): SampleEvent => ({ ...event, format, stages: emptyStages(format) });
+
+export const moveSampleSeed = (event: SampleEvent, teamId: string, seed: number): SampleEvent => ({ ...event, teams: moveToSeed(event.teams, teamId, seed) });
+
+/** Takes a team out, and gives its place to the team that has waited longest, seeded last. */
+export function removeSampleTeam(event: SampleEvent, teamId: string): SampleEvent {
+  const teams = event.teams.filter((id) => id !== teamId);
+  const room = LIMIT - teams.length;
+  return { ...event, teams: [...teams, ...event.waiting.slice(0, room)], waiting: event.waiting.slice(room) };
+}
+
+export const sampleName = (teamId: string) => teamById.get(teamId)!.name;
 
 const stageOf = (event: SampleEvent, id: string) => event.stages.find((s) => s.id === id)!;
 
@@ -76,7 +126,7 @@ export function sampleIncoming(event: SampleEvent, id: string): { waitingFor: st
   const { waitingFor, teams } =
     sources.length > 0
       ? incomingTeams(sources)
-      : { waitingFor: [], teams: sampleTeams.map((t) => ({ teamId: t.id, from: "Registration", group: null })) };
+      : { waitingFor: [], teams: event.teams.map((teamId) => ({ teamId, from: "Registration", group: null })) };
   return { waitingFor, teams: teams.map((t) => ({ ...t, name: teamById.get(t.teamId)!.name })) };
 }
 
@@ -137,7 +187,7 @@ export function playSampleRound(event: SampleEvent, id: string): SampleEvent {
   for (const { key, team1Id, team2Id, bracketKey } of ready) {
     const rules = rulesFor(stage.format, { bestOf: 3, pointsToWin: 25, pointsToWinLastGame: 15 }, bracketPlace(bracketKey, keys));
     // The better seed usually wins.
-    const edge = 0.5 + (teamById.get(team2Id!)!.seed - teamById.get(team1Id!)!.seed) * 0.025;
+    const edge = 0.5 + (event.teams.indexOf(team2Id!) - event.teams.indexOf(team1Id!)) * 0.025;
     const games: GameScore[] = [];
     while (!matchOutcome(games, rules).winner) {
       const gameNumber = games.length + 1;

@@ -37,7 +37,6 @@ function setup(userId: string | null) {
       findFirst: findFirst(),
       create: vi.fn(async () => ({})),
       update: vi.fn(async () => ({})),
-      delete: vi.fn(async () => ({})),
       count: vi.fn(async () => 2),
     },
     match: {
@@ -50,6 +49,8 @@ function setup(userId: string | null) {
     stageLink: { findFirst: vi.fn(async () => null) },
     poolTeam: { count: vi.fn(async ({ where }: { where: { teamId: { in: string[] } } }) => where.teamId.in.length) },
     eventCourt: { count: vi.fn(async () => 1) },
+    // What a transaction does is tested against a real database; this only shows it began.
+    $transaction: vi.fn(async (_run: unknown) => ({})),
   };
   const caller = createCallerFactory(appRouter)({ prisma, userId } as unknown as Context);
   return { prisma, caller };
@@ -65,7 +66,10 @@ const guarded: { name: string; call: (c: Caller) => Promise<unknown>; write: (p:
   { name: "tournament.delete", call: (c) => c.tournament.delete({ id: "t1" }), write: (p) => p.tournament.delete },
   { name: "team.create", call: (c) => c.team.create({ eventId: "e1", name: "Spikers" }), write: (p) => p.team.create },
   { name: "team.update", call: (c) => c.team.update({ id: "tm1", name: "Setters" }), write: (p) => p.team.update },
-  { name: "team.delete", call: (c) => c.team.delete({ id: "tm1" }), write: (p) => p.team.delete },
+  { name: "team.delete", call: (c) => c.team.delete({ id: "tm1" }), write: (p) => p.$transaction },
+  { name: "team.remove", call: (c) => c.team.remove({ eventId: "e1", teamIds: ["tm1"] }), write: (p) => p.$transaction },
+  { name: "team.moveSeed", call: (c) => c.team.moveSeed({ id: "tm1", seed: 2 }), write: (p) => p.$transaction },
+  { name: "event.saveFormat", call: (c) => c.event.saveFormat({ eventId: "e1", stages: [] }), write: (p) => p.$transaction },
   { name: "match.create", call: (c) => c.match.create({ stageId: "s1", team1Id: "tm1", team2Id: "tm2" }), write: (p) => p.match.create },
   { name: "match.updateStatus", call: (c) => c.match.updateStatus({ id: "m1", status: "IN_PROGRESS" }), write: (p) => p.match.update },
 ];

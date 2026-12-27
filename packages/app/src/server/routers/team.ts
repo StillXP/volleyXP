@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertEventOwner, assertTeamOwner } from "../ownership";
+import { moveSeed, removeTeams } from "../teamAdmin";
 import { TeamStatus } from "../../generated/prisma/client";
 
 // Public responses never include a member's email.
@@ -15,7 +16,8 @@ export const teamRouter = router({
         include: { members },
         // The invite code is a secret for the team's own captain (see registration.mine).
         omit: { inviteCode: true },
-        orderBy: [{ seed: "asc" }, { name: "asc" }],
+        // The order they would be seeded in, as seeding.ts has it.
+        orderBy: [{ seed: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
       })
     ),
 
@@ -50,7 +52,23 @@ export const teamRouter = router({
   delete: protectedProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      await assertTeamOwner(ctx.prisma, ctx.userId, input.id);
-      return ctx.prisma.team.delete({ where: { id: input.id } });
+      const { eventId } = await assertTeamOwner(ctx.prisma, ctx.userId, input.id);
+      return ctx.prisma.$transaction((tx) => removeTeams(tx, eventId, [input.id]));
+    }),
+
+  // Removes several teams at once, waiting ones included.
+  remove: protectedProcedure
+    .input(z.object({ eventId: z.string(), teamIds: z.array(z.string()).min(1).max(512) }))
+    .mutation(async ({ ctx, input }) => {
+      await assertEventOwner(ctx.prisma, ctx.userId, input.eventId);
+      return ctx.prisma.$transaction((tx) => removeTeams(tx, input.eventId, input.teamIds));
+    }),
+
+  // Moves a team to a seed; the teams between shift by one.
+  moveSeed: protectedProcedure
+    .input(z.object({ id: z.string(), seed: z.number().int().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      const { eventId } = await assertTeamOwner(ctx.prisma, ctx.userId, input.id);
+      await ctx.prisma.$transaction((tx) => moveSeed(tx, { eventId, teamId: input.id, seed: input.seed }));
     }),
 });

@@ -33,12 +33,14 @@ export async function assertStageOwner(db: Db, userId: string, stageId: string) 
   return found;
 }
 
+/** Returns the team's event, whose lock guards its list of teams. */
 export async function assertTeamOwner(db: Db, userId: string, teamId: string) {
   const found = await db.team.findFirst({
     where: { id: teamId, event: { tournament: { ownerId: userId } } },
-    select: { id: true },
+    select: { id: true, eventId: true },
   });
   if (!found) throw notFound("Team");
+  return found;
 }
 
 /** Returns the match's teams and status so callers can validate against them. */
