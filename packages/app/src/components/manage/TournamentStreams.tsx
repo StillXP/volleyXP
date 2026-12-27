@@ -1,24 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Heading, IconButton, Link, Select, Text, TextField } from "@squilp/react";
 import { trpc } from "../../lib/trpc";
 import { streamLink } from "../../lib/streamLink";
+import { useSavedRows } from "../../lib/useSavedRows";
 import { useManaged, type ManagedTournament } from "./ManageTournament";
 import styles from "./manage.module.css";
 import own from "./TournamentStreams.module.css";
 
 type Stream = ManagedTournament["streams"][number];
-interface Row extends Stream {
-  key: number;
-  /** Fields people have left, whose mistakes show. */
-  left: { name?: boolean; url?: boolean };
-}
 
 const everywhere = "all";
-/** What a row would save, or null until it has a name and a web address. */
-const complete = ({ name, url, courtId }: Row): Stream | null => {
+const blank: Stream = { name: "", url: "", courtId: null };
+const complete = ({ name, url, courtId }: Stream): Stream | null => {
   const link = streamLink(url);
   return name.trim() && link ? { name: name.trim(), url: link, courtId } : null;
 };
@@ -28,54 +24,18 @@ export function TournamentStreams() {
   const { tournament: t, save, state } = useManaged();
   const router = useRouter();
   const setStreams = trpc.tournament.setStreams.useMutation();
-  const nextKey = useRef(0);
-  const toRow = (s: Stream): Row => ({ ...s, key: nextKey.current++, left: {} });
-  const [rows, setRows] = useState<Row[]>(() => t.streams.map(toRow));
+  const { rows, change, commit, add: addRow, remove: removeRow } = useSavedRows<Stream, Stream>({
+    saved: t.streams, toRow: (s) => s, complete, blank, save, state, what: "the streams",
+    send: (streams) => setStreams.mutateAsync({ id: t.id, streams }),
+  });
   const list = useRef<HTMLDivElement>(null);
   const addButton = useRef<HTMLDivElement>(null);
-
-  // Follow the server when it differs from what's here, such as after Undo. Rows that
-  // aren't finished yet stay, since only this page knows them.
-  const saved = JSON.stringify(t.streams);
-  useEffect(() => {
-    if (state === "saving") return;
-    setRows((now) => {
-      const done = now.flatMap((r) => complete(r) ?? []);
-      return JSON.stringify(done) === saved ? now : [...(JSON.parse(saved) as Stream[]).map(toRow), ...now.filter((r) => !complete(r) && !r.name.trim() && !r.url.trim())];
-    });
-  }, [saved, state]);
-
-  const last = useRef(t.streams);
-  useEffect(() => { if (state !== "saving") last.current = t.streams; }, [t.streams, state]);
-  /** Saves the rows, unless one is unfinished in a way that would drop a stream already saved. */
-  const store = (next: Row[], what: string) => {
-    const streams = next.flatMap((r) => complete(r) ?? []);
-    const before = last.current;
-    if (JSON.stringify(streams) === JSON.stringify(before)) return;
-    last.current = streams;
-    void save({ what, save: () => setStreams.mutateAsync({ id: t.id, streams }), undo: () => setStreams.mutateAsync({ id: t.id, streams: before }) });
-  };
-  const change = (key: number, to: Partial<Row>) => {
-    const next = rows.map((r) => (r.key === key ? { ...r, ...to } : r));
-    setRows(next);
-    return next;
-  };
-  const leave = (row: Row, field: "name" | "url") => {
-    const link = field === "url" ? streamLink(row.url) : null;
-    const next = change(row.key, { left: { ...row.left, [field]: true }, ...(link && { url: link }) });
-    const now = next.find((r) => r.key === row.key)!;
-    // A saved stream with a mistake in it keeps what was saved until it's fixed.
-    if (complete(now)) store(next, "the stream");
-  };
-
   const add = () => {
-    setRows([...rows, { name: "", url: "", courtId: null, key: nextKey.current++, left: {} }]);
+    addRow();
     requestAnimationFrame(() => list.current?.querySelector<HTMLElement>('[role="group"]:last-of-type input')?.focus());
   };
-  const remove = (row: Row, index: number) => {
-    const next = rows.filter((r) => r.key !== row.key);
-    setRows(next);
-    store(next, "the stream");
+  const remove = (key: number, index: number) => {
+    removeRow(key);
     requestAnimationFrame(() => {
       const buttons = list.current?.querySelectorAll<HTMLElement>("[data-remove] button");
       (buttons?.[Math.min(index, buttons.length - 1)] ?? addButton.current?.querySelector<HTMLElement>("button"))?.focus();
@@ -97,17 +57,14 @@ export function TournamentStreams() {
       <div ref={list} className={styles.fields}>
         {rows.map((row, i) => (
           <div key={row.key} role="group" aria-label={row.name.trim() || `Stream ${i + 1}`} className={own.stream}>
-            <TextField label="Name" value={row.name} placeholder="Court 1 on YouTube" onValueChange={(name) => change(row.key, { name })} onBlur={() => leave(row, "name")}
+            <TextField label="Name" value={row.name} placeholder="Court 1 on YouTube" onValueChange={(name) => change(row.key, { name })} onBlur={() => commit(row.key, {}, "name")}
               error={row.left.name && !row.name.trim() ? "Enter a name." : undefined} />
-            <TextField label="Link" type="url" value={row.url} placeholder="https://" onValueChange={(url) => change(row.key, { url })} onBlur={() => leave(row, "url")}
+            <TextField label="Link" type="url" value={row.url} placeholder="https://" onValueChange={(url) => change(row.key, { url })} onBlur={() => commit(row.key, { url: streamLink(row.url) ?? row.url }, "url")}
               error={row.left.url && !streamLink(row.url) ? "Enter a web address, such as https://youtube.com/live." : undefined} />
             <Select
               label="Court"
               value={row.courtId ?? everywhere}
-              onValueChange={(value) => {
-                const next = change(row.key, { courtId: value === everywhere ? null : value });
-                if (complete(next[i]!)) store(next, "the stream");
-              }}
+              onValueChange={(value) => commit(row.key, { courtId: value === everywhere ? null : value })}
               options={[
                 { value: everywhere, label: "Whole tournament" },
                 ...t.courts.map((c) => {
@@ -116,7 +73,7 @@ export function TournamentStreams() {
                 }),
               ]}
             />
-            <div className={own.remove} data-remove><IconButton icon="remove" label={`Remove ${row.name.trim() || `stream ${i + 1}`}`} onPress={() => remove(row, i)} /></div>
+            <div className={own.remove} data-remove><IconButton icon="remove" label={`Remove ${row.name.trim() || `stream ${i + 1}`}`} onPress={() => remove(row.key, i)} /></div>
           </div>
         ))}
       </div>

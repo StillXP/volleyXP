@@ -7,21 +7,11 @@ import { trpc } from "../../lib/trpc";
 import { addDays, daysBetween } from "../../lib/days";
 import { useRouter } from "next/navigation";
 import { countCourts } from "../../lib/courts";
+import { useDraft } from "../../lib/useDraft";
 import { useManaged } from "./ManageTournament";
 import { planOf, useCourtPlan } from "./useCourtPlan";
 import { VenueDialog, noVenue, venueOptions } from "./VenueDialog";
 import styles from "./manage.module.css";
-
-/** What is being typed, until the saved value changes: from a save, or from Undo. */
-function useDraft(saved: string) {
-  const [draft, setDraft] = useState(saved);
-  const [from, setFrom] = useState(saved);
-  if (from !== saved) {
-    setFrom(saved);
-    setDraft(saved);
-  }
-  return [draft, setDraft] as const;
-}
 
 /** What visitors see on the tournament's page. Each field saves when you leave it. */
 export function TournamentHomeForm() {

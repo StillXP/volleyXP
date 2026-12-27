@@ -4,8 +4,8 @@ export interface Edit {
   /** What changed, for Undo to say: "the name". */
   what: string;
   save: () => Promise<unknown>;
-  /** Puts back what was there before. */
-  undo: () => Promise<unknown>;
+  /** Puts back what was there before. Without it the edit can't be undone. */
+  undo?: () => Promise<unknown>;
 }
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";
@@ -57,7 +57,7 @@ export function useSavedEdits(settled: () => Promise<unknown>) {
   }, []);
 
   /** Resolves to whether it was saved. */
-  const save = useCallback((edit: Edit) => run(edit.save, () => done.current.push(edit), "Saved"), [run]);
+  const save = useCallback((edit: Edit) => run(edit.save, () => { if (edit.undo) done.current.push(edit); }, "Saved"), [run]);
 
   const undo = useCallback(() => {
     // Read when its turn comes, so an edit still being saved is the one undone.
@@ -65,7 +65,7 @@ export function useSavedEdits(settled: () => Promise<unknown>) {
     return run(
       async () => {
         edit = done.current.at(-1);
-        await edit?.undo();
+        await edit?.undo?.();
       },
       () => {
         if (edit) done.current.pop();
