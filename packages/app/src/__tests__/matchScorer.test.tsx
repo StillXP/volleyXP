@@ -172,6 +172,20 @@ describe("MatchScorer in play", () => {
   });
 });
 
+describe("MatchScorer when a two-game match is drawn", () => {
+  it("says so, and only lets the last point be undone", async () => {
+    const drawn = { status: "COMPLETED" as const, games: [game(1, 25, 20), game(2, 20, 25)] };
+    const { container } = renderScorer(drawn, { ...rules, bestOf: 2 });
+    expect(screen.getByText(/^Drawn 1–1/)).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("The match is a draw");
+    expect(point("Team A").disabled).toBe(true);
+    expect(screen.queryByText("Record a forfeit")).toBeNull();
+    await expectAccessible(container);
+    await userEvent.click(takeOff("Team B"));
+    expect(h.recordGame).toHaveBeenCalledWith({ matchId: "m1", gameNumber: 2, team1Score: 20, team2Score: 24 });
+  });
+});
+
 describe("MatchScorer when the match is decided", () => {
   const decided = { status: "COMPLETED" as const, winnerId: "a", games: [game(1, 25, 20), game(2, 25, 18)] };
 

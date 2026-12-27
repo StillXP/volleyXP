@@ -121,6 +121,7 @@ const stored = (n: number, format: "single" | "double", overrides: Record<string
     scheduledTime: null,
     court: null,
     games: [],
+    rules: { bestOf: 3, pointsToWin: 25, pointsToWinLastGame: 15 },
     ...overrides[p.key],
   }));
 };
@@ -288,9 +289,9 @@ describe("event page scoring", () => {
     expect(h.recordGame).toHaveBeenCalledWith({ matchId: "stored-r1-m2", gameNumber: 1, team1Score: 1, team2Score: 0 });
   });
 
-  it("uses the event's own scoring rules", async () => {
+  it("scores a match to the rules it came with", async () => {
     h.state.userId = OWNER;
-    h.state.event = { ...event([{ id: "s1", type: "SINGLE_ELIM" }]), pointsToWin: 21 };
+    h.state.matches = stored(4, "single", { "r1-m1": { rules: { bestOf: 1, pointsToWin: 21, pointsToWinLastGame: null } } });
     render(<EventPage />);
     await openMatch("W1");
     expect(within(screen.getByRole("dialog")).getByText(/first to 21, win by 2/)).toBeTruthy();

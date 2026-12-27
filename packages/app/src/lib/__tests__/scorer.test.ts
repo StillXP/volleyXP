@@ -68,6 +68,12 @@ describe("deriveScorer", () => {
     expect(deriveScorer(match({ status: "COMPLETED", winnerId: "b", games: [game(1, 12, 10)] }), rules)).toMatchObject({ phase: "forfeit", winner: 2 });
   });
 
+  it("treats a two-game match at 1-1 as decided, with no winner", () => {
+    const two = { ...rules, bestOf: 2 };
+    const state = deriveScorer(match({ status: "COMPLETED", games: [game(1, 25, 20), game(2, 20, 25)] }), two);
+    expect(state).toMatchObject({ phase: "decided", winner: null, wins: { 1: 1, 2: 1 }, game: { gameNumber: 2, target: 25 } });
+  });
+
   it("treats a single-game match as decided by its one game", () => {
     const one: ScoringRules = { bestOf: 1, pointsToWin: 21, pointsToWinLastGame: null };
     expect(deriveScorer(match({ status: "COMPLETED", winnerId: "a", games: [game(1, 21, 15)] }), one)).toMatchObject({ phase: "decided", winner: 1 });

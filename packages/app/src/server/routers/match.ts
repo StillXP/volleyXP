@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertMatchOwner, assertStageOwner } from "../ownership";
 import { completeByForfeit, recordGameScore, reopenMatch } from "../matchScoring";
+import { bracketPlace, readMatchFormat, rulesFor } from "../../lib/matchFormat";
 import { MatchStatus } from "../../generated/prisma/client";
 
 const matchInclude = {
@@ -14,15 +15,26 @@ const matchInclude = {
 } as const;
 
 export const matchRouter = router({
+  // Each match carries the rules it is played to, which can differ by side and round.
   getByStage: publicProcedure
     .input(z.object({ stageId: z.string() }))
-    .query(({ ctx, input }) =>
-      ctx.prisma.match.findMany({
-        where: { stageId: input.stageId },
-        include: matchInclude,
-        orderBy: [{ bracketRound: "asc" }, { bracketPosition: "asc" }, { scheduledTime: "asc" }],
-      })
-    ),
+    .query(async ({ ctx, input }) => {
+      const [stage, matches] = await Promise.all([
+        ctx.prisma.stage.findUnique({
+          where: { id: input.stageId },
+          select: { matchFormat: true, event: { select: { bestOf: true, pointsToWin: true, pointsToWinLastGame: true } } },
+        }),
+        ctx.prisma.match.findMany({
+          where: { stageId: input.stageId },
+          include: matchInclude,
+          orderBy: [{ bracketRound: "asc" }, { bracketPosition: "asc" }, { scheduledTime: "asc" }],
+        }),
+      ]);
+      if (!stage) return [];
+      const format = readMatchFormat(stage.matchFormat);
+      const keys = matches.map((m) => m.bracketKey);
+      return matches.map((m) => ({ ...m, rules: rulesFor(format, stage.event, bracketPlace(m.bracketKey, keys)) }));
+    }),
 
   getByEvent: publicProcedure
     .input(z.object({ eventId: z.string() }))

@@ -78,12 +78,11 @@ export default function EventPage() {
   // have no players recorded, so they don't count.
   const incomplete = playing.filter((t) => t.members.length > 0 && t.members.length < event.teamSize);
   const bracketFormat = bracketStage?.type === "DOUBLE_ELIM" ? "double" : "single";
-  const rules = { bestOf: event.bestOf, pointsToWin: event.pointsToWin, pointsToWinLastGame: event.pointsToWinLastGame };
   // Only the organizer gets scoring controls; everyone else sees the read-only match view.
   const renderMatchActions = isOwner
     ? (key: string) => {
         const match = matchesByKey.get(key);
-        return match ? <MatchScorer match={match} rules={rules} onChanged={refresh} /> : null;
+        return match ? <MatchScorer match={match} rules={match.rules} onChanged={refresh} /> : null;
       }
     : undefined;
 

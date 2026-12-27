@@ -22,7 +22,7 @@ export type ScorerPhase =
   | "waiting" // a team isn't known yet
   | "cancelled"
   | "scoring" // being played
-  | "decided" // won on games
+  | "decided" // won on games, or drawn in a two-game match
   | "forfeit"; // completed without being played out
 
 export interface ScorerState {
@@ -32,7 +32,7 @@ export interface ScorerState {
   /** The finished game just before a fresh one, so its last point can still be undone. */
   previous: { gameNumber: number; team1Score: number; team2Score: number; winner: Side } | null;
   wins: Record<Side, number>;
-  /** The side that won, by games or by forfeit. */
+  /** The side that won, by games or by forfeit. Null once decided means a draw. */
   winner: Side | null;
 }
 
@@ -50,13 +50,13 @@ export function deriveScorer(match: ScorerMatch, rules: ScoringRules): ScorerSta
     stored,
   });
 
-  if (match.status === "COMPLETED" && !outcome.winner) {
+  if (match.status === "COMPLETED" && !outcome.winner && !outcome.drawn) {
     const winner: Side | null = match.winnerId === match.team1Id ? 1 : match.winnerId === match.team2Id ? 2 : null;
     return { phase: "forfeit", game: null, previous: null, wins: outcome.wins, winner };
   }
 
   const last = games.at(-1);
-  if (outcome.winner) {
+  if (outcome.winner || outcome.drawn) {
     return { phase: "decided", game: current(last!, true), previous: null, wins: outcome.wins, winner: outcome.winner };
   }
 

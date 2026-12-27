@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ScoringRules } from "./matchRules";
 
 // How a match is played. Best of 1, 3, 5 or 7 ends when a team can't be caught; "2" is
 // two sets that are both always played, so a pool match can end 1-1.
@@ -34,4 +35,37 @@ export type MatchFormat = z.infer<typeof matchFormatInput>;
 /** A stage's format read back from its JSON column, or null to use the event's. */
 export function readMatchFormat(stored: unknown): MatchFormat | null {
   return matchFormatInput.safeParse(stored).data ?? null;
+}
+
+export interface BracketPlace {
+  side: "winners" | "losers";
+  /** 0 is that side's last round. */
+  roundsFromEnd: number;
+}
+
+/**
+ * Where a match sits in its bracket, from its key ("r1-m1", "lb-r2-m1", "gf-m1") and the
+ * keys of every match in the stage. Null for a match that isn't in a bracket.
+ */
+export function bracketPlace(key: string | null, stageKeys: (string | null)[]): BracketPlace | null {
+  if (key === "gf-m1") return { side: "winners", roundsFromEnd: 0 };
+  const roundOf = (k: string | null, prefix: string) => Number(k?.match(new RegExp(`^${prefix}(\\d+)-`))?.[1] ?? 0);
+  const prefix = key?.startsWith("lb-") ? "lb-r" : "r";
+  const round = roundOf(key, prefix);
+  if (!round) return null;
+  const last = Math.max(round, ...stageKeys.map((k) => roundOf(k, prefix)));
+  if (prefix === "lb-r") return { side: "losers", roundsFromEnd: last - round };
+  // In double elimination the grand final comes after the winners bracket's own final.
+  return { side: "winners", roundsFromEnd: last - round + (stageKeys.includes("gf-m1") ? 1 : 0) };
+}
+
+/** How a match is played: its round's format, else its side's, else the stage's, else the event's. */
+export function rulesFor(format: MatchFormat | null, event: ScoringRules, place: BracketPlace | null): ScoringRules {
+  if (!format) return { bestOf: event.bestOf, pointsToWin: event.pointsToWin, pointsToWinLastGame: event.pointsToWinLastGame };
+  // A change holds from its round until a later one, so the nearest one at or before this round.
+  const round = format.rounds
+    ?.filter((r) => place && r.side === place.side && r.roundsFromEnd >= place.roundsFromEnd)
+    .sort((a, b) => a.roundsFromEnd - b.roundsFromEnd)[0];
+  const used: SetFormat = round ?? (place?.side === "losers" ? format.losers : undefined) ?? format;
+  return { bestOf: used.sets, pointsToWin: used.pointsToWin, pointsToWinLastGame: used.pointsToWinLastGame ?? null };
 }

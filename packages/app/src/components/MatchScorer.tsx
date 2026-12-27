@@ -110,7 +110,7 @@ export function MatchScorer({ match, rules, onChanged }: Props) {
 
   const announcement = game
     ? `Game ${game.gameNumber}: ${names[1]} ${game.team1Score}, ${names[2]} ${game.team2Score}` +
-      (decidedNow && state.winner ? `. ${names[state.winner]} won the match` : finishedNow ? ". Game finished" : "")
+      (decidedNow ? (state.winner ? `. ${names[state.winner]} won the match` : ". The match is a draw") : finishedNow ? ". Game finished" : "")
     : "";
 
   return (
@@ -172,6 +172,8 @@ export function MatchScorer({ match, rules, onChanged }: Props) {
             <p style={muted}>
               {names[state.winner]} won {state.wins[state.winner]}–{state.wins[state.winner === 1 ? 2 : 1]}. Use −1 to undo the last point.
             </p>
+          ) : decidedNow ? (
+            <p style={muted}>Drawn {state.wins[1]}–{state.wins[2]}. Use −1 to undo the last point.</p>
           ) : finishedNow ? (
             <p style={muted}>Game {game.gameNumber} finished.</p>
           ) : null}
