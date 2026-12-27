@@ -1,0 +1,214 @@
+// Runs against a real Postgres, as integration.test.ts does: see there for how to set one up.
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { Pool } from "pg";
+import { PrismaPg } from "@prisma/adapter-pg";
+
+vi.mock("../../lib/prisma", () => ({ prisma: {} }));
+
+import { PrismaClient } from "../../generated/prisma/client";
+import { appRouter } from "../root";
+import { createCallerFactory, type Context } from "../trpc";
+
+const url = process.env.TEST_DATABASE_URL;
+if (url && !/_test(\?|$)/.test(url)) {
+  throw new Error("TEST_DATABASE_URL must point at a database whose name ends in _test");
+}
+
+describe.skipIf(!url)("organizer actions, against a real database", () => {
+  const prisma = new PrismaClient({ adapter: new PrismaPg(new Pool({ connectionString: url })) });
+  const as = (userId: string | null) => createCallerFactory(appRouter)({ prisma, userId } as unknown as Context);
+  type Caller = ReturnType<typeof as>;
+
+  let me: Caller;
+  let other: Caller;
+  const users: string[] = [];
+  let tournamentId: string;
+  let eventId: string;
+
+  beforeAll(async () => {
+    for (const name of ["Opal", "Omar"]) {
+      const user = await prisma.user.create({ data: { email: `${name}-organizer-${Date.now()}@test.io`, name: `${name} Test`, firstName: name, lastName: "Test" } });
+      users.push(user.id);
+    }
+    me = as(users[0]!);
+    other = as(users[1]!);
+  });
+
+  beforeEach(async () => {
+    tournamentId = (await me.tournament.create({ name: "Summer Sand Classic" })).id;
+    eventId = (await me.event.create({ tournamentId, name: "Quads", teamSize: 4, entryCap: 8, days: 2 })).id;
+  });
+
+  afterAll(async () => {
+    await prisma.tournament.deleteMany({ where: { ownerId: { in: users } } });
+    await prisma.user.deleteMany({ where: { id: { in: users } } });
+    await prisma.$disconnect();
+  });
+
+  const addTeams = async (count: number, waiting = 0) => {
+    await prisma.team.createMany({
+      data: Array.from({ length: count + waiting }, (_, i) => ({
+        eventId, name: `T${i + 1}`, status: i < count ? ("REGISTERED" as const) : ("WAITLISTED" as const), createdAt: new Date(2026, 0, 1, 0, i),
+      })),
+    });
+  };
+  const teams = async () => (await me.team.getByEvent({ eventId })).filter((t) => t.status === "REGISTERED");
+  const order = async () => (await teams()).map((t) => t.name).join(" ");
+  const idOf = async (name: string) => (await prisma.team.findFirstOrThrow({ where: { eventId, name } })).id;
+  const fill = async (stageId: string) => {
+    const { teams } = await me.stage.incoming({ stageId });
+    await me.stage.fill({ stageId, teamIds: teams.map((t) => t.teamId) });
+  };
+
+  const pools = { key: "a", name: "Pools", type: "POOL_PLAY" as const, poolSize: 4, matchFormat: { sets: 2 as const, pointsToWin: 21 }, next: [{ place: 1, to: "b" }, { place: 2, to: "b" }] };
+  const gold = { key: "b", name: "Gold", type: "DOUBLE_ELIM" as const, day: 2, matchFormat: { sets: 3 as const, pointsToWin: 21, losers: { sets: 1 as const, pointsToWin: 28 } } };
+
+  describe("saving a format", () => {
+    it("reads back what was saved", async () => {
+      const { stages } = await me.event.saveFormat({ eventId, stages: [pools, gold] });
+      const [a, b] = stages.map((s) => s.id);
+      expect(stages.map((s) => s.key)).toEqual(["a", "b"]);
+      expect(await me.event.getFormat({ eventId })).toEqual({
+        teamSize: 4, entryCap: 8, days: 2, courts: [], filled: [],
+        stages: [
+          { ...pools, key: a, day: 1, next: [{ place: 1, andBelow: false, to: b }, { place: 2, andBelow: false, to: b }] },
+          { ...gold, key: b, poolSize: null, next: [] },
+        ],
+      });
+    });
+
+    it("keeps a stage's id through edits, reordering, adding and removing", async () => {
+      const first = await me.event.saveFormat({ eventId, stages: [pools, gold, { key: "c", name: "Silver", type: "SINGLE_ELIM" }] });
+      const [a, b, c] = first.stages.map((s) => s.id) as [string, string, string];
+      const again = await me.event.saveFormat({
+        eventId,
+        stages: [
+          { key: c, name: "Play-in", type: "SINGLE_ELIM", next: [{ place: 1, to: a }] },
+          { ...pools, key: a, next: [{ place: 1, to: "new" }] },
+          { key: "new", name: "Final", type: "SINGLE_ELIM" },
+        ],
+      });
+      expect(again.stages.slice(0, 2).map((s) => s.id)).toEqual([c, a]);
+      const saved = await me.event.getFormat({ eventId });
+      expect(saved.stages.map((s) => s.name)).toEqual(["Play-in", "Pools", "Final"]);
+      expect(await prisma.stage.count({ where: { id: b } })).toBe(0);
+      expect(await prisma.stageLink.count({ where: { fromStage: { eventId } } })).toBe(2);
+      // Saving what was read changes nothing.
+      await me.event.saveFormat({ eventId, stages: saved.stages });
+      expect(await me.event.getFormat({ eventId })).toEqual(saved);
+    });
+
+    it("applies a template's sizes with its stages, moving waiting teams up", async () => {
+      await addTeams(8, 2);
+      await me.event.saveFormat({ eventId, stages: [{ ...gold, day: 3 }], days: 3, teamSize: 2, entryCap: 9 });
+      expect(await me.event.getFormat({ eventId })).toMatchObject({ days: 3, teamSize: 2, entryCap: 9 });
+      expect(await order()).toBe("T1 T2 T3 T4 T5 T6 T7 T8 T9");
+    });
+
+    it("saves all of it or none", async () => {
+      await me.event.saveFormat({ eventId, stages: [pools, gold] });
+      const before = await me.event.getFormat({ eventId });
+      await expect(me.event.saveFormat({ eventId, days: 1, entryCap: 32, stages: [gold] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      expect(await me.event.getFormat({ eventId })).toEqual(before);
+    });
+
+    it("limits a stage to the event's courts", async () => {
+      const court = await me.court.createForEvent({ eventId, name: "Net 1" });
+      const second = await me.event.create({ tournamentId, name: "Doubles", teamSize: 2 });
+      const elsewhere = await me.court.createForEvent({ eventId: second.id, name: "Net 9" });
+      const save = (courtId: string, key = "a") => me.event.saveFormat({ eventId, stages: [pools, gold], courts: [{ key, courtIds: [courtId] }] });
+      await expect(save(elsewhere.id)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      await expect(save(court.id, "nowhere")).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      const { stages } = await save(court.id);
+      expect((await me.event.getFormat({ eventId })).courts).toEqual([{ key: stages[0]!.id, courtIds: [court.id] }]);
+    });
+
+    it("can't take over another event's stage by using its id", async () => {
+      const second = await me.event.create({ tournamentId, name: "Doubles", teamSize: 2 });
+      const theirs = (await me.event.saveFormat({ eventId: second.id, stages: [{ ...gold, day: 1 }] })).stages[0]!.id;
+      const mine = (await me.event.saveFormat({ eventId, stages: [{ ...gold, key: theirs }] })).stages[0]!.id;
+      expect(mine).not.toBe(theirs);
+      expect(await prisma.stage.findUniqueOrThrow({ where: { id: theirs } })).toMatchObject({ eventId: second.id });
+    });
+
+    it("locks once a stage has its matches, until it is cleared", async () => {
+      await addTeams(8);
+      const { stages } = await me.event.saveFormat({ eventId, stages: [pools, gold] });
+      await fill(stages[0]!.id);
+      const saved = await me.event.getFormat({ eventId });
+      expect(saved.filled).toEqual([stages[0]!.id]);
+      await expect(me.event.saveFormat({ eventId, stages: saved.stages })).rejects.toMatchObject({ code: "CONFLICT", message: "Pools already has its matches, so the event's format can't change" });
+      await me.stage.clear({ stageId: stages[0]!.id });
+      await me.event.saveFormat({ eventId, stages: [] });
+      expect((await me.event.getFormat({ eventId })).stages).toEqual([]);
+    });
+  });
+
+  describe("teams", () => {
+    it("are listed in the order they would be seeded", async () => {
+      await prisma.team.createMany({ data: ["Zed", "Abe"].map((name, i) => ({ eventId, name, createdAt: new Date(2026, 0, 1, 0, i) })) });
+      expect(await order()).toBe("Zed Abe");
+    });
+
+    it("leave their places to the teams waiting longest, seeded last", async () => {
+      await addTeams(8, 3);
+      const { promoted } = await me.team.remove({ eventId, teamIds: [await idOf("T2"), await idOf("T5")] });
+      expect(promoted).toEqual([await idOf("T9"), await idOf("T10")]);
+      expect((await teams()).map((t) => [t.name, t.seed])).toEqual(["T1", "T3", "T4", "T6", "T7", "T8", "T9", "T10"].map((name, i) => [name, i + 1]));
+      // Removing one that is waiting moves nobody.
+      expect((await me.team.delete({ id: await idOf("T11") })).promoted).toEqual([]);
+    });
+
+    it("are removed together or not at all, and only from the caller's event", async () => {
+      await addTeams(4);
+      const second = await me.event.create({ tournamentId, name: "Doubles", teamSize: 2 });
+      const elsewhere = await me.team.create({ eventId: second.id, name: "Elsewhere" });
+      await expect(me.team.remove({ eventId, teamIds: [await idOf("T1"), elsewhere.id] })).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect(await order()).toBe("T1 T2 T3 T4");
+    });
+
+    it("move to a seed, shifting the ones between", async () => {
+      await addTeams(5, 1);
+      await me.team.moveSeed({ id: await idOf("T5"), seed: 2 });
+      expect(await order()).toBe("T1 T5 T2 T3 T4");
+      await me.team.moveSeed({ id: await idOf("T1"), seed: 5 });
+      expect(await order()).toBe("T5 T2 T3 T4 T1");
+      await expect(me.team.moveSeed({ id: await idOf("T1"), seed: 6 })).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Enter a seed from 1 to 5" });
+      await expect(me.team.moveSeed({ id: await idOf("T6"), seed: 1 })).rejects.toMatchObject({ code: "CONFLICT" });
+    });
+
+    it("keep every seed when two moves land together", async () => {
+      await addTeams(6);
+      await Promise.all([me.team.moveSeed({ id: await idOf("T6"), seed: 1 }), me.team.moveSeed({ id: await idOf("T1"), seed: 4 })]);
+      expect((await teams()).map((t) => t.seed)).toEqual([1, 2, 3, 4, 5, 6]);
+    });
+
+    it("are locked once a stage has its matches", async () => {
+      await addTeams(8);
+      const { stages } = await me.event.saveFormat({ eventId, stages: [pools, gold] });
+      await fill(stages[0]!.id);
+      const id = await idOf("T3");
+      for (const action of [me.team.moveSeed({ id, seed: 1 }), me.team.delete({ id }), me.team.remove({ eventId, teamIds: [id] })]) {
+        await expect(action).rejects.toMatchObject({ code: "CONFLICT" });
+      }
+      expect(await prisma.match.count({ where: { stageId: stages[0]!.id, OR: [{ team1Id: null }, { team2Id: null }] } })).toBe(0);
+    });
+  });
+
+  it("are only for the event's organizer", async () => {
+    await addTeams(2);
+    const id = await idOf("T1");
+    const calls: ((c: Caller) => Promise<unknown>)[] = [
+      (c) => c.event.getFormat({ eventId }),
+      (c) => c.event.saveFormat({ eventId, stages: [] }),
+      (c) => c.team.remove({ eventId, teamIds: [id] }),
+      (c) => c.team.delete({ id }),
+      (c) => c.team.moveSeed({ id, seed: 2 }),
+    ];
+    for (const call of calls) {
+      await expect(call(other)).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(call(as(null))).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    }
+    expect(await order()).toBe("T1 T2");
+  });
+});

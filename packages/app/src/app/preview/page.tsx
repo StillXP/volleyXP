@@ -18,7 +18,7 @@ export default function PreviewPage() {
       <p style={{ font: cssVars.typography.body.sm }}><Link as={NextLink} href="/">Home</Link></p>
       <h1 style={{ font: cssVars.typography.heading.lg, color: cssVars.color.text.primary, marginTop: cssVars.space.xs }}>Event editor preview</h1>
       <p style={{ ...muted, marginTop: cssVars.space.sm, maxWidth: "65ch" }}>
-        A sample event with 16 made-up teams. Play the pools, confirm who moves on, then play the brackets. It runs on the
+        A sample event with made-up teams. Pick a format, set the teams, then play each stage and confirm who moves on. It runs on the
         same rules real events will use. Nothing here is saved, and these screens aren&apos;t the final design.
       </p>
       <SampleEventPreview />

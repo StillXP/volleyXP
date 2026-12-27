@@ -4,6 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertEventOwner, assertTournamentOwner } from "../ownership";
 import { writeBracket } from "../bracketWrite";
+import { loadFormat, saveFormat, saveFormatInput } from "../formatSave";
 import { seedTeams } from "../seeding";
 import { advanceTournament, conflict, lockEvent, promoteWaitlist } from "../registration";
 import { payoutsInput, readPayouts, type Payout } from "../../lib/payouts";
@@ -115,6 +116,20 @@ export const eventRouter = router({
         return event;
       });
     }),
+
+  // The event's stages and how they connect, for the organizer's editor.
+  getFormat: protectedProcedure
+    .input(z.object({ eventId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      await assertEventOwner(ctx.prisma, ctx.userId, input.eventId);
+      return loadFormat(ctx.prisma, input.eventId);
+    }),
+
+  // Saves every stage at once, until the first one has its matches.
+  saveFormat: protectedProcedure.input(saveFormatInput).mutation(async ({ ctx, input }) => {
+    await assertEventOwner(ctx.prisma, ctx.userId, input.eventId);
+    return ctx.prisma.$transaction((tx) => saveFormat(tx, input), { timeout: 15_000 });
+  }),
 
   // Opens or closes registration. Once the bracket exists the event has moved on, and
   // registration can't be reopened.
