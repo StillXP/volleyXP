@@ -1,0 +1,129 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-lg);
+  max-inline-size: 40rem;
+}
+
+.wide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-lg);
+  max-inline-size: 54rem;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xs);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--squilp-space-inline-md);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+}
+
+/* Two fields side by side, or one over the other when there is no room. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--squilp-space-inline-md);
+  align-items: start;
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--squilp-space-inline-md);
+}
+
+.picker > :first-child {
+  flex: 1 1 15rem;
+}
+
+.card,
+.event {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xs);
+  padding: var(--squilp-space-inset-md);
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  border-radius: var(--squilp-radius-container);
+  background-color: var(--squilp-color-background-raised);
+}
+
+.cardAction {
+  padding-block-start: var(--squilp-space-inset-sm);
+}
+
+.events {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The event's name is the link, and its target covers the card. */
+.event {
+  position: relative;
+}
+
+.event a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.event a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--squilp-radius-container);
+  content: "";
+}
+
+.event:hover {
+  background-color: var(--squilp-color-background-subtle-hover);
+}
+
+.event a:focus-visible {
+  outline: none;
+}
+
+.event a:focus-visible::after {
+  outline: var(--squilp-border-width-thick) solid var(--squilp-color-border-focus);
+  outline-offset: var(--squilp-border-width-thick);
+}
+
+.eventTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+}
+
+.muted {
+  color: var(--squilp-color-text-muted);
+}
+
+.failed {
+  margin-block-end: var(--squilp-space-stack-md);
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  padding: var(--squilp-space-16) var(--squilp-space-inset-md);
+}

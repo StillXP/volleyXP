@@ -29,6 +29,8 @@ interface Props {
   primaryAction?: FrameAction;
   /** Other things to do, in a menu on a phone. */
   actions?: FrameAction[];
+  /** What just happened, such as "Saved". It is announced. */
+  note?: string;
   children: React.ReactNode;
 }
 
@@ -39,8 +41,10 @@ const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).j
  * the title and actions on a wide screen, or a Top app bar and a row of sections on a
  * phone. The styles show one title or the other, so the page always has one main heading.
  */
-export function ManageFrame({ tournament, title, overline, status, sections, section, onBack, primaryAction, actions = [], children }: Props) {
+export function ManageFrame({ tournament, title, overline, status, sections, section, onBack, primaryAction, actions = [], note, children }: Props) {
   const badge = <Badge tone={status.tone} variant={status.solid ? "solid" : "subtle"} size="sm">{status.label}</Badge>;
+  // One of the two shows at a time, so it is announced once.
+  const said = note === undefined ? null : <p role="status" className={cx(styles.muted, textStyles["body-sm"])}>{note}</p>;
   return (
     <div className={styles.frame} data-manage-frame>
       <div className={styles.phoneBar}>
@@ -79,12 +83,13 @@ export function ManageFrame({ tournament, title, overline, status, sections, sec
             {badge}
           </div>
         </div>
+        {said}
         {actions.map((a) => <Button key={a.key} variant="secondary" disabled={a.disabled} onPress={a.onPress}>{a.label}</Button>)}
         {primaryAction ? <Button disabled={primaryAction.disabled} onPress={primaryAction.onPress}>{primaryAction.label}</Button> : null}
       </div>
 
       <div className={styles.content}>
-        <div className={styles.phoneStatus}>{badge}</div>
+        <div className={styles.phoneStatus}>{badge}{said}</div>
         {children}
       </div>
 

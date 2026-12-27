@@ -68,6 +68,7 @@
 
 .person {
   display: flex;
+  text-decoration: none;
   border-radius: var(--squilp-radius-control);
 }
 

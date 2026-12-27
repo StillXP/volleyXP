@@ -10,7 +10,7 @@ afterEach(cleanup);
 describe("the bracket generator demo", () => {
   it("is titled, and has a single top-level heading on every step", async () => {
     render(<App />);
-    expect(document.title).toBe("Bracket generator · Volley");
+    expect(document.title).toBe("Bracket generator · VolleyXP");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);

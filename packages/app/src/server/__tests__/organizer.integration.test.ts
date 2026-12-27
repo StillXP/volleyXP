@@ -195,6 +195,65 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
     });
   });
 
+  describe("a tournament", () => {
+    const managed = () => me.tournament.getManaged({ id: tournamentId });
+
+    afterAll(async () => void (await prisma.location.deleteMany({ where: { ownerId: { in: users } } })));
+
+    it("starts with its dates, and its venue's courts", async () => {
+      const venue = await me.location.create({ name: "Ocean Beach", address: "120 Shoreline Dr", notes: "Parking is free before 9." });
+      for (const n of [1, 2]) await me.court.createForLocation({ locationId: venue.id, name: `Court ${n}` });
+      const { id } = await me.tournament.create({ name: "  Fall Classic ", startDate: "2027-10-01", endDate: "2027-10-03", locationId: venue.id });
+      expect(await me.tournament.getManaged({ id })).toMatchObject({
+        name: "Fall Classic", startDate: "2027-10-01", endDate: "2027-10-03", venueLocked: false, events: [],
+        venue: { name: "Ocean Beach", address: "120 Shoreline Dr", notes: "Parking is free before 9.", courts: 2 },
+      });
+      expect(await prisma.tournamentCourt.count({ where: { tournamentId: id } })).toBe(2);
+      await expect(other.tournament.create({ name: "Theirs", locationId: venue.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+
+    it("saves only the fields that are sent", async () => {
+      await me.tournament.update({ id: tournamentId, startDate: "2027-06-18", endDate: "2027-06-20", description: "  Bring water. " });
+      await me.tournament.update({ id: tournamentId, name: "Summer Sand Open" });
+      expect(await managed()).toMatchObject({ name: "Summer Sand Open", startDate: "2027-06-18", endDate: "2027-06-20", description: "Bring water." });
+      await me.tournament.update({ id: tournamentId, description: " " });
+      expect((await managed()).description).toBeNull();
+    });
+
+    it("checks a date against the one already saved", async () => {
+      await me.tournament.update({ id: tournamentId, startDate: "2027-06-18", endDate: "2027-06-20" });
+      const refuse = (input: { startDate?: string | null; endDate?: string | null }) =>
+        expect(me.tournament.update({ id: tournamentId, ...input })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      await refuse({ endDate: "2027-06-17" });
+      await refuse({ startDate: "2027-06-21" });
+      await refuse({ endDate: "2027-07-19" });
+      await refuse({ startDate: null });
+      await refuse({ endDate: "2027-02-30" });
+      expect(await managed()).toMatchObject({ startDate: "2027-06-18", endDate: "2027-06-20" });
+    });
+
+    it("sums up its events, and locks the venue once matches start", async () => {
+      await addTeams(4, 1);
+      const { stages } = await me.event.saveFormat({ eventId, stages: [{ key: "a", name: "Bracket", type: "SINGLE_ELIM" }] });
+      const stageId = stages[0]!.id;
+      expect((await managed()).events).toMatchObject([{ name: "Quads", teams: 4, stages: [{ type: "SINGLE_ELIM", matches: 0, done: 0 }], winner: null }]);
+      await fill(stageId);
+      expect((await managed()).venueLocked).toBe(false);
+      for (let round = 0; round < 2; round++) {
+        const open = (await me.match.getByStage({ stageId })).filter((m) => m.status === "SCHEDULED" && m.team1Id && m.team2Id);
+        for (const m of open) await me.match.complete({ id: m.id, winnerId: m.team1Id! });
+      }
+      expect(await managed()).toMatchObject({ status: "IN_PROGRESS", venueLocked: true, events: [{ stages: [{ matches: 3, done: 3 }], winner: "T1" }] });
+    });
+
+    it("is only for its organizer", async () => {
+      for (const [caller, code] of [[other, "NOT_FOUND"], [as(null), "UNAUTHORIZED"]] as const) {
+        await expect(caller.tournament.getManaged({ id: tournamentId })).rejects.toMatchObject({ code });
+        await expect(caller.tournament.update({ id: tournamentId, name: "Mine now" })).rejects.toMatchObject({ code });
+      }
+    });
+  });
+
   it("are only for the event's organizer", async () => {
     await addTeams(2);
     const id = await idOf("T1");

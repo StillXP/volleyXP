@@ -5,6 +5,11 @@ import { assertLocationOwner } from "../ownership";
 
 const conflict = (message: string) => new TRPCError({ code: "CONFLICT", message });
 
+const venueName = z.string().trim().min(1).max(100);
+const address = z.string().trim().max(200);
+// Shown to visitors with the address
+const notes = z.string().trim().max(1000);
+
 export const locationRouter = router({
   // The caller's venues with their fixed courts; temporary event courts aren't part of a venue.
   listMine: protectedProcedure.query(({ ctx }) =>
@@ -16,17 +21,17 @@ export const locationRouter = router({
   ),
 
   create: protectedProcedure
-    .input(z.object({ name: z.string().min(1), address: z.string().optional(), notes: z.string().optional() }))
+    .input(z.object({ name: venueName, address: address.optional(), notes: notes.optional() }))
     .mutation(({ ctx, input }) => ctx.prisma.location.create({ data: { ...input, ownerId: ctx.userId } })),
 
   update: protectedProcedure
     .input(
       z.object({
         id: z.string(),
-        name: z.string().min(1).optional(),
+        name: venueName.optional(),
         // Null clears it.
-        address: z.string().nullable().optional(),
-        notes: z.string().nullable().optional(),
+        address: address.nullable().optional(),
+        notes: notes.nullable().optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {

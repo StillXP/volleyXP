@@ -42,9 +42,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("home page", () => {
-  it("says what Volley is and offers the bracket generator", () => {
+  it("says what VolleyXP is and offers the bracket generator", () => {
     render(<HomePage />);
-    expect(screen.getByRole("heading", { level: 1, name: "Volley" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "VolleyXP" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Try the bracket generator" }).getAttribute("href")).toBe("/create");
   });
 
@@ -54,7 +54,7 @@ describe("home page", () => {
   });
 
   it("has its own title and description", () => {
-    expect(String(metadata.title)).toContain("Volley");
+    expect(String(metadata.title)).toContain("VolleyXP");
     expect(metadata.description).toBeTruthy();
   });
 

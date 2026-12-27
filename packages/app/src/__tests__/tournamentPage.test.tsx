@@ -281,10 +281,10 @@ describe("tournament page accessibility", () => {
 describe("tournament page title", () => {
   it("is named after the tournament, and says when it can't be found", () => {
     const first = render(<TournamentPage />);
-    expect(document.title).toBe("Summer Open · Volley");
+    expect(document.title).toBe("Summer Open · VolleyXP");
     first.unmount();
     h.state.tournament = undefined;
     render(<TournamentPage />);
-    expect(document.title).toBe("Tournament not found · Volley");
+    expect(document.title).toBe("Tournament not found · VolleyXP");
   });
 });

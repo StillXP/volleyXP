@@ -85,7 +85,10 @@ export default function DashboardPage() {
               <span style={{ font: cssVars.typography.body.sm, color: cssVars.color.text.tertiary }}>
                 {t.events.length} event{t.events.length !== 1 ? "s" : ""}
               </span>
-              <Tag tone={status.tone} size="sm" style={{ marginLeft: "auto" }}>{status.label}</Tag>
+              <span style={{ marginLeft: "auto", font: cssVars.typography.body.sm }}>
+                <Link as={NextLink} href={`/tournament/${t.id}/manage/home`} aria-label={`Try the new editor for ${t.name}`}>Try the new editor</Link>
+              </span>
+              <Tag tone={status.tone} size="sm">{status.label}</Tag>
               {t.events.length > 0 && (
                 <ul style={{ flexBasis: "100%", display: "flex", flexWrap: "wrap", gap: cssVars.space.md, listStyle: "none", margin: 0, padding: 0, font: cssVars.typography.body.sm }}>
                   {t.events.map((e) => (

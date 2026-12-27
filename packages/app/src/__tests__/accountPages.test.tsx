@@ -118,9 +118,9 @@ describe.each([
 
 describe("page titles", () => {
   it.each([
-    ["the dashboard", DashboardPage, "Tournaments · Volley"],
-    ["sign-in", SignInPage, "Sign in · Volley"],
-    ["sign-up", SignUpPage, "Create an account · Volley"],
+    ["the dashboard", DashboardPage, "Tournaments · VolleyXP"],
+    ["sign-in", SignInPage, "Sign in · VolleyXP"],
+    ["sign-up", SignUpPage, "Create an account · VolleyXP"],
   ])("titles %s", (_name, Page, title) => {
     render(<Page />);
     expect(document.title).toBe(title);

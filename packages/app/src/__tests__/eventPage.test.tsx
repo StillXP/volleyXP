@@ -595,10 +595,10 @@ describe("event page registration", () => {
 describe("event page title", () => {
   it("names the event and its tournament, and says when it can't be found", () => {
     const first = render(<EventPage />);
-    expect(document.title).toBe("Mixed Doubles · Summer Open · Volley");
+    expect(document.title).toBe("Mixed Doubles · Summer Open · VolleyXP");
     first.unmount();
     h.state.event = undefined;
     render(<EventPage />);
-    expect(document.title).toBe("Event not found · Volley");
+    expect(document.title).toBe("Event not found · VolleyXP");
   });
 });
