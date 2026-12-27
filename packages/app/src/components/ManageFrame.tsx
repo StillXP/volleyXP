@@ -2,6 +2,7 @@
 
 import { Badge, Button, SideNavigation, TopAppBar, type BadgeProps, type SideNavigationItem } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
+import { useEffect, useRef } from "react";
 import styles from "./ManageFrame.module.css";
 
 export interface FrameAction {
@@ -42,6 +43,12 @@ const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).j
  * phone. The styles show one title or the other, so the page always has one main heading.
  */
 export function ManageFrame({ tournament, title, overline, status, sections, section, onBack, primaryAction, actions = [], note, children }: Props) {
+  // Brings the current section into view in the phone's row, without moving the page.
+  const row = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const current = row.current?.querySelector<HTMLElement>("[aria-current]");
+    if (row.current && current) row.current.scrollLeft = current.offsetLeft - (row.current.clientWidth - current.offsetWidth) / 2;
+  }, [section]);
   const badge = <Badge tone={status.tone} variant={status.solid ? "solid" : "subtle"} size="sm">{status.label}</Badge>;
   // One of the two shows at a time, so it is announced once.
   const said = note === undefined ? null : <p role="status" className={cx(styles.muted, textStyles["body-sm"])}>{note}</p>;
@@ -49,7 +56,7 @@ export function ManageFrame({ tournament, title, overline, status, sections, sec
     <div className={styles.frame} data-manage-frame>
       <div className={styles.phoneBar}>
         <TopAppBar title={title} onBack={onBack} menu={actions.map(({ key, label, onPress, disabled }) => ({ key, label, onPress, disabled }))} />
-        <nav aria-label="Sections" className={styles.phoneSections}>
+        <nav ref={row} aria-label="Sections" className={styles.phoneSections}>
           <ul>
             {sections.map(({ key, label, href, onPress }) => {
               const shared = { className: cx(styles.phoneSection, textStyles["label-md"]), "aria-current": key === section ? ("page" as const) : undefined };

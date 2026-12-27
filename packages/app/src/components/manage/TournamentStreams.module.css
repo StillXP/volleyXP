@@ -1,0 +1,48 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-lg);
+  max-inline-size: 69rem;
+}
+
+/* On a phone each stream is a card, with its Remove button beside the name. */
+.stream {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--squilp-space-stack-md) var(--squilp-space-inline-sm);
+  align-items: start;
+  padding: var(--squilp-space-inset-md);
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  border-radius: var(--squilp-radius-container);
+  background-color: var(--squilp-color-background-raised);
+}
+
+.stream > :nth-child(2),
+.stream > :nth-child(3) {
+  grid-column: 1 / -1;
+}
+
+/* Level with the fields, past their labels. */
+.remove {
+  grid-row: 1;
+  grid-column: 2;
+  padding-block-start: var(--squilp-space-6);
+}
+
+@media (min-width: 64rem) {
+  .stream {
+    grid-template-columns: 10fr 15fr 9fr auto;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .stream > :nth-child(2),
+  .stream > :nth-child(3) {
+    grid-column: auto;
+  }
+
+  .remove {
+    grid-column: 4;
+  }
+}

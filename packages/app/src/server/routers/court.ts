@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../trpc";
 import { assertCourtOwner, assertEventOwner, assertLocationOwner } from "../ownership";
 
-const name = z.string().min(1);
+const name = z.string().trim().min(1).max(40);
 // "hardwood", "sand", "grass"
 const surface = z.string().min(1).optional();
 

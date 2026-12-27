@@ -206,7 +206,8 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       const { id } = await me.tournament.create({ name: "  Fall Classic ", startDate: "2027-10-01", endDate: "2027-10-03", locationId: venue.id });
       expect(await me.tournament.getManaged({ id })).toMatchObject({
         name: "Fall Classic", startDate: "2027-10-01", endDate: "2027-10-03", venueLocked: false, events: [],
-        venue: { name: "Ocean Beach", address: "120 Shoreline Dr", notes: "Parking is free before 9.", courts: 2 },
+        venue: { name: "Ocean Beach", address: "120 Shoreline Dr", notes: "Parking is free before 9." },
+        courts: [{ name: "Court 1" }, { name: "Court 2" }], spareCourts: [],
       });
       expect(await prisma.tournamentCourt.count({ where: { tournamentId: id } })).toBe(2);
       await expect(other.tournament.create({ name: "Theirs", locationId: venue.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -244,6 +245,77 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
         for (const m of open) await me.match.complete({ id: m.id, winnerId: m.team1Id! });
       }
       expect(await managed()).toMatchObject({ status: "IN_PROGRESS", venueLocked: true, events: [{ stages: [{ matches: 3, done: 3 }], winner: "T1" }] });
+    });
+
+    describe("and its courts", () => {
+      let venueId: string;
+      const names = (courts: { name: string }[]) => courts.map((c) => c.name).join(", ");
+      const plan = async () => {
+        const t = await managed();
+        return { courtIds: t.courts.map((c) => c.id), events: t.events.map((e) => ({ eventId: e.id, courtIds: [...e.courtIds].sort() })) };
+      };
+      beforeEach(async () => {
+        venueId = (await me.location.create({ name: "Ocean Beach" })).id;
+        await me.tournament.setLocation({ id: tournamentId, locationId: venueId });
+        await me.tournament.addCourts({ id: tournamentId, count: 3, name: "Court", surface: "sand" });
+      });
+
+      it("adds them numbered on, for every event that isn't finished", async () => {
+        await me.event.create({ tournamentId, name: "Doubles", teamSize: 2 });
+        const { courts, events } = await managed();
+        expect(courts).toMatchObject([{ name: "Court 1", surface: "sand" }, { name: "Court 2" }, { name: "Court 3" }]);
+        // The first event was there when they were added, and the second came after.
+        expect(events.map((e) => e.courtIds.length)).toEqual([3, 3]);
+        await me.tournament.addCourts({ id: tournamentId, count: 8, name: "Court", forEvents: false });
+        const more = await managed();
+        expect(names(more.courts.slice(-2))).toBe("Court 10, Court 11");
+        expect(more.events.map((e) => e.courtIds.length)).toEqual([3, 3]);
+        await Promise.all([1, 2].map(() => me.tournament.addCourts({ id: tournamentId, count: 1, name: "Net", forEvents: false })));
+        expect(names((await managed()).courts.slice(-2))).toBe("Net 1, Net 2");
+      });
+
+      it("gives every event all of a new venue's courts", async () => {
+        const gym = await me.location.create({ name: "Eastside" });
+        for (const n of [1, 2]) await me.court.createForLocation({ locationId: gym.id, name: `Gym ${n}` });
+        await me.tournament.setLocation({ id: tournamentId, locationId: gym.id });
+        const { courts, events } = await managed();
+        expect(names(courts)).toBe("Gym 1, Gym 2");
+        expect(events[0]!.courtIds).toHaveLength(2);
+      });
+
+      it("saves the tournament's and each event's together, so a plan can be put back whole", async () => {
+        const before = await plan();
+        const [one, two, three] = before.courtIds as [string, string, string];
+        await me.tournament.setStreams({ id: tournamentId, streams: [{ name: "Court 1", url: "https://example.com/1", courtId: one }] });
+        const { streams } = await managed();
+        await me.tournament.setCourts({ id: tournamentId, courtIds: [two, three], events: [{ eventId, courtIds: [three] }] });
+        const after = await managed();
+        expect([names(after.courts), names(after.spareCourts), after.events[0]!.courtIds, after.streams[0]!.courtId]).toEqual(["Court 2, Court 3", "Court 1", [three], null]);
+        // As Undo does.
+        await me.tournament.setCourts({ id: tournamentId, ...before });
+        await me.tournament.setStreams({ id: tournamentId, streams });
+        expect(await plan()).toEqual(before);
+        expect((await managed()).streams).toEqual(streams);
+      });
+
+      it("refuses courts and events that aren't the tournament's", async () => {
+        const { courtIds } = await plan();
+        const save = (input: object) => expect(me.tournament.setCourts({ id: tournamentId, courtIds, ...input })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+        const second = await me.tournament.create({ name: "Another" });
+        const theirs = await me.event.create({ tournamentId: second.id, name: "Doubles", teamSize: 2 });
+        await save({ events: [{ eventId: theirs.id, courtIds: [] }] });
+        await save({ courtIds: courtIds.slice(1), events: [{ eventId, courtIds: [courtIds[0]!] }] });
+        await expect(me.tournament.addCourts({ id: second.id, count: 1, name: "Court" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+        await expect(other.tournament.addCourts({ id: tournamentId, count: 1, name: "Court" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+      });
+
+      it("keeps an event on a court that has one of its matches", async () => {
+        const { courtIds } = await plan();
+        const stage = await prisma.stage.create({ data: { eventId, order: 1, name: "Bracket", type: "SINGLE_ELIM" } });
+        await prisma.match.create({ data: { stageId: stage.id, courtId: courtIds[0]! } });
+        await expect(me.tournament.setCourts({ id: tournamentId, courtIds, events: [{ eventId, courtIds: courtIds.slice(1) }] })).rejects.toMatchObject({ code: "CONFLICT" });
+        await me.tournament.setCourts({ id: tournamentId, courtIds, events: [{ eventId, courtIds: courtIds.slice(0, 1) }] });
+      });
     });
 
     it("is only for its organizer", async () => {
