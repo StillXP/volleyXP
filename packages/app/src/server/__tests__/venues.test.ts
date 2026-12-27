@@ -23,7 +23,7 @@ function setup(userId: string | null) {
       update: vi.fn(async (_args: unknown) => ({})),
       count: vi.fn(async () => 0),
     },
-    event: { findFirst: ownedFindFirst(ownerOf) },
+    event: { findMany: vi.fn(async () => [{ id: "e1" }]), findFirst: ownedFindFirst(ownerOf) },
     location: {
       findFirst: ownedFindFirst(ownerOf),
       findMany: vi.fn(async (_args: unknown) => []),
@@ -45,7 +45,7 @@ function setup(userId: string | null) {
       deleteMany: vi.fn(async (_args: unknown) => ({})),
       findMany: vi.fn(async () => []),
     },
-    eventCourt: { deleteMany: vi.fn(async (_args: unknown) => ({})) },
+    eventCourt: { deleteMany: vi.fn(async (_args: unknown) => ({})), createMany: vi.fn(async (_args: unknown) => ({})) },
     liveStream: {
       createMany: vi.fn(async (_args: unknown) => ({})),
       updateMany: vi.fn(async (_args: unknown) => ({})),

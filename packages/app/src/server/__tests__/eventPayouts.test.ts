@@ -22,6 +22,10 @@ function setup(userId: string | null) {
       create: vi.fn(async (_args: Args) => ({ id: "e1" })),
       update: vi.fn(async (_args: Args) => ({ id: "e1" })),
     },
+    tournamentCourt: { findMany: vi.fn(async () => []) },
+    eventCourt: { createMany: vi.fn(async () => ({})) },
+    // The transaction callback gets the same fake as its client.
+    $transaction: vi.fn(async (run: (client: unknown) => Promise<unknown>): Promise<unknown> => run(prisma)),
   };
   const caller = createCallerFactory(appRouter)({ prisma, userId } as unknown as Context);
   return { prisma, caller };

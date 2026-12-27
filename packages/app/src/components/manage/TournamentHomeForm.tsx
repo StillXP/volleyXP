@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Button, DatePicker, Divider, Heading, Select, Text, TextField } from "@squilp/react";
+import { Button, DatePicker, Divider, Heading, Link, Select, Text, TextField } from "@squilp/react";
 import { FormattedTextField } from "@volleyxp/react";
 import { trpc } from "../../lib/trpc";
 import { addDays, daysBetween } from "../../lib/days";
+import { useRouter } from "next/navigation";
+import { countCourts } from "../../lib/courts";
 import { useManaged } from "./ManageTournament";
+import { planOf, useCourtPlan } from "./useCourtPlan";
 import { VenueDialog, noVenue, venueOptions } from "./VenueDialog";
 import styles from "./manage.module.css";
 
@@ -23,6 +26,8 @@ function useDraft(saved: string) {
 /** What visitors see on the tournament's page. Each field saves when you leave it. */
 export function TournamentHomeForm() {
   const { tournament: t, save } = useManaged();
+  const { restore } = useCourtPlan();
+  const router = useRouter();
   const utils = trpc.useUtils();
   const update = trpc.tournament.update.useMutation();
   const setLocation = trpc.tournament.setLocation.useMutation();
@@ -61,15 +66,22 @@ export function TournamentHomeForm() {
 
   const chooseVenue = async (locationId: string | null) => {
     const before = t.venue?.id ?? null;
+    const plan = planOf(t);
+    const { streams } = t;
     if (locationId === before) return;
     await save({
       what: "the venue",
       save: () => setLocation.mutateAsync({ id: t.id, locationId }),
-      undo: () => setLocation.mutateAsync({ id: t.id, locationId: before }),
+      undo: async () => {
+        await setLocation.mutateAsync({ id: t.id, locationId: before });
+        if (before) await restore(plan, streams);
+      },
     });
   };
 
   const { venue } = t;
+  const courtsHref = `/tournament/${t.id}/manage/courts`;
+  const atVenue = t.courts.length + t.spareCourts.length;
   return (
     <div className={styles.page}>
       <div className={styles.heading}>
@@ -98,7 +110,9 @@ export function TournamentHomeForm() {
           <div className={styles.card}>
             <Text variant="body-sm" color={venue.address ? "default" : "muted"}>{venue.address ?? "No address yet"}</Text>
             {venue.notes ? <Text variant="body-sm" color="muted">{venue.notes}</Text> : null}
-            <Text variant="body-sm" color="muted">{venue.courts === 0 ? "No courts yet" : `${venue.courts} ${venue.courts === 1 ? "court" : "courts"}`}</Text>
+            <Text variant="body-sm" color="muted">
+              {atVenue === 0 ? "No courts yet" : `${countCourts(atVenue)}${t.spareCourts.length > 0 ? `, ${t.courts.length} used here` : ""}`} · <Link href={courtsHref} variant="subtle" onPress={() => router.push(courtsHref)}>Go to Courts</Link>
+            </Text>
             <div className={styles.cardAction}><Button variant="secondary" onPress={() => setDialog("edit")}>Edit venue</Button></div>
           </div>
         ) : null}

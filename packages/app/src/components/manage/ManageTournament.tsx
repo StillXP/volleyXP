@@ -9,7 +9,7 @@ import { trpc } from "../../lib/trpc";
 import { dayRange } from "../../lib/days";
 import { tournamentBadge } from "../../lib/eventSummary";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { useSavedEdits, type Edit } from "../../lib/useSavedEdits";
+import { useSavedEdits, type Edit, type SaveState } from "../../lib/useSavedEdits";
 import { ManageFrame } from "../ManageFrame";
 import { NewTournamentDialog } from "./NewTournamentDialog";
 import styles from "./manage.module.css";
@@ -20,6 +20,7 @@ interface Managed {
   tournament: ManagedTournament;
   /** Saves an edit now, and lets Undo take it back. Resolves to whether it was saved. */
   save: (edit: Edit) => Promise<boolean>;
+  state: SaveState;
 }
 
 const ManagedContext = createContext<Managed | null>(null);
@@ -33,6 +34,8 @@ export const useManaged = () => {
 const sections = [
   { key: "home", label: "Tournament Home", icon: "favorite" },
   { key: "events", label: "Events", icon: "date" },
+  { key: "courts", label: "Courts", icon: "location" },
+  { key: "streams", label: "Live Streams", icon: "stream" },
 ] as const;
 
 /** The frame around one tournament's sections: it loads the tournament, saves edits and undoes them. */
@@ -64,7 +67,7 @@ export function ManageTournament({ id, children }: { id: string; children: React
   const href = (key: string) => `/tournament/${id}/manage/${key}`;
   const when = tournament.startDate ? dayRange(tournament.startDate, tournament.endDate) : "No dates yet";
   return (
-    <ManagedContext.Provider value={{ tournament, save: edits.save }}>
+    <ManagedContext.Provider value={{ tournament, save: edits.save, state: edits.state }}>
       <ManageFrame
         tournament={{ name: tournament.name, host: tournament.host }}
         title={tournament.name}

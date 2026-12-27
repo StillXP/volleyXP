@@ -48,6 +48,7 @@ function setup(userId: string | null) {
     },
     team: { count: vi.fn(async (_args: unknown) => 1), findMany: vi.fn(async (_args: unknown) => []), updateMany: vi.fn(async (_args: unknown) => ({})) },
     court: { count: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.length) },
+    tournamentCourt: { findMany: vi.fn(async () => []) },
     eventCourt: {
       createMany: vi.fn(async () => ({})),
       deleteMany: vi.fn(async () => ({})),

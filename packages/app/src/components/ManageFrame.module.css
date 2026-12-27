@@ -17,6 +17,7 @@
 }
 
 .phoneSections {
+  position: relative;
   overflow-x: auto;
   border-block-end: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
   background-color: var(--squilp-color-background-raised);

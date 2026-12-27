@@ -87,7 +87,13 @@ export const eventRouter = router({
     .input(settings.extend({ tournamentId: z.string() }))
     .mutation(async ({ ctx, input }) => {
       await assertTournamentOwner(ctx.prisma, ctx.userId, input.tournamentId);
-      return ctx.prisma.event.create({ data: { ...input, payouts: payoutsData(input.payouts) }, select: saved });
+      return ctx.prisma.$transaction(async (tx) => {
+        const event = await tx.event.create({ data: { ...input, payouts: payoutsData(input.payouts) }, select: saved });
+        // It starts with every court the tournament uses.
+        const courts = await tx.tournamentCourt.findMany({ where: { tournamentId: input.tournamentId }, select: { courtId: true } });
+        await tx.eventCourt.createMany({ data: courts.map((c) => ({ eventId: event.id, courtId: c.courtId })) });
+        return event;
+      });
     }),
 
   update: protectedProcedure

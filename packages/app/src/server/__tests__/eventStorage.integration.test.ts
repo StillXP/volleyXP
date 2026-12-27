@@ -71,7 +71,8 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
     const court = await me.court.createForLocation({ locationId: next.id, name: "Court A" });
     await me.tournament.setLocation({ id, locationId: next.id });
     expect(await tournamentCourts()).toEqual([court.id]);
-    expect(await prisma.eventCourt.count({ where: { eventId } })).toBe(0);
+    // Its events start again with all of the new one's.
+    expect(await prisma.eventCourt.findMany({ where: { eventId }, select: { courtId: true } })).toEqual([{ courtId: court.id }]);
     expect((await prisma.liveStream.findFirstOrThrow({ where: { tournamentId: id } })).courtId).toBeNull();
     // The old venue still has its courts.
     expect(await prisma.court.count({ where: { locationId: venueId } })).toBe(3);
@@ -83,8 +84,8 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
     await prisma.stageCourt.createMany({ data: courts.map((courtId) => ({ stageId: pools.id, eventId, courtId })) });
     await me.tournament.setStreams({ id, streams: [{ name: "Court 1", url: "https://example.com/1", courtId: courts[0]! }] });
 
-    const kept = await me.tournament.setCourts({ id, courtIds: courts.slice(1) });
-    expect(kept.map((c) => c.court.name)).toEqual(["Court 2", "Court 3"]);
+    await me.tournament.setCourts({ id, courtIds: courts.slice(1) });
+    expect((await me.tournament.getManaged({ id })).courts.map((c) => c.name)).toEqual(["Court 2", "Court 3"]);
     expect(await prisma.eventCourt.count({ where: { eventId } })).toBe(2);
     expect(await prisma.stageCourt.count({ where: { stageId: pools.id } })).toBe(2);
     expect((await prisma.liveStream.findFirstOrThrow({ where: { tournamentId: id } })).courtId).toBeNull();

@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import type { Prisma } from "../generated/prisma/client";
 import { formattedTextMaxLength } from "@volleyxp/core";
+import { byName } from "../lib/courts";
 import { daysBetween, fromDay, toDay } from "../lib/days";
 
 type Tx = Prisma.TransactionClient;
@@ -68,7 +69,9 @@ export async function loadManaged(db: Tx, id: string) {
       startDate: true,
       endDate: true,
       owner: { select: { name: true } },
-      location: { select: { id: true, name: true, address: true, notes: true, _count: { select: { courts: true } } } },
+      location: { select: { id: true, name: true, address: true, notes: true, courts: { select: { id: true, name: true, surface: true } } } },
+      courts: { select: { courtId: true } },
+      streams: { orderBy: { order: "asc" }, select: { name: true, url: true, courtId: true } },
       events: {
         orderBy: { createdAt: "asc" },
         select: {
@@ -78,6 +81,8 @@ export async function loadManaged(db: Tx, id: string) {
           entryCap: true,
           status: true,
           firstDay: true,
+          days: true,
+          courts: { where: { court: { locationId: { not: null } } }, select: { courtId: true } },
           stages: { orderBy: { order: "asc" }, select: { id: true, type: true } },
           _count: { select: { teams: { where: { status: { in: ["REGISTERED", "CHECKED_IN"] } } } } },
         },
@@ -99,16 +104,22 @@ export async function loadManaged(db: Tx, id: string) {
     counts
       .filter((c) => c.stageId === stageId && (!over || c.status === "COMPLETED" || c.status === "CANCELLED"))
       .reduce((sum, c) => sum + c._count._all, 0);
-  const { location, startDate, endDate, owner, events, ...rest } = tournament;
+  const { location, startDate, endDate, owner, events, courts, ...rest } = tournament;
+  const used = new Set(courts.map((c) => c.courtId));
+  const atVenue = (location?.courts ?? []).sort(byName);
   return {
     ...rest,
     host: owner.name,
     startDate: startDate && toDay(startDate),
     endDate: endDate && toDay(endDate),
-    venue: location && { id: location.id, name: location.name, address: location.address, notes: location.notes, courts: location._count.courts },
+    venue: location && { id: location.id, name: location.name, address: location.address, notes: location.notes },
+    // The venue's courts this tournament uses, and the ones it doesn't.
+    courts: atVenue.filter((c) => used.has(c.id)),
+    spareCourts: atVenue.filter((c) => !used.has(c.id)),
     venueLocked: holding > 0,
-    events: events.map(({ _count, stages, ...event }) => ({
+    events: events.map(({ _count, stages, courts: eventCourts, ...event }) => ({
       ...event,
+      courtIds: eventCourts.map((c) => c.courtId),
       teams: _count.teams,
       stages: stages.map((s) => ({ type: s.type, matches: tally(s.id, false), done: tally(s.id, true) })),
       winner: finals.find((f) => f.stage.eventId === event.id)?.winner?.name ?? null,

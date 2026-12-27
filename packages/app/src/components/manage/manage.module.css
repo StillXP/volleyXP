@@ -25,6 +25,10 @@
   gap: var(--squilp-space-inline-md);
 }
 
+.titleAction {
+  flex-shrink: 0;
+}
+
 .fields {
   display: flex;
   flex-direction: column;
