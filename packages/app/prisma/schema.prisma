@@ -77,6 +77,7 @@ model User {
 
   ownedTournaments Tournament[]
   ownedLocations   Location[]
+  formatTemplates  FormatTemplate[]
   teamMemberships  TeamMember[]
 }
 
@@ -137,7 +138,7 @@ model Tournament {
   status      TournamentStatus @default(DRAFT)
   startDate   DateTime?
   endDate     DateTime?
-  // [{ platform: "YouTube", url: "https://..." }]
+  // Unused: streams are rows in LiveStream. To be dropped once nothing running reads it.
   liveStreams  Json?
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
@@ -147,7 +148,39 @@ model Tournament {
   locationId String?
   location   Location? @relation(fields: [locationId], references: [id])
 
-  events Event[]
+  events  Event[]
+  // The venue's courts this tournament uses
+  courts  TournamentCourt[]
+  streams LiveStream[]
+}
+
+// Which of the venue's courts a tournament uses. Taking a court out of a tournament
+// leaves it at the venue. An event's fixed courts are chosen from these.
+model TournamentCourt {
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  courtId      String
+  court        Court      @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@id([tournamentId, courtId])
+}
+
+// A place to watch the tournament: the whole of it, or one court.
+model LiveStream {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  // position in the list, from 1
+  order        Int
+  // "Court 1 on YouTube"
+  name         String
+  url          String
+  // null = the whole tournament
+  courtId      String?
+  court        Court?     @relation(fields: [courtId], references: [id], onDelete: SetNull)
+
+  // At most one stream per court; any number for the whole tournament.
+  @@unique([tournamentId, courtId])
 }
 
 // A reusable venue. It may have no fixed courts (a park or beach where the
@@ -183,8 +216,10 @@ model Court {
   surface    String?
   createdAt  DateTime  @default(now())
 
-  eventCourts EventCourt[]
-  matches     Match[]
+  eventCourts      EventCourt[]
+  tournamentCourts TournamentCourt[]
+  liveStreams      LiveStream[]
+  matches          Match[]
 
   @@index([locationId])
   @@index([eventId])
@@ -204,13 +239,17 @@ model Event {
   teamSize     Int
   entryCap     Int?
   status       EventStatus @default(DRAFT)
-  // match format
+  // Which day of the tournament the event starts on (1 = the first), and how many days
+  // it runs. Counted from the tournament's start, so moving its dates moves its events.
+  firstDay     Int         @default(1)
+  days         Int         @default(1)
+  // match format, for stages without one of their own
   bestOf              Int  @default(1)
   pointsToWin         Int  @default(25)
   // if null, same as pointsToWin
   pointsToWinLastGame Int?
-  // Prizes in place order, amounts in whole US dollars; null when there are none.
-  // [{ place: 1, amount: 500, label: "1st Place" }], see src/lib/payouts.ts
+  // Prizes in place order, each cash in whole US dollars or an item; null when there are none.
+  // [{ place: 1, amount: 500, label: "1st Place" }, { place: 2, item: "Medals" }], see src/lib/payouts.ts
   payouts      Json?
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
@@ -232,6 +271,8 @@ model EventCourt {
   courtId String
   court   Court  @relation(fields: [courtId], references: [id], onDelete: Cascade)
 
+  stages StageCourt[]
+
   @@id([eventId, courtId])
 }
 
@@ -243,7 +284,7 @@ model Stage {
   id      String    @id @default(cuid())
   eventId String
   event   Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  // 1 = first stage played, 2 = second, etc.
+  // 1 = first stage played, 2 = second, etc. Teams enter the event at stage 1.
   order   Int
   name    String
   type    StageType
@@ -251,13 +292,73 @@ model Stage {
   advancementCount Int?
   // complex seeding rules expressed as JSON when advancementCount isn't enough
   advancementRule  Json?
+  // Which of the event's days it is played on, from 1
+  day              Int      @default(1)
+  // The most teams in one pool; null for brackets. The number of pools follows from it.
+  poolSize         Int?
+  // How its matches are played, with changes for the losers bracket and for rounds;
+  // null = the event's match format. See src/lib/matchFormat.ts
+  matchFormat      Json?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
   pools   Pool[]
   matches Match[]
+  // The event's courts it is played on; none = all of them
+  courts  StageCourt[]
+  // Where its teams go next, and where its own teams come from
+  next    StageLink[] @relation("LinkFrom")
+  from    StageLink[] @relation("LinkTo")
 
   @@unique([eventId, order])
+  // For StageCourt, whose courts must belong to the stage's own event
+  @@unique([id, eventId])
+}
+
+// Which of the event's courts a stage uses. The event is repeated here so the database
+// itself can insist on a court the event has, and drop it here when the event does.
+model StageCourt {
+  stageId    String
+  eventId    String
+  courtId    String
+  stage      Stage      @relation(fields: [stageId, eventId], references: [id, eventId], onDelete: Cascade)
+  eventCourt EventCourt @relation(fields: [eventId, courtId], references: [eventId, courtId], onDelete: Cascade)
+
+  @@id([stageId, courtId])
+}
+
+// Teams that finish in a place go on to another stage. In pools it is the place in each
+// pool; in a bracket, 1 is the winner, 2 the runner-up, and 3 with andBelow everyone else.
+model StageLink {
+  fromStageId String
+  fromStage   Stage   @relation("LinkFrom", fields: [fromStageId], references: [id], onDelete: Cascade)
+  place       Int
+  // This place and every one after it
+  andBelow    Boolean @default(false)
+  toStageId   String
+  toStage     Stage   @relation("LinkTo", fields: [toStageId], references: [id], onDelete: Cascade)
+
+  // Each place goes to one stage.
+  @@id([fromStageId, place])
+  @@index([toStageId])
+}
+
+// An event format someone saved to use again. It belongs to them alone, and holds no
+// teams, prizes or courts.
+model FormatTemplate {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  teamSize  Int
+  entryCap  Int
+  days      Int      @default(1)
+  // The stages and the links between them, see src/lib/eventFormat.ts
+  stages    Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([ownerId, name])
 }
 
 // ---------------------------------------------------------------------------

@@ -14,9 +14,12 @@ const STRANGER = "user-stranger";
 const ownerOf: Record<string, string> = { t1: OWNER, e1: OWNER, l1: OWNER, c1: OWNER };
 
 function setup(userId: string | null) {
+  // Interactive transactions get the same fake as their client.
+  const tx: { client: unknown } = { client: null };
   const prisma = {
     tournament: {
       findFirst: ownedFindFirst(ownerOf),
+      findUniqueOrThrow: vi.fn(async () => ({ id: "t1", locationId: "l-old" as string | null })),
       update: vi.fn(async (_args: unknown) => ({})),
       count: vi.fn(async () => 0),
     },
@@ -33,10 +36,29 @@ function setup(userId: string | null) {
       create: vi.fn(async (_args: unknown) => ({})),
       update: vi.fn(async (_args: unknown) => ({})),
       delete: vi.fn(async () => ({})),
+      count: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.length),
+      findMany: vi.fn(async () => [{ id: "c1" }, { id: "c2" }]),
+    },
+    tournamentCourt: {
+      count: vi.fn(async ({ where }: { where: { courtId: { in: string[] } } }) => where.courtId.in.length),
+      createMany: vi.fn(async (_args: unknown) => ({})),
+      deleteMany: vi.fn(async (_args: unknown) => ({})),
+      findMany: vi.fn(async () => []),
+    },
+    eventCourt: { deleteMany: vi.fn(async (_args: unknown) => ({})) },
+    liveStream: {
+      createMany: vi.fn(async (_args: unknown) => ({})),
+      updateMany: vi.fn(async (_args: unknown) => ({})),
+      deleteMany: vi.fn(async (_args: unknown) => ({})),
+      findMany: vi.fn(async () => []),
     },
     match: { count: vi.fn(async () => 0) },
-    $transaction: vi.fn(async (ops: Promise<unknown>[]) => Promise.all(ops)),
+    $queryRaw: vi.fn(async () => []),
+    $transaction: vi.fn(async (arg: Promise<unknown>[] | ((client: unknown) => Promise<unknown>)) =>
+      typeof arg === "function" ? arg(tx.client) : Promise.all(arg)
+    ),
   };
+  tx.client = prisma;
   const caller = createCallerFactory(appRouter)({ prisma, userId } as unknown as Context);
   return { prisma, caller };
 }
@@ -44,9 +66,13 @@ function setup(userId: string | null) {
 type Caller = ReturnType<typeof setup>["caller"];
 type Prisma = ReturnType<typeof setup>["prisma"];
 
+const stream = { name: "Court 1", url: "https://example.com/1", courtId: "c1" };
+
 // Mutations on existing venues, courts and events, with the write each must guard.
 const guarded: { name: string; call: (c: Caller) => Promise<unknown>; write: (p: Prisma) => unknown }[] = [
   { name: "tournament.setLocation", call: (c) => c.tournament.setLocation({ id: "t1", locationId: "l1" }), write: (p) => p.tournament.update },
+  { name: "tournament.setCourts", call: (c) => c.tournament.setCourts({ id: "t1", courtIds: ["c1"] }), write: (p) => p.tournamentCourt.createMany },
+  { name: "tournament.setStreams", call: (c) => c.tournament.setStreams({ id: "t1", streams: [stream] }), write: (p) => p.liveStream.createMany },
   { name: "location.update", call: (c) => c.location.update({ id: "l1", name: "Riverside" }), write: (p) => p.location.update },
   { name: "location.delete", call: (c) => c.location.delete({ id: "l1" }), write: (p) => p.location.delete },
   { name: "court.createForLocation", call: (c) => c.court.createForLocation({ locationId: "l1", name: "Court 1" }), write: (p) => p.court.create },
@@ -130,6 +156,71 @@ describe("tournament.setLocation", () => {
     await caller.tournament.setLocation({ id: "t1", locationId: null });
     expect(prisma.location.findFirst).not.toHaveBeenCalled();
     expect(prisma.tournament.update).toHaveBeenCalledWith({ where: { id: "t1" }, data: { locationId: null } });
+  });
+
+  it("brings all of the new venue's courts and lets go of the old one's", async () => {
+    const { caller, prisma } = setup(OWNER);
+    await caller.tournament.setLocation({ id: "t1", locationId: "l1" });
+    expect(prisma.eventCourt.deleteMany).toHaveBeenCalled();
+    expect(prisma.tournamentCourt.deleteMany).toHaveBeenCalledWith({ where: { tournamentId: "t1", courtId: { notIn: [] } } });
+    expect(prisma.tournamentCourt.createMany).toHaveBeenCalledWith({ data: ["c1", "c2"].map((courtId) => ({ tournamentId: "t1", courtId })) });
+  });
+
+  it("keeps the courts as they are when the venue is the same", async () => {
+    const { caller, prisma } = setup(OWNER);
+    prisma.tournament.findUniqueOrThrow.mockResolvedValue({ id: "t1", locationId: "l1" });
+    await caller.tournament.setLocation({ id: "t1", locationId: "l1" });
+    expect(prisma.tournamentCourt.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.tournament.update).not.toHaveBeenCalled();
+  });
+
+  it("won't change once matches have started or have courts", async () => {
+    const { caller, prisma } = setup(OWNER);
+    prisma.match.count.mockResolvedValue(1);
+    await expect(caller.tournament.setLocation({ id: "t1", locationId: "l1" })).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(prisma.tournamentCourt.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.tournament.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("tournament.setCourts", () => {
+  it("rejects a court that isn't at the tournament's venue", async () => {
+    const { caller, prisma } = setup(OWNER);
+    prisma.court.count.mockResolvedValue(1);
+    await expect(caller.tournament.setCourts({ id: "t1", courtIds: ["c1", "c-elsewhere"] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(prisma.tournamentCourt.createMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects any court when there is no venue", async () => {
+    const { caller, prisma } = setup(OWNER);
+    prisma.tournament.findUniqueOrThrow.mockResolvedValue({ id: "t1", locationId: null });
+    await expect(caller.tournament.setCourts({ id: "t1", courtIds: ["c1"] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("won't drop a court that has matches", async () => {
+    const { caller, prisma } = setup(OWNER);
+    prisma.match.count.mockResolvedValue(1);
+    await expect(caller.tournament.setCourts({ id: "t1", courtIds: ["c1"] })).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(prisma.tournamentCourt.deleteMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("tournament.setStreams", () => {
+  it.each([
+    ["two streams for one court", [stream, { ...stream, name: "Again" }]],
+    ["a link that isn't a web address", [{ ...stream, url: "javascript:alert(1)" }]],
+    ["no name", [{ ...stream, name: " " }]],
+  ])("rejects %s", async (_name, streams) => {
+    const { caller, prisma } = setup(OWNER);
+    await expect(caller.tournament.setStreams({ id: "t1", streams })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(prisma.liveStream.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects a court the tournament doesn't use", async () => {
+    const { caller, prisma } = setup(OWNER);
+    prisma.tournamentCourt.count.mockResolvedValue(0);
+    await expect(caller.tournament.setStreams({ id: "t1", streams: [stream] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(prisma.liveStream.deleteMany).not.toHaveBeenCalled();
   });
 });
 

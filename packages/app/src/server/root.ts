@@ -8,6 +8,7 @@ import { poolRouter } from "./routers/pool";
 import { locationRouter } from "./routers/location";
 import { courtRouter } from "./routers/court";
 import { registrationRouter } from "./routers/registration";
+import { templateRouter } from "./routers/template";
 
 export const appRouter = router({
   tournament: tournamentRouter,
@@ -19,6 +20,7 @@ export const appRouter = router({
   location: locationRouter,
   court: courtRouter,
   registration: registrationRouter,
+  template: templateRouter,
 });
 
 export type AppRouter = typeof appRouter;

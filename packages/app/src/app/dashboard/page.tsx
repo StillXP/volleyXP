@@ -65,8 +65,6 @@ export default function DashboardPage() {
         <p style={{ font: cssVars.typography.body.md, color: cssVars.color.text.secondary }}>No tournaments yet.</p>
       )}
       <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-        {/* eslint-disable-next-line @typescript-eslint/ban-ts-comment */}
-        {/* @ts-expect-error TS2589 tRPC+Prisma type depth */}
         {tournaments?.map((t) => {
           const status = statusTag(t.status);
           return (

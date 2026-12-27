@@ -135,13 +135,19 @@ describe("event", () => {
 });
 
 describe("event.setCourts", () => {
-  it("only accepts fixed courts at a venue the caller owns, counting each once", async () => {
+  it("only accepts the tournament's own venue courts, counting each once", async () => {
     const { caller, prisma } = setup(OWNER);
     await caller.event.setCourts({ eventId: "e1", courtIds: ["c1", "c1", "c2"] });
-    expect(prisma.court.count).toHaveBeenCalledWith({ where: { id: { in: ["c1", "c2"] }, location: { ownerId: OWNER } } });
+    expect(prisma.court.count).toHaveBeenCalledWith({
+      where: {
+        id: { in: ["c1", "c2"] },
+        location: { ownerId: OWNER },
+        tournamentCourts: { some: { tournament: { events: { some: { id: "e1" } } } } },
+      },
+    });
   });
 
-  it("rejects courts from someone else's venue", async () => {
+  it("rejects a court the tournament doesn't use", async () => {
     const { caller, prisma } = setup(OWNER);
     prisma.court.count.mockResolvedValue(1);
     await expect(caller.event.setCourts({ eventId: "e1", courtIds: ["c1", "c-elsewhere"] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
