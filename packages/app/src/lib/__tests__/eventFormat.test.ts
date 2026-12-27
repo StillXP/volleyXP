@@ -41,6 +41,7 @@ describe("stagesInput", () => {
   it.each([
     ["two stages with one key", [pools, { ...gold, key: "a" }]],
     ["pools without a size", [{ ...pools, poolSize: null, next: [] }]],
+    ["pools bigger than a pool sheet", [{ ...pools, poolSize: 9, next: [] }]],
     ["a bracket with a pool size", [{ ...gold, poolSize: 4 }]],
     ["a link to a missing stage", [pools]],
     ["a link back", [gold, pools]],

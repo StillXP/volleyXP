@@ -146,6 +146,129 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
     expect(await prisma.stageLink.count({ where: { fromStageId: pools.id } })).toBe(0);
   });
 
+  describe("pools", () => {
+    const addTeams = (n: number) =>
+      prisma.team.createMany({ data: Array.from({ length: n }, (_, i) => ({ eventId, name: `Team ${i + 1}`, createdAt: new Date(2026, 0, 1, 0, i) })) });
+    const drawn = async (teams: number, data = {}) => {
+      await addTeams(teams);
+      const { id: stageId } = await stage(1, { poolSize: 4, ...data });
+      await me.pool.generate({ stageId });
+      return stageId;
+    };
+
+    it("are drawn by seed, with every match, and close registration", async () => {
+      await prisma.team.create({ data: { eventId, name: "Late", status: "WAITLISTED" } });
+      const stageId = await drawn(9);
+      const pools = await me.pool.getByStage({ stageId });
+      expect(pools.map((p) => [p.name, ...p.teams.map((t) => t.team.seed)])).toEqual([["Pool A", 1, 6, 7], ["Pool B", 2, 5, 8], ["Pool C", 3, 4, 9]]);
+      expect(JSON.stringify(pools)).not.toContain("inviteCode");
+      const matches = await me.match.getByStage({ stageId });
+      expect(matches).toHaveLength(9);
+      expect(matches.every((m) => m.poolId && !m.bracketKey && m.team1 && m.team2)).toBe(true);
+      expect(await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).toMatchObject({ status: "IN_PROGRESS" });
+      expect(await prisma.team.findFirstOrThrow({ where: { eventId, name: "Late" } })).toMatchObject({ seed: null });
+    });
+
+    it("handle a 128-team event", async () => {
+      const stageId = await drawn(128);
+      expect((await me.pool.getByStage({ stageId })).map((p) => p.name).slice(0, 3)).toEqual(["Pool 1", "Pool 2", "Pool 3"]);
+      expect(await prisma.match.count({ where: { stageId } })).toBe(32 * 6);
+    });
+
+    it("are made once, even when asked twice at the same time", async () => {
+      await addTeams(8);
+      const { id: stageId } = await stage(1, { poolSize: 4 });
+      const tries = await Promise.allSettled([1, 2].map(() => me.pool.generate({ stageId })));
+      expect(tries.map((t) => t.status).sort()).toEqual(["fulfilled", "rejected"]);
+      expect(await prisma.pool.count({ where: { stageId } })).toBe(2);
+    });
+
+    it.each([
+      ["a stage with no pool size", { poolSize: null }, 8],
+      ["a bracket", { type: "SINGLE_ELIM", poolSize: null }, 8],
+      ["one team", {}, 1],
+      ["a team left alone", { poolSize: 2 }, 3],
+    ])("refuse %s", async (_name, data, teams) => {
+      await expect(drawn(teams, data)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      expect(await prisma.pool.count({ where: { stage: { eventId } } })).toBe(0);
+      expect((await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).status).not.toBe("IN_PROGRESS");
+    });
+
+    it("only draw the first stage from registration", async () => {
+      await addTeams(8);
+      await stage(1, { poolSize: 4 });
+      const second = await stage(2, { poolSize: 4 });
+      await expect(me.pool.generate({ stageId: second.id })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    });
+
+    it("belong to the organizer", async () => {
+      const stageId = await drawn(4);
+      for (const caller of [other, as(null)]) {
+        await expect(caller.pool.clear({ stageId })).rejects.toThrow();
+        await expect(caller.pool.generate({ stageId })).rejects.toThrow();
+      }
+      expect(await prisma.match.count({ where: { stageId } })).toBe(6);
+    });
+
+    it("can be cleared and drawn again until a match starts", async () => {
+      const stageId = await drawn(8);
+      await expect(me.pool.generate({ stageId })).rejects.toMatchObject({ code: "CONFLICT" });
+      await me.pool.clear({ stageId });
+      expect(await prisma.pool.count({ where: { stageId } })).toBe(0);
+      expect(await prisma.match.count({ where: { stageId } })).toBe(0);
+      await me.pool.generate({ stageId });
+      const [match] = await me.match.getByStage({ stageId });
+      await me.match.recordGame({ matchId: match!.id, gameNumber: 1, team1Score: 1, team2Score: 0 });
+      await expect(me.pool.clear({ stageId })).rejects.toMatchObject({ code: "CONFLICT" });
+      expect(await prisma.match.count({ where: { stageId } })).toBe(12);
+    });
+
+    it("rank their teams as two-set matches come in, draws included", async () => {
+      const stageId = await drawn(3, { matchFormat: { sets: 2, pointsToWin: 21 } });
+      const byNames = new Map((await me.match.getByStage({ stageId })).map((m) => [`${m.team1!.name} ${m.team2!.name}`, m.id]));
+      const play = async (names: string, ...sets: [number, number][]) => {
+        for (const [i, [team1Score, team2Score]] of sets.entries()) await me.match.recordGame({ matchId: byNames.get(names)!, gameNumber: i + 1, team1Score, team2Score });
+      };
+      await play("Team 2 Team 3", [21, 10], [15, 21]);
+      await play("Team 1 Team 3", [10, 21], [10, 21]);
+      expect((await as(null).pool.standings({ stageId }))[0]).toMatchObject({ name: "Pool A", finished: false });
+      await play("Team 1 Team 2", [21, 19], [21, 19]);
+      const [pool] = await as(null).pool.standings({ stageId });
+      expect(pool!.finished).toBe(true);
+      expect(pool!.teams.map((t) => [t.rank, t.name, t.wins, t.losses, t.draws, t.setsWon, t.setsLost])).toEqual([
+        [1, "Team 3", 1, 0, 1, 3, 1],
+        [2, "Team 1", 1, 1, 0, 2, 2],
+        [3, "Team 2", 0, 1, 1, 1, 3],
+      ]);
+    });
+  });
+
+  it("keeps teams' invite codes out of everything the public can read", async () => {
+    const codes = [1, 2, 3, 4].map((n) => `secret-${eventId}-${n}`);
+    await prisma.team.createMany({ data: codes.map((inviteCode, i) => ({ eventId, name: `Team ${i + 1}`, inviteCode })) });
+    const { id: stageId } = await stage(1, { poolSize: 4 });
+    await me.pool.generate({ stageId });
+    const [match] = await me.match.getByStage({ stageId });
+    await me.match.complete({ id: match!.id, winnerId: match!.team1Id! });
+    await me.event.generateBracket({ eventId, format: "single" });
+
+    const visitor = as(null);
+    const read = await Promise.all([
+      visitor.match.getByStage({ stageId }),
+      visitor.match.getByEvent({ eventId }),
+      visitor.stage.getByEvent({ eventId }),
+      visitor.pool.getByStage({ stageId }),
+      visitor.pool.standings({ stageId }),
+      visitor.team.getByEvent({ eventId }),
+      visitor.event.getById({ id: eventId }),
+      visitor.tournament.getById({ id }),
+    ]);
+    const sent = JSON.stringify(read);
+    expect(sent).toContain("Team 1");
+    expect(sent).not.toContain("inviteCode");
+    expect(sent).not.toContain("secret-");
+  });
+
   it("scores each match by its side and round of the bracket", async () => {
     for (let n = 1; n <= 4; n++) await me.team.create({ eventId, name: `Team ${n}`, seed: n });
     await me.event.generateBracket({ eventId, format: "double" });

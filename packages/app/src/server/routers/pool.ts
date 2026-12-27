@@ -3,25 +3,109 @@ import { poolSize } from "@volleyxp/core";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertPoolOwner, assertStageOwner } from "../ownership";
+import { byPoolName, poolFinished, poolStandings } from "../../lib/poolStandings";
+import { poolCount } from "../poolPlan";
+import { writePools } from "../poolWrite";
+import { advanceTournament, lockEvent } from "../registration";
+import { seedTeams } from "../seeding";
 
+const badRequest = (message: string) => new TRPCError({ code: "BAD_REQUEST", message });
 const conflict = (message: string) => new TRPCError({ code: "CONFLICT", message });
+const isPools = (type: string) => type === "POOL_PLAY" || type === "ROUND_ROBIN";
 
 export const poolRouter = router({
   getByStage: publicProcedure
     .input(z.object({ stageId: z.string() }))
-    .query(({ ctx, input }) =>
-      ctx.prisma.pool.findMany({
+    .query(async ({ ctx, input }) => {
+      const pools = await ctx.prisma.pool.findMany({
         where: { stageId: input.stageId },
-        include: { teams: { include: { team: true }, orderBy: { seed: "asc" } } },
-        orderBy: { name: "asc" },
-      })
-    ),
+        include: { teams: { include: { team: { omit: { inviteCode: true } } }, orderBy: { seed: "asc" } } },
+      });
+      return pools.sort(byPoolName);
+    }),
+
+  // Each pool's teams in the order they stand, and whether its matches are all done.
+  standings: publicProcedure
+    .input(z.object({ stageId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const pools = await ctx.prisma.pool.findMany({
+        where: { stageId: input.stageId },
+        select: {
+          id: true,
+          name: true,
+          teams: { select: { seed: true, team: { select: { id: true, name: true } } } },
+          matches: {
+            select: {
+              status: true,
+              team1Id: true,
+              team2Id: true,
+              winnerId: true,
+              games: { select: { team1Score: true, team2Score: true, winnerId: true } },
+            },
+          },
+        },
+      });
+      return pools.sort(byPoolName).map(({ id, name, teams, matches }) => ({
+        id,
+        name,
+        finished: poolFinished(matches),
+        teams: poolStandings(teams.map((t) => ({ teamId: t.team.id, name: t.team.name, seed: t.seed })), matches),
+      }));
+    }),
+
+  // Draws the first stage's pools from the event's teams and makes every match. Later
+  // stages fill up as the ones before them finish. To redo it, clear the stage first.
+  generate: protectedProcedure
+    .input(z.object({ stageId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const { eventId, type } = await assertStageOwner(ctx.prisma, ctx.userId, input.stageId);
+      if (!isPools(type)) throw badRequest("Only pool-play and round-robin stages have pools");
+      return ctx.prisma.$transaction(async (tx) => {
+        // Holds sign-ups and a second click back until the pools are made.
+        const event = await lockEvent(tx, eventId);
+        const stage = await tx.stage.findFirstOrThrow({
+          where: { eventId },
+          orderBy: { order: "asc" },
+          select: { id: true, poolSize: true, _count: { select: { pools: true, matches: true } } },
+        });
+        if (stage.id !== input.stageId) throw badRequest("Only the event's first stage takes its teams from registration");
+        if (stage._count.pools > 0 || stage._count.matches > 0) throw conflict("This stage already has pools. Clear them to make new ones.");
+        if (!stage.poolSize) throw badRequest("Set how many teams a pool can have first");
+
+        const teams = await seedTeams(tx, eventId);
+        const plan = poolCount(teams.length, stage.poolSize);
+        if ("problem" in plan) throw badRequest(plan.problem);
+        const pools = await writePools(tx, { stageId: stage.id, teamIds: teams.map((t) => t.id), count: plan.count });
+        // Making the pools closes registration for good, as making a bracket does.
+        await tx.event.update({ where: { id: eventId }, data: { status: "IN_PROGRESS" }, select: { id: true } });
+        await advanceTournament(tx, event.tournamentId, "IN_PROGRESS");
+        return pools;
+      });
+    }),
+
+  // Removes a stage's pools and their matches, while none has been started.
+  clear: protectedProcedure
+    .input(z.object({ stageId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const { type } = await assertStageOwner(ctx.prisma, ctx.userId, input.stageId);
+      if (!isPools(type)) throw badRequest("Only pool-play and round-robin stages have pools");
+      return ctx.prisma.$transaction(async (tx) => {
+        // Scoring locks the match it is on, so wait for any score being saved.
+        await tx.$queryRaw`SELECT id FROM "Match" WHERE "stageId" = ${input.stageId} ORDER BY id FOR UPDATE`;
+        const started = await tx.match.count({
+          where: { stageId: input.stageId, OR: [{ status: { in: ["IN_PROGRESS", "COMPLETED"] } }, { games: { some: {} } }] },
+        });
+        if (started > 0) throw conflict("Matches in this stage have started, so its pools can't be cleared");
+        await tx.match.deleteMany({ where: { stageId: input.stageId } });
+        await tx.pool.deleteMany({ where: { stageId: input.stageId } });
+      });
+    }),
 
   create: protectedProcedure
     .input(z.object({ stageId: z.string(), name: z.string().min(1) }))
     .mutation(async ({ ctx, input }) => {
       const stage = await assertStageOwner(ctx.prisma, ctx.userId, input.stageId);
-      if (stage.type !== "POOL_PLAY" && stage.type !== "ROUND_ROBIN") {
+      if (!isPools(stage.type)) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Only pool-play and round-robin stages have pools" });
       }
       return ctx.prisma.pool.create({ data: input });

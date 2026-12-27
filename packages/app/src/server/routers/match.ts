@@ -6,10 +6,13 @@ import { completeByForfeit, recordGameScore, reopenMatch } from "../matchScoring
 import { bracketPlace, readMatchFormat, rulesFor } from "../../lib/matchFormat";
 import { MatchStatus } from "../../generated/prisma/client";
 
+// Anyone can read matches, so never the code that lets someone join a team.
+const publicTeam = { omit: { inviteCode: true } } as const;
+
 const matchInclude = {
-  team1: true,
-  team2: true,
-  winner: true,
+  team1: publicTeam,
+  team2: publicTeam,
+  winner: publicTeam,
   court: true,
   games: { orderBy: { gameNumber: "asc" as const } },
 } as const;

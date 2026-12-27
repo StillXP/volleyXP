@@ -4,6 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertEventOwner, assertTournamentOwner } from "../ownership";
 import { writeBracket } from "../bracketWrite";
+import { seedTeams } from "../seeding";
 import { advanceTournament, conflict, lockEvent, promoteWaitlist } from "../registration";
 import { payoutsInput, readPayouts, type Payout } from "../../lib/payouts";
 import { Prisma } from "../../generated/prisma/client";
@@ -191,20 +192,9 @@ export const eventRouter = router({
           throw new TRPCError({ code: "CONFLICT", message: "This event already has a bracket. Delete it to generate a new one." });
         }
 
-        const teams = await tx.team.findMany({
-          where: { eventId: input.eventId, status: { in: ["REGISTERED", "CHECKED_IN"] } },
-          orderBy: [{ seed: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
-        });
-        if (teams.length < 2 || teams.length > 64) {
+        const seeded = await seedTeams(tx, input.eventId);
+        if (seeded.length < 2 || seeded.length > 64) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "A bracket needs between 2 and 64 teams" });
-        }
-
-        // Settle on seeds 1..N so the bracket and the teams agree.
-        const seeded = teams.map((t, i) => ({ id: t.id, name: t.name, seed: i + 1 }));
-        for (const team of seeded) {
-          if (teams.find((t) => t.id === team.id)!.seed !== team.seed) {
-            await tx.team.update({ where: { id: team.id }, data: { seed: team.seed } });
-          }
         }
 
         const last = await tx.stage.aggregate({ where: { eventId: input.eventId }, _max: { order: true } });

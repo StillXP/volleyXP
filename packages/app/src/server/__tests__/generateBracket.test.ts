@@ -28,9 +28,9 @@ function setup(userId: string | null, teams: TeamRow[] = teamsOf(1, 2, 3, 4)) {
     },
     team: {
       findMany: vi.fn(async (_args: unknown) => teams),
-      update: vi.fn(async (_args: { where: { id: string }; data: { seed: number } }) => ({})),
     },
     match: { createMany: vi.fn(async (_args: { data: Row[] }) => ({})) },
+    $executeRaw: vi.fn(async (_sql: TemplateStringsArray, _ids: string[]) => 0),
     $transaction: vi.fn(async (run: (client: unknown) => Promise<unknown>) => run(tx.client)),
   };
   tx.client = prisma;
@@ -87,22 +87,18 @@ describe("event.generateBracket rules", () => {
     });
   });
 
-  it("renumbers seeds to 1..N, updating only the teams whose seed changes", async () => {
+  it("renumbers seeds to 1..N, all at once", async () => {
     // Already ordered as findMany returns them: seeds 2 and 5, then two unseeded.
     const { caller, prisma } = setup(OWNER, teamsOf(2, 5, null, null));
     await caller.event.generateBracket(input);
-    expect(prisma.team.update.mock.calls.map(([a]) => [a.where.id, a.data.seed])).toEqual([
-      ["t1", 1],
-      ["t2", 2],
-      ["t3", 3],
-      ["t4", 4],
-    ]);
+    expect(prisma.$executeRaw).toHaveBeenCalledOnce();
+    expect(prisma.$executeRaw.mock.calls[0]![1]).toEqual(["t1", "t2", "t3", "t4"]);
   });
 
   it("leaves seeds alone when they are already 1..N", async () => {
     const { caller, prisma } = setup(OWNER, teamsOf(1, 2, 3, 4));
     await caller.event.generateBracket(input);
-    expect(prisma.team.update).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 });
 

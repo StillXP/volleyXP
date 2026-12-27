@@ -1,3 +1,4 @@
+import { poolSize } from "@volleyxp/core";
 import { z } from "zod";
 import { matchFormatInput } from "./matchFormat";
 
@@ -17,7 +18,7 @@ const stage = z.object({
   name: z.string().trim().min(1).max(60),
   type: z.enum(["POOL_PLAY", "ROUND_ROBIN", "SINGLE_ELIM", "DOUBLE_ELIM"]),
   day: z.number().int().min(1).max(31).default(1),
-  poolSize: z.number().int().min(2).max(64).nullable().default(null),
+  poolSize: z.number().int().min(poolSize.min).max(poolSize.max).nullable().default(null),
   matchFormat: matchFormatInput.nullable().default(null),
   next: z.array(link).max(64).default([]),
 });
