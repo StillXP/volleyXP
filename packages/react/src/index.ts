@@ -6,6 +6,7 @@ export { MatchCard, type MatchCardProps } from './components/MatchCard/MatchCard
 export { MatchView, type MatchViewProps } from './components/MatchView/MatchView.js';
 export { PoolSheet, type PoolSheetProps } from './components/PoolSheet/PoolSheet.js';
 export { ScheduleList, type ScheduleListProps } from './components/ScheduleList/ScheduleList.js';
+export { SiteHeader, type SiteHeaderProps } from './components/SiteHeader/SiteHeader.js';
 export { StandingsTable, type StandingsTableProps } from './components/StandingsTable/StandingsTable.js';
 export { StatTile, type StatTileProps } from './components/StatTile/StatTile.js';
 export { TeamIdentity, type TeamIdentityProps } from './components/TeamIdentity/TeamIdentity.js';

@@ -9,3 +9,4 @@ export * from './destination.js';
 export * from './schedule.js';
 export * from './filter.js';
 export * from './formatted-text.js';
+export * from './site-header.js';

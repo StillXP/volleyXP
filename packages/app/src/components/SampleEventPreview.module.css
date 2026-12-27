@@ -1,0 +1,70 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-lg);
+}
+
+.page > p {
+  max-inline-size: 65ch;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+}
+
+.section h2:focus-visible {
+  outline: var(--squilp-border-width-thick) solid var(--squilp-color-border-focus);
+  outline-offset: var(--squilp-border-width-thick);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+}
+
+.muted {
+  color: var(--squilp-color-text-muted);
+}
+
+.said:empty {
+  display: none;
+}
+
+.teams {
+  max-inline-size: 40rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.teams li {
+  display: flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-xs);
+  min-block-size: var(--squilp-size-target-min);
+  border-block-end: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+}
+
+.teams li > span:first-child {
+  flex: 1;
+}
+
+.up {
+  display: flex;
+  rotate: 180deg;
+}
+
+.incoming {
+  margin: 0;
+  padding-inline-start: var(--squilp-space-inset-lg);
+}
+
+.bracket {
+  padding: var(--squilp-space-inset-md);
+  border-radius: var(--squilp-radius-container);
+  background-color: var(--squilp-color-background-raised);
+}

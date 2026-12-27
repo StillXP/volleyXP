@@ -10,6 +10,7 @@ VolleyXP's product layer, built only from [Squilp](https://squilp.vercel.app) co
 | [Formatted text field](formatted-text-field.md) | Where a tournament's admins write its description, with a formatting toolbar and a preview. |
 | [Pool sheet](pool-sheet.md) | Every team's result against every other team in a pool, as on a paper pool sheet. |
 | [Schedule list](schedule-list.md) | Matches grouped by day, court or round. |
+| [Site header](site-header.md) | The bar across the top of the website: VolleyXP's name, its main places and the account. Web only. |
 | [Standings table](standings-table.md) | A pool's standings, with the teams that reach the playoffs marked. |
 | [Stat tile](stat-tile.md) | One figure with its label, such as a team's matches won. |
 | [Team identity](team-identity.md) | A team's crest and name, as every VolleyXP page shows it. |
