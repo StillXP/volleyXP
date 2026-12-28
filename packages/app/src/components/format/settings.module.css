@@ -1,0 +1,94 @@
+.settings,
+.field,
+.change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+}
+
+.field {
+  gap: var(--squilp-space-stack-xs);
+  align-items: start;
+}
+
+.field > :first-child:not(button) {
+  inline-size: 100%;
+}
+
+.muted {
+  color: var(--squilp-color-text-muted);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--squilp-space-stack-sm) var(--squilp-space-inline-md);
+  align-items: start;
+}
+
+.three {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.75rem 4.5rem;
+  gap: var(--squilp-space-inline-sm);
+  align-items: start;
+}
+
+/* The labels are long for the narrow fields, so they keep to one line. */
+.three label {
+  white-space: nowrap;
+}
+
+.courts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.courts legend {
+  margin-block-end: var(--squilp-space-stack-xs);
+  padding: 0;
+}
+
+.error {
+  display: flex;
+  gap: var(--squilp-space-inline-xs);
+  color: var(--squilp-color-text-danger);
+}
+
+.error svg {
+  flex: none;
+}
+
+.change {
+  padding: var(--squilp-space-inset-sm);
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  border-radius: var(--squilp-radius-control);
+}
+
+.from {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--squilp-space-inline-xs);
+}
+
+.from > :first-child {
+  flex: 1;
+}
+
+/* Too narrow for three fields: the length gets a row to itself. */
+.settings {
+  container-type: inline-size;
+}
+
+@container (max-width: 20rem) {
+  .three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .three > :first-child {
+    grid-column: 1 / -1;
+  }
+}

@@ -6,6 +6,8 @@ export interface Edit {
   save: () => Promise<unknown>;
   /** Puts back what was there before. Without it the edit can't be undone. */
   undo?: () => Promise<unknown>;
+  /** What to say once it's saved, instead of "Saved". */
+  said?: string;
 }
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";
@@ -58,7 +60,13 @@ export function useSavedEdits(settled: () => Promise<unknown>) {
   }, []);
 
   /** Resolves to whether it was saved. */
-  const save = useCallback((edit: Edit) => run(edit.save, () => { if (edit.undo) done.current.push(edit); }, "Saved"), [run]);
+  const save = useCallback((edit: Edit) => run(edit.save, () => { if (edit.undo) done.current.push(edit); }, edit.said ?? "Saved"), [run]);
+
+  /** Says something that isn't about saving, such as why a change can't be made. */
+  const say = useCallback((text: string) => {
+    setState((now) => (now === "saving" ? now : "idle"));
+    setMessage(text);
+  }, []);
 
   const undo = useCallback(() => {
     // Read when its turn comes, so an edit still being saved is the one undone.
@@ -76,5 +84,5 @@ export function useSavedEdits(settled: () => Promise<unknown>) {
     );
   }, [run]);
 
-  return { save, undo, canUndo, state, message };
+  return { save, undo, say, canUndo, state, message };
 }

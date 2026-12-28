@@ -85,6 +85,19 @@ export function usePanZoom(bounds: Box) {
     if (dx || dy) moveBy(dx, dy, true);
   }, [moveBy]);
 
+  /** After the cards change: fits them all again, or once someone has moved it, only brings this one into view. */
+  const settle = useCallback((card?: { x: number; y: number; width: number; height: number }) => {
+    if (!moved.current) fit();
+    else if (card) reveal(card);
+  }, [fit, reveal]);
+
+  /** Where a point on the screen is in the world. */
+  const toWorld = useCallback((clientX: number, clientY: number) => {
+    const { left, top } = frame.current!.getBoundingClientRect();
+    const scale = unit() * view.current.zoom;
+    return { x: (clientX - left - view.current.x) / scale, y: (clientY - top - view.current.y) / scale };
+  }, []);
+
   /** Centers a card as large as it reads well, and no larger than fits. */
   const focusOn = useCallback((card: { x: number; y: number; width: number; height: number }) => {
     if (!frame.current) return;
@@ -124,7 +137,7 @@ export function usePanZoom(bounds: Box) {
     const down = (e: PointerEvent) => {
       // Whatever is pressed now, the last drag is over.
       if (fingers.size === 0) dragged = false;
-      if (e.button || (e.target as Element).closest("[data-canvas-tools]")) return;
+      if (e.button || (e.target as Element).closest("[data-canvas-tools], [popover]")) return;
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (fingers.size === 1) drag = { x: e.clientX, y: e.clientY, vx: view.current.x, vy: view.current.y, on: false };
       if (fingers.size === 2) {
@@ -169,6 +182,7 @@ export function usePanZoom(bounds: Box) {
       e.preventDefault();
     };
     const wheel = (e: WheelEvent) => {
+      if ((e.target as Element).closest("[popover]")) return;
       e.preventDefault();
       const { left, top } = node.getBoundingClientRect();
       if (e.ctrlKey || e.metaKey) zoomTo(view.current.zoom * Math.exp(-clamp(e.deltaY, -60, 60) * 0.008), e.clientX - left, e.clientY - top);
@@ -201,5 +215,5 @@ export function usePanZoom(bounds: Box) {
     };
   }, [moveBy, place, zoomBy, zoomTo]);
 
-  return { frame, world, percent, fit, zoomBy, reveal, focusOn, holdStill };
+  return { frame, world, percent, fit, zoomBy, reveal, focusOn, holdStill, settle, toWorld };
 }

@@ -28,16 +28,17 @@ export function useCourtPlan() {
     if (state !== "saving") setPlan(JSON.parse(saved) as CourtPlan);
   }, [saved, state]);
 
-  /** Puts back a plan, and the courts streams were linked to, which losing a court clears. */
-  const restore = async (before: CourtPlan, streams: ManagedTournament["streams"]) => {
-    await setCourts.mutateAsync({ id: t.id, ...before });
+  /** Puts back a plan, and the courts that stages and streams had, which losing a court clears. */
+  const restore = async (before: CourtPlan, streams: ManagedTournament["streams"], events = t.events) => {
+    const withStages = before.events.map((e) => ({ ...e, stageCourts: events.find((o) => o.id === e.eventId)?.stageCourts }));
+    await setCourts.mutateAsync({ id: t.id, ...before, events: withStages });
     if (streams.some((s) => s.courtId)) await setStreams.mutateAsync({ id: t.id, streams });
   };
   const change = (what: string, next: CourtPlan) => {
     const before = plan;
-    const { streams } = t;
+    const { streams, events } = t;
     setPlan(next);
-    return save({ what, save: () => setCourts.mutateAsync({ id: t.id, ...next }), undo: () => restore(before, streams) });
+    return save({ what, save: () => setCourts.mutateAsync({ id: t.id, ...next }), undo: () => restore(before, streams, events) });
   };
   return { plan, change, restore };
 }

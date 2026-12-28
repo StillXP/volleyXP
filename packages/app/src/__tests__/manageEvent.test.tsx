@@ -7,13 +7,14 @@ type Team = { id: string; name: string; status: string; createdAt: string; membe
 const h = vi.hoisted(() => ({
   push: vi.fn(),
   pathname: "/event/e1/manage/registration",
-  state: {} as { event: Record<string, unknown> | undefined; error: { data: { code: string } } | null; teams: unknown[] },
+  state: {} as { event: Record<string, unknown> | undefined; error: { data: { code: string } } | null; teams: unknown[]; format: EditedFormat },
   update: vi.fn(),
   setRegistration: vi.fn(),
   remove: vi.fn(),
   moveSeed: vi.fn(),
   addTeam: vi.fn(),
   deleteTeam: vi.fn(),
+  saveFormat: vi.fn(),
   redraw: [] as (() => void)[],
 }));
 
@@ -22,6 +23,7 @@ vi.mock("../lib/trpc", async () => {
   const { useEffect, useReducer } = await import("react");
   const mutation = (send: (input: unknown) => Promise<unknown>) => ({ useMutation: () => ({ mutateAsync: send, isPending: false, error: null }) });
   const invalidate = async () => h.redraw.forEach((f) => f());
+  const readFormat = () => ({ ...h.state.format, entryCap: 16, days: 1, rules: { bestOf: 3, pointsToWin: 25, pointsToWinLastGame: 15 } });
   const query = (read: () => object) => ({
     useQuery: () => {
       const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -34,9 +36,12 @@ vi.mock("../lib/trpc", async () => {
   });
   return {
     trpc: {
-      useUtils: () => ({ event: { getManaged: { invalidate }, getById: { invalidate }, getFormat: { invalidate }, getProgress: { invalidate } }, team: { getByEvent: { invalidate } }, tournament: { getManaged: { invalidate } } }),
+      useUtils: () => ({ event: { getManaged: { invalidate }, getById: { invalidate }, getFormat: { invalidate, fetch: async () => readFormat() }, getProgress: { invalidate } }, team: { getByEvent: { invalidate } }, tournament: { getManaged: { invalidate } } }),
       event: {
         getManaged: query(() => ({ data: h.state.event, error: h.state.error, isLoading: !h.state.event && !h.state.error })),
+        getFormat: query(() => ({ data: readFormat() })),
+        getProgress: query(() => ({ data: undefined })),
+        saveFormat: mutation((input) => h.saveFormat(input)),
         update: mutation((input) => h.update(input)),
         setRegistration: mutation((input) => h.setRegistration(input)),
       },
@@ -45,6 +50,8 @@ vi.mock("../lib/trpc", async () => {
   };
 });
 
+import type { EditedFormat } from "../lib/formatEdit";
+import { EventFormat } from "../components/manage/EventFormat";
 import { EventDetails } from "../components/manage/EventDetails";
 import { EventPrizes } from "../components/manage/EventPrizes";
 import { EventRegistration, removalEffect } from "../components/manage/EventRegistration";
@@ -62,13 +69,15 @@ beforeEach(() => {
   h.redraw = [];
   h.state = {
     error: null,
+    format: { stages: [], courts: [] },
     teams: [team(1), team(2), team(3, "REGISTERED", 1), team(4, "WAITLISTED", 0)],
     event: {
-      id: "e1", name: "Women’s Open", description: "Open to all.", status: "REGISTRATION", teamSize: 2, entryCap: 3, firstDay: 1, days: 1, payouts: [], locked: false, stages: [],
+      id: "e1", name: "Women’s Open", description: "Open to all.", status: "REGISTRATION", teamSize: 2, entryCap: 3, firstDay: 1, days: 1, payouts: [], locked: false, stages: [], courts: [{ id: "c1", name: "Court 1" }, { id: "c2", name: "Court 2" }],
       tournament: { id: "t1", name: "Summer Sand Classic", host: "Dana Whitfield", startDate: "2027-06-18", endDate: "2027-06-20" },
     },
   };
   h.update.mockImplementation(async ({ id: _id, ...change }: { id: string }) => merge(change));
+  h.saveFormat.mockImplementation(async ({ stages, courts }: EditedFormat) => { h.state.format = { stages, courts }; });
   h.setRegistration.mockImplementation(async ({ open }: { open: boolean }) => merge({ status: open ? "REGISTRATION" : "SEEDING" }));
   h.remove.mockImplementation(async ({ teamIds }: { teamIds: string[] }) => { h.state.teams = (h.state.teams as Team[]).filter((t) => !teamIds.includes(t.id)); });
   h.moveSeed.mockImplementation(async ({ id, seed }: { id: string; seed: number }) => {
@@ -79,9 +88,9 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const show = (section: "registration" | "prizes" | "details") => {
+const show = (section: "format" | "registration" | "prizes" | "details") => {
   h.pathname = `/event/e1/manage/${section}`;
-  const Page = { registration: EventRegistration, prizes: EventPrizes, details: EventDetails }[section];
+  const Page = { format: EventFormat, registration: EventRegistration, prizes: EventPrizes, details: EventDetails }[section];
   return render(<ManageEvent id="e1"><Page /></ManageEvent>);
 };
 const undo = () => screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement;
@@ -117,6 +126,71 @@ describe("the event's frame", () => {
     h.state = { ...h.state, event: undefined, error: { data: { code: "NOT_FOUND" } } };
     show("details");
     expect(screen.getByRole("heading", { level: 1, name: "Event not found" })).toBeTruthy();
+  });
+});
+
+describe("Format", () => {
+  const press = (name: string | RegExp) => userEvent.click(screen.getAllByRole("button", { name })[0]!);
+  const names = () => h.state.format.stages.map((s) => s.name);
+
+  it("builds a format from nothing, saving each change, and Undo takes them back", async () => {
+    show("format");
+    await press("Round robin");
+    await said("Pools added.");
+    expect(names()).toEqual(["Pools"]);
+    await press("Add the next stage");
+    await userEvent.click(screen.getAllByRole("menuitem", { name: "Add double elimination", hidden: true }).at(-1)!);
+    await said("Bracket added. 1st and 2nd from Pools go there.");
+    expect(h.state.format.stages[0]!.next.map((l) => l.place)).toEqual([1, 2]);
+    await userEvent.click(undo());
+    await said("Undone");
+    expect(names()).toEqual(["Pools"]);
+    await userEvent.click(undo());
+    await waitFor(() => expect(names()).toEqual([]));
+    expect(screen.getByRole("heading", { name: "Choose the first stage" })).toBeTruthy();
+  });
+
+  it("keeps quick changes while the ones before them are still being saved", async () => {
+    const waiting: (() => void)[] = [];
+    h.saveFormat.mockImplementation(({ stages, courts }: EditedFormat) => new Promise<void>((done) => waiting.push(() => { h.state.format = { stages, courts }; done(); })));
+    show("format");
+    await press("Round robin");
+    await press("Add the next stage");
+    await userEvent.click(screen.getAllByRole("menuitem", { name: "Add single elimination", hidden: true }).at(-1)!);
+    expect(screen.getByRole("article", { name: "Bracket" })).toBeTruthy();
+    await act(async () => waiting[0]!());
+    // The server has only the first, and the second is still shown.
+    expect(names()).toEqual(["Pools"]);
+    expect(screen.getByRole("article", { name: "Bracket" })).toBeTruthy();
+    await act(async () => waiting[1]!());
+    await waitFor(() => expect(names()).toEqual(["Pools", "Bracket"]));
+  });
+
+  it("goes back to what is saved when a change fails", async () => {
+    show("format");
+    h.saveFormat.mockRejectedValueOnce(new Error("Pools already has its matches, so the event's format can't change"));
+    await press("Round robin");
+    expect((await screen.findByRole("alert")).textContent).toContain("already has its matches");
+    expect(screen.getByRole("heading", { name: "Choose the first stage" })).toBeTruthy();
+  });
+
+  it("opens registration only once the format could be played", async () => {
+    merge({ status: "DRAFT" });
+    show("format");
+    await press("Open registration");
+    await said("Choose the first stage before you open registration.");
+    await press("Round robin");
+    await said("Pools added.");
+    await press("Add stage");
+    await userEvent.click(screen.getAllByRole("menuitem", { name: "Add single elimination", hidden: true })[0]!);
+    await said("Bracket added. Choose which teams go there.");
+    await press("Open registration");
+    await said("Fix Bracket before you open registration: no teams come here yet.");
+    expect(h.setRegistration).not.toHaveBeenCalled();
+    await userEvent.click(undo());
+    await said("Undone");
+    await press("Open registration");
+    await waitFor(() => expect(h.setRegistration).toHaveBeenCalledWith({ id: "e1", open: true }));
   });
 });
 

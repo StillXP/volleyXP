@@ -7,6 +7,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../server/root";
 import { trpc } from "../../lib/trpc";
 import { eventBadge } from "../../lib/eventSummary";
+import { planFormat, usualTeams } from "../../lib/formatPlan";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useSavedEdits, type Edit, type SaveState } from "../../lib/useSavedEdits";
 import { ManageFrame } from "../ManageFrame";
@@ -18,6 +19,8 @@ export type ManagedEvent = inferRouterOutputs<AppRouter>["event"]["getManaged"];
 interface Managed {
   event: ManagedEvent;
   save: (edit: Edit) => Promise<boolean>;
+  /** Says something beside the title, such as why a change can't be made. */
+  say: (text: string) => void;
   state: SaveState;
 }
 
@@ -61,8 +64,20 @@ export function ManageEvent({ id, children }: { id: string; children: React.Reac
   const events = `/tournament/${event.tournament.id}/manage/events`;
   const open = event.status === "REGISTRATION";
   const canOpen = !event.locked && (open || event.status === "DRAFT" || event.status === "SEEDING");
+  /** Opens registration once the format could be played, or says what is missing. */
+  const openRegistration = async () => {
+    const problem = await utils.event.getFormat.fetch({ eventId: id }, { staleTime: 0 }).then(({ stages, entryCap }) => {
+      if (stages.length === 0) return "Choose the first stage before you open registration.";
+      const plans = planFormat(stages, entryCap ?? usualTeams);
+      const wrong = stages.find((s) => plans.get(s.key)!.warning);
+      return wrong && `Fix ${wrong.name} before you open registration: ${plans.get(wrong.key)!.warning!.toLowerCase()}.`;
+    }, () => "The format couldn’t be checked. Check your connection and try again.");
+    if (!problem) return edits.save({ what: "registration", save: () => setRegistration.mutateAsync({ id, open: true }) });
+    if (section.key !== "format") router.push(href("format"));
+    edits.say(problem);
+  };
   return (
-    <ManagedContext.Provider value={{ event, save: edits.save, state: edits.state }}>
+    <ManagedContext.Provider value={{ event, save: edits.save, say: edits.say, state: edits.state }}>
       <ManageFrame
         tournament={{ name: event.tournament.name, host: event.tournament.host }}
         title={event.name}
@@ -86,7 +101,7 @@ export function ManageEvent({ id, children }: { id: string; children: React.Reac
           key: "registration",
           label: open ? "Close registration" : "Open registration",
           disabled: edits.state === "saving",
-          onPress: () => void edits.save({ what: "registration", save: () => setRegistration.mutateAsync({ id, open: !open }) }),
+          onPress: () => void (open ? edits.save({ what: "registration", save: () => setRegistration.mutateAsync({ id, open: false }) }) : openRegistration()),
         } : undefined}
       >
         {edits.state === "failed" ? <div className={styles.failed}><Text color="danger"><span role="alert">{edits.message}</span></Text></div> : null}
