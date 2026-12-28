@@ -204,7 +204,7 @@ describe("adding and connecting", () => {
     expect(within(screen.getByRole("article", { name: "Pools 2" })).getByText("No teams come here yet")).toBeTruthy();
   });
 
-  it("connects by dragging from the + to a card, and opens the menu in space", async () => {
+  it("connects by dragging from the + to a card, and does nothing in space", async () => {
     show({ start: loose });
     const plus = screen.getByRole("button", { name: "Add or connect a stage after Gold bracket" });
     const at = (type: string, clientX: number, over: Element | null, target: EventTarget = window) => act(async () => {
@@ -226,8 +226,12 @@ describe("adding and connecting", () => {
     await at("pointerdown", 100, null, plus);
     await at("pointermove", 300, null);
     await at("pointerup", 300, null);
+    expect(plus.getAttribute("aria-expanded")).toBe("false");
+    expect(say).toHaveBeenCalledTimes(1);
+
+    // Its menu closes at a press anywhere else. The test browser has no popovers, so the menu is told it opened.
+    act(() => { plus.closest("[data-canvas-tools]")!.querySelector("[popover]")!.dispatchEvent(Object.assign(new Event("toggle"), { newState: "open" })); });
     expect(plus.getAttribute("aria-expanded")).toBe("true");
-    // A press anywhere else closes it.
     await at("pointerdown", 500, null, canvas());
     expect(plus.getAttribute("aria-expanded")).toBe("false");
   });

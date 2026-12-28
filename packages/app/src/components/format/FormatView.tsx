@@ -136,7 +136,7 @@ function Canvas(props: Shared) {
   });
 
   const at = new Map(layout.nodes.map((n) => [n.id, n]));
-  const { line, menu, setMenu, start, endClick } = useDragToConnect(edit, toWorld);
+  const { line, start, endClick } = useDragToConnect(edit, toWorld);
   const [width, height] = [Math.max(1, bounds.right - bounds.left), Math.max(1, bounds.bottom - bounds.top)];
   const shownDays = dayTitle ? [...new Set(views.map((v) => v.stage.day))].sort((a, b) => a - b) : [];
   return (
@@ -172,7 +172,7 @@ function Canvas(props: Shared) {
               pick={edit && { picked: edit.picked.includes(v.stage.key), onPick: (more) => edit.pick(v.stage.key, more) }} over={line?.over === v.stage.key} off={!!line && line.from !== v.stage.key && !edit?.canConnect(line.from, v.stage.key)}>
               {edit ? (
                 <div className={styles.plus} data-canvas-tools onPointerDown={(e) => start(e, v.stage.key)}>
-                  <StageMenu label={`After ${v.stage.name}`} open={menu === v.stage.key} onOpenChange={(now) => setMenu(now ? v.stage.key : null)} items={edit.items(v.stage.key)}
+                  <StageMenu label={`After ${v.stage.name}`} items={edit.items(v.stage.key)}
                     trigger={<IconButton icon="add" size="sm" variant="primary" label={`Add or connect a stage after ${v.stage.name}`} />} />
                 </div>
               ) : null}
@@ -192,10 +192,9 @@ function Canvas(props: Shared) {
   );
 }
 
-/** Dragging from a + draws a line, which connects the card it is let go on. Let go in space, it opens the menu. */
+/** Dragging from a + draws a line, which connects the card it is let go on. Let go anywhere else, nothing happens. */
 function useDragToConnect(edit: Editing | undefined, toWorld: (x: number, y: number) => { x: number; y: number }) {
   const [line, setLine] = useState<{ from: string; x: number; y: number; over: string | null } | null>(null);
-  const [menu, setMenu] = useState<string | null>(null);
   const dragged = useRef(false);
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
@@ -221,10 +220,7 @@ function useDragToConnect(edit: Editing | undefined, toWorld: (x: number, y: num
       // The click that follows isn't meant for what is under it.
       dragged.current = true;
       const card = cardAt(at);
-      setTimeout(() => {
-        dragged.current = false;
-        if (!card) setMenu(from);
-      });
+      setTimeout(() => { dragged.current = false; });
       if (card && card !== from) latest.current?.connect(from, card);
     };
     window.addEventListener("pointermove", move);
@@ -239,9 +235,12 @@ function useDragToConnect(edit: Editing | undefined, toWorld: (x: number, y: num
     };
   };
   const endClick = (e: React.MouseEvent) => {
-    if (dragged.current) e.stopPropagation();
+    if (!dragged.current) return;
+    e.stopPropagation();
+    // Back on the +, the browser would open its menu.
+    e.preventDefault();
   };
-  return { line, menu, setMenu, start, endClick };
+  return { line, start, endClick };
 }
 
 function List(props: Shared) {
