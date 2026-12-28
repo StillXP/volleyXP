@@ -80,7 +80,7 @@ export function EventFormat() {
   return (
     <>
       {title}
-      <FormatEditor format={shown} entrants={shown.entryCap ?? usualTeams} rules={rules} progress={progress.data} editable={!e.locked} onChange={(next: EditedFormat, said) => change({ ...shown, ...next }, said)} onSay={say} onTemplates={() => setChoosing(true)} eventCourts={e.courts}
+      <FormatEditor format={shown} entrants={shown.entryCap ?? usualTeams} rules={rules} progress={progress.data} editable={!e.locked} onChange={(next: EditedFormat, said) => change({ ...shown, ...next }, said)} onSay={say} onTemplates={() => setChoosing(true)} onManage={(key) => router.push(`/event/${e.id}/manage/format/${key}`)} eventCourts={e.courts}
         courtsLink={<Link href={courtsHref} onPress={() => router.push(courtsHref)}>the tournament’s Courts</Link>}
         days={{ count: shown.days, first: e.tournament.startDate && addDays(e.tournament.startDate, e.firstDay - 1) }} />
       <TemplatesDialog open={choosing} onOpenChange={setChoosing} eventName={e.name} hasStages={shown.stages.length > 0} locked={e.locked}

@@ -12,7 +12,7 @@
 }
 
 .go {
-  padding-block-start: calc(var(--squilp-text-label-md-line-height, 1.25rem) + var(--squilp-space-stack-xs));
+  padding-block-start: calc(1lh + var(--squilp-space-stack-xs)); /* the field's label, whose text style it has */
 }
 
 /* Always there, so screen readers hear what is put in it, but without its gap while empty. */

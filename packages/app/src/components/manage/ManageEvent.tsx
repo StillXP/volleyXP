@@ -53,10 +53,14 @@ export function ManageEvent({ id, children }: { id: string; children: React.Reac
       utils.team.getByEvent.invalidate({ eventId: id }),
       utils.tournament.getManaged.invalidate(),
       utils.template.listMine.invalidate(),
+      utils.stage.getManaged.invalidate(),
+      utils.stage.incoming.invalidate(),
     ])
   );
   const setRegistration = trpc.event.setRegistration.useMutation();
-  const section = sections.find((s) => pathname.endsWith(`/manage/${s.key}`)) ?? sections[0];
+  // A stage's page is part of Format: /manage/format/its-id
+  const [part, stageId] = pathname.split("/manage/")[1]?.split("/") ?? [];
+  const section = sections.find((s) => s.key === part) ?? sections[0];
   useDocumentTitle(event && `${section.label} · ${event.name}`);
 
   if (!event) return <Unavailable what="event" code={isLoading ? undefined : (error?.data?.code ?? "UNKNOWN")} />;
@@ -64,6 +68,7 @@ export function ManageEvent({ id, children }: { id: string; children: React.Reac
   const href = (key: string) => `/event/${id}/manage/${key}`;
   const events = `/tournament/${event.tournament.id}/manage/events`;
   const open = event.status === "REGISTRATION";
+  const first = event.stages[0];
   const canOpen = !event.locked && (open || event.status === "DRAFT" || event.status === "SEEDING");
   /** Opens registration once the format could be played, or says what is missing. */
   const openRegistration = async () => {
@@ -90,12 +95,12 @@ export function ManageEvent({ id, children }: { id: string; children: React.Reac
           ...sections.map((s) => ({ ...s, href: href(s.key), onPress: () => router.push(href(s.key)) })),
         ]}
         section={section.key}
-        fill={section.key === "format"}
-        onBack={() => router.push(events)}
+        fill={section.key === "format" && !stageId}
+        onBack={() => router.push(stageId ? href("format") : events)}
         note={edits.state === "failed" ? "" : edits.message}
         actions={[
           { key: "undo", label: "Undo", onPress: () => void edits.undo(), disabled: !edits.canUndo || edits.state === "saving" },
-          // Brackets and scores are on the event's own page until the editor has them.
+          ...(first && !event.locked && stageId !== first.id ? [{ key: "start", label: "Start event", onPress: () => router.push(`${href("format")}/${first.id}`) }] : []),
           { key: "page", label: "View event page", onPress: () => router.push(`/event/${id}`) },
         ]}
         primaryAction={canOpen ? {

@@ -3,9 +3,11 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertMatchOwner, assertStageOwner } from "../ownership";
 import { assertNotMovedOn } from "../stageFill";
-import { completeByForfeit, recordGameScore, reopenMatch } from "../matchScoring";
+import { completeByForfeit, recordGameScore, reopenMatch, saveScore } from "../matchScoring";
 import { bracketPlace, readMatchFormat, rulesFor } from "../../lib/matchFormat";
 import { MatchStatus } from "../../generated/prisma/client";
+
+const setScores = z.array(z.object({ team1Score: z.number().int().min(0).max(999), team2Score: z.number().int().min(0).max(999) })).max(7);
 
 // Anyone can read matches, so never the code that lets someone join a team.
 const publicTeam = { omit: { inviteCode: true } } as const;
@@ -151,6 +153,14 @@ export const matchRouter = router({
       await assertMatchOwner(ctx.prisma, ctx.userId, input.matchId);
       await ctx.prisma.$transaction((tx) => recordGameScore(tx, input));
       return ctx.prisma.match.findUniqueOrThrow({ where: { id: input.matchId }, include: matchInclude });
+    }),
+
+  // Replaces the whole score at once, with a forfeit if there is one, or clears it with neither.
+  setScore: protectedProcedure
+    .input(z.object({ matchId: z.string(), sets: setScores, from: setScores, forfeitWinnerId: z.string().nullish(), fromWinnerId: z.string().nullish() }))
+    .mutation(async ({ ctx, input }) => {
+      await assertMatchOwner(ctx.prisma, ctx.userId, input.matchId);
+      await ctx.prisma.$transaction((tx) => saveScore(tx, input));
     }),
 
   // Ends a match without playing it out (a forfeit or walkover) and moves the players on.

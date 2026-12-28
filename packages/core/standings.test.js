@@ -22,6 +22,13 @@ test('writes the rank, record and set ratio as Squilp does', () => {
   assert.deepEqual(standingsRows([team('A', 1, 0, 2, 0, 1), team('B', 1, 0, 2, 0, 1)])[0].shown.rank, { text: 'T-1st', label: 'tied for 1st' });
 });
 
+test('adds draws to the record only where matches can be drawn', () => {
+  const [drawn, none] = standingsRows([{ ...team('A', 1, 0, 3, 1), draws: 1 }, team('B', 0, 1, 0, 2)]);
+  assert.deepEqual(drawn.shown.record, { text: '1–0–1', label: '1 win, 0 losses, 1 draw' });
+  assert.equal(drawn.played, 2);
+  assert.equal(none.shown.record.text, '0–1');
+});
+
 test('sorts no sets lost above any ratio, and no sets played below', () => {
   const rows = standingsRows([team('A', 1, 0, 2, 0), team('B', 1, 1, 3, 2), team('C', 0, 0, 0, 0)]);
   assert.deepEqual(rows.map((row) => row.ratio), [Infinity, 1.5, -1]);

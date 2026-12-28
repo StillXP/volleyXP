@@ -139,7 +139,10 @@ export async function fillStage(tx: Tx, input: { stageId: string; eventId: strin
   }
 }
 
-/** Takes a stage's teams and matches back out, while none of its matches has started. */
+/**
+ * Takes a stage's teams and matches back out, while none of its matches has started. With
+ * none left in the event, it goes back to how it was before it started, with registration closed.
+ */
 export async function clearStage(tx: Tx, stageId: string) {
   await lockMatches(tx, [stageId]);
   const started = await tx.match.count({
@@ -148,4 +151,5 @@ export async function clearStage(tx: Tx, stageId: string) {
   if (started > 0) throw conflict("Matches in this stage have started, so it can't be cleared");
   await tx.match.deleteMany({ where: { stageId } });
   await tx.pool.deleteMany({ where: { stageId } });
+  await tx.event.updateMany({ where: { status: "IN_PROGRESS", stages: { some: { id: stageId }, none: { matches: { some: {} } } } }, data: { status: "SEEDING" } });
 }

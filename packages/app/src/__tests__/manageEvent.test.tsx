@@ -17,6 +17,12 @@ const h = vi.hoisted(() => ({
   saveFormat: vi.fn(),
   saveTemplate: vi.fn(),
   deleteTemplate: vi.fn(),
+  stage: { data: undefined, incoming: undefined } as { data: StageData | undefined; incoming: IncomingTeams | undefined },
+  fill: vi.fn(),
+  clearStage: vi.fn(),
+  setScore: vi.fn(),
+  complete: vi.fn(),
+  saveDetails: vi.fn(),
   redraw: [] as (() => void)[],
 }));
 
@@ -38,7 +44,12 @@ vi.mock("../lib/trpc", async () => {
   });
   return {
     trpc: {
-      useUtils: () => ({ event: { getManaged: { invalidate }, getById: { invalidate }, getFormat: { invalidate, fetch: async () => readFormat() }, getProgress: { invalidate } }, team: { getByEvent: { invalidate } }, tournament: { getManaged: { invalidate } }, template: { listMine: { invalidate, fetch: async () => h.state.templates } } }),
+      useUtils: () => ({ event: { getManaged: { invalidate }, getById: { invalidate }, getFormat: { invalidate, fetch: async () => readFormat() }, getProgress: { invalidate } }, team: { getByEvent: { invalidate } }, tournament: { getManaged: { invalidate } }, stage: { getManaged: { invalidate }, incoming: { invalidate } }, template: { listMine: { invalidate, fetch: async () => h.state.templates } } }),
+      stage: {
+        getManaged: query(() => ({ data: h.stage.data, error: null })), incoming: query(() => ({ data: h.stage.incoming })),
+        fill: mutation((input) => h.fill(input)), clear: mutation((input) => h.clearStage(input)), saveDetails: mutation((input) => h.saveDetails(input)),
+      },
+      match: { setScore: mutation((input) => h.setScore(input)), complete: mutation((input) => h.complete(input)) },
       template: { listMine: query(() => ({ data: h.state.templates, error: null })), save: mutation((input) => h.saveTemplate(input)), delete: mutation((input) => h.deleteTemplate(input)) },
       event: {
         getManaged: query(() => ({ data: h.state.event, error: h.state.error, isLoading: !h.state.event && !h.state.error })),
@@ -59,7 +70,12 @@ import { EventFormat } from "../components/manage/EventFormat";
 import { EventDetails } from "../components/manage/EventDetails";
 import { EventPrizes } from "../components/manage/EventPrizes";
 import { EventRegistration, removalEffect } from "../components/manage/EventRegistration";
+import { EventStage } from "../components/manage/EventStage";
 import { ManageEvent } from "../components/manage/ManageEvent";
+import type { IncomingTeams } from "../components/stage/StagePage";
+import { fillSample, sampleFormats, sampleStageData, setSampleScore, startSample, type SampleEvent } from "../lib/sampleEvent";
+import type { EnteredScore } from "../lib/scoreSheet";
+import type { StageData } from "../lib/stageView";
 import { expectAccessible } from "./a11y";
 
 const team = (n: number, status = "REGISTERED", players = 2): Team => ({
@@ -526,5 +542,101 @@ describe("Details", () => {
     merge({ tournament: { id: "t1", name: "Summer", host: "Dana", startDate: "2027-06-18", endDate: "2027-06-18" } });
     show("details");
     expect(screen.queryByRole("combobox")).toBeNull();
+  });
+});
+
+describe("a stage's page", () => {
+  let sample: SampleEvent;
+  const draw = () => { h.stage.data = sampleStageData(sample.stages[0]!); };
+  beforeEach(() => {
+    sample = startSample();
+    draw();
+    h.state.format = { stages: sampleFormats.brackets.stages, courts: [] };
+    h.stage.incoming = { waitingFor: [], problem: null, teams: sample.teams.map((teamId) => ({ teamId, name: `Team ${teamId}`, from: "Registration" })) };
+    h.fill.mockImplementation(async () => { sample = fillSample(sample, "pools"); draw(); merge({ locked: true, status: "IN_PROGRESS" }); });
+    h.clearStage.mockImplementation(async () => { sample = startSample(); draw(); merge({ locked: false, status: "SEEDING" }); });
+    h.setScore.mockImplementation(async ({ matchId, sets, forfeitWinnerId }: { matchId: string } & EnteredScore) => {
+      const next = setSampleScore(sample, "pools", matchId, { sets, forfeitWinnerId });
+      if ("problem" in next) throw new Error(next.problem);
+      sample = next;
+      draw();
+    });
+    h.saveDetails.mockResolvedValue(undefined);
+  });
+  const open = (id = "pools") => {
+    h.pathname = `/event/e1/manage/format/${id}`;
+    return render(<ManageEvent id="e1"><EventStage stageId={id} /></ManageEvent>);
+  };
+  const press = (name: string) => userEvent.click(screen.getAllByRole("button", { name })[0]!);
+
+  it("confirms exactly the teams it showed, and Undo takes them back out", async () => {
+    const { container } = open();
+    await expectAccessible(container);
+    await press("Confirm 16 teams");
+    expect(h.fill).toHaveBeenCalledWith({ stageId: "pools", teamIds: startSample().teams });
+    await said("16 teams are in Pools.");
+    expect(screen.getAllByRole("table")).toHaveLength(4);
+    await userEvent.click(undo());
+    expect(h.clearStage).toHaveBeenCalledWith({ stageId: "pools" });
+    await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
+  });
+
+  it("saves a score against the one it showed, and says in the dialog why it couldn't", async () => {
+    sample = fillSample(sample, "pools");
+    draw();
+    open();
+    await userEvent.click(screen.getAllByRole("button", { name: "Enter score" })[0]!);
+    const dialog = within(screen.getByRole("dialog", { name: "Pool A" }));
+    await userEvent.type(dialog.getAllByLabelText("Set 1")[0]!, "21");
+    await userEvent.type(dialog.getAllByLabelText("Set 1")[1]!, "15");
+    h.setScore.mockRejectedValueOnce(new Error("This score changed while you were editing it. Close it and look again."));
+    await userEvent.click(dialog.getByRole("button", { name: "Save score" }));
+    await waitFor(() => expect(dialog.getByRole("alert").textContent).toMatch(/changed while/));
+    await userEvent.click(dialog.getByRole("button", { name: "Save score" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pool A" })).toBeNull());
+    const set = { team1Score: 21, team2Score: 15 };
+    expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [set], forfeitWinnerId: null, from: [], fromWinnerId: null });
+    await userEvent.click(undo());
+    expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [], forfeitWinnerId: null, from: [set] });
+  });
+
+  it("records a forfeit with the sets so far, shows it again, and Undo takes it back", async () => {
+    sample = fillSample(sample, "pools");
+    draw();
+    const [first] = h.stage.data!.matches;
+    const { container } = open();
+    const dialog = () => within(screen.getByRole("dialog", { name: "Pool A" }));
+    const forfeit = () => dialog().getByLabelText("Forfeit");
+    await userEvent.click(screen.getAllByRole("button", { name: "Enter score" })[0]!);
+    await userEvent.selectOptions(forfeit(), `By ${first!.team2!.name}`);
+    expect(dialog().getByText(`${first!.team1!.name} won by forfeit.`)).toBeTruthy();
+    await expectAccessible(container);
+    // Sets that decide the match leave nothing to forfeit.
+    for (const [i, score] of ["21", "21"].entries()) {
+      await userEvent.type(dialog().getAllByLabelText(`Set ${i + 1}`)[0]!, score);
+      await userEvent.type(dialog().getAllByLabelText(`Set ${i + 1}`)[1]!, "15");
+    }
+    await userEvent.click(dialog().getByRole("button", { name: "Save score" }));
+    expect(dialog().getByRole("alert").textContent).toMatch(/can’t be a forfeit/);
+    for (const field of dialog().getAllByLabelText("Set 2")) await userEvent.clear(field);
+    await userEvent.click(dialog().getByRole("button", { name: "Save score" }));
+    await said(`Pool A: ${first!.team1!.name} won by forfeit.`);
+    const set = { team1Score: 21, team2Score: 15 };
+    expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [set], forfeitWinnerId: first!.team1Id, from: [], fromWinnerId: null });
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Update score" })[0]!);
+    expect((forfeit() as HTMLSelectElement).value).toBe("2");
+    await userEvent.click(dialog().getByRole("button", { name: "Clear score" }));
+    await userEvent.click(undo());
+    expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [set], forfeitWinnerId: first!.team1Id, from: [] });
+  });
+
+  it("goes back to the format, and says when the stage is gone", async () => {
+    const { unmount } = open();
+    await press("Back to format");
+    expect(h.push).toHaveBeenLastCalledWith("/event/e1/manage/format");
+    unmount();
+    open("nope");
+    expect(screen.getByText("This stage isn’t in the event’s format any more.")).toBeTruthy();
   });
 });
