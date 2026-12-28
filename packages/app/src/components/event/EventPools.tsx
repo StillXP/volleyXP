@@ -11,6 +11,7 @@ import { poolFinished, poolStandings } from "../../lib/poolStandings";
 import { matchCards, wonByForfeit, type StageMatch } from "../../lib/stageView";
 import { useWide } from "../../lib/useWide";
 import { eventHref } from "../tournament/TournamentFrame";
+import home from "../tournament/TournamentHome.module.css";
 import styles from "./event.module.css";
 
 const timeOf = (time: string | Date) => new Date(time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
@@ -93,16 +94,18 @@ export function EventPools({ stage: s, event: e }: { stage: EventPageStage; even
             content: (
               <div className={styles.pool}>
                 <Card>
-                  <Heading level={3} size="sm">Standings</Heading>
-                  <List
-                    label={`${pool.name} standings`}
-                    items={standingsRows(standings).map((row) => ({
-                      key: row.teamId,
-                      title: row.name,
-                      description: `${row.shown.record.text} · ${row.shown.setRatio.text} set ratio`,
-                      leading: <span className={styles.rank}><Text as="span" variant="body-sm" color="muted">{row.shown.rank.text}</Text></span>,
-                    }))}
-                  />
+                  <div className={home.panel}>
+                    <Heading level={3} size="sm">Standings</Heading>
+                    <List
+                      label={`${pool.name} standings`}
+                      items={standingsRows(standings).map((row) => ({
+                        key: row.teamId,
+                        title: row.name,
+                        description: `${row.shown.record.text} · ${row.shown.setRatio.text} set ratio`,
+                        leading: <span className={styles.rank}><Text as="span" variant="body-sm" color="muted">{row.shown.rank.text}</Text></span>,
+                      }))}
+                    />
+                  </div>
                 </Card>
                 {sheet}
               </div>

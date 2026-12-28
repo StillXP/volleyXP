@@ -24,11 +24,7 @@ const h = vi.hoisted(() => {
   return Object.assign(state, { mutationFor });
 });
 
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
-    <a href={href} {...rest}>{children}</a>
-  ),
-}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("../lib/trpc", () => ({
   trpc: {
     registration: {
@@ -87,7 +83,14 @@ describe("RegisterTeamForm", () => {
     render(<RegisterTeamForm eventId="e1" onChanged={onChanged} />);
     expect(screen.getByLabelText(/Team name \(optional\)/)).toBeTruthy();
     expect(screen.getByText(/named after your last names, like Kim\/Lopez/)).toBeTruthy();
-    expect((screen.getByLabelText(/Team name/) as HTMLInputElement).maxLength).toBe(60);
+  });
+
+  it("doesn't send a name that is too long", async () => {
+    render(<RegisterTeamForm eventId="e1" onChanged={onChanged} />);
+    await userEvent.type(screen.getByLabelText(/Team name/), "a".repeat(61));
+    expect(screen.getByText("Use 60 characters or fewer.")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Register team" }));
+    expect(called("register")).toEqual([]);
   });
 
   it("registers with no name when the box is blank, so the server generates one", async () => {
@@ -162,10 +165,7 @@ describe("MyTeamPanel", () => {
 
     it("shows the captain a link to share while there is room and registration is open", () => {
       panel(mineOf());
-      const link = screen.getByLabelText(/Invite link/) as HTMLInputElement;
-      expect(link.readOnly).toBe(true);
-      expect(link.value).toMatch(/\/join\/CODE-abc_123$/);
-      expect(link.value.startsWith("http")).toBe(true);
+      expect(within(screen.getByRole("group", { name: "Invite link" })).getByText(/^http.*\/join\/CODE-abc_123$/)).toBeTruthy();
     });
 
     it.each([
@@ -197,13 +197,10 @@ describe("MyTeamPanel", () => {
     it("selects the link for copying by hand when the clipboard is unavailable", async () => {
       writeText.mockRejectedValue(new Error("denied"));
       panel(mineOf());
-      const link = screen.getByLabelText(/Invite link/) as HTMLInputElement;
-      expect(link.selectionStart).toBe(link.selectionEnd); // nothing selected yet
       await userEvent.click(screen.getByRole("button", { name: "Copy link" }));
       expect(screen.queryByText("Link copied")).toBeNull();
       // The whole link is selected, ready to copy by hand.
-      expect(link.selectionStart).toBe(0);
-      expect(link.selectionEnd).toBe(link.value.length);
+      expect(window.getSelection()!.toString()).toMatch(/^http.*\/join\/CODE-abc_123$/);
     });
 
     it("gets a new link on request", async () => {
@@ -332,8 +329,8 @@ describe("RegistrationPanel", () => {
   });
 
   it.each([
-    ["DRAFT", "Registration hasn't opened yet."],
-    ["PUBLISHED", "Registration hasn't opened yet."],
+    ["DRAFT", "Registration hasn’t opened yet."],
+    ["PUBLISHED", "Registration hasn’t opened yet."],
     ["SEEDING", "Registration is closed."],
   ])("says so when the event is %s", (status, message) => {
     panel({ status });

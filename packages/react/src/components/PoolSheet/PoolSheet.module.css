@@ -28,6 +28,8 @@
 
 .result {
   display: inline-flex;
+  /* A team's own cell has no text to line up by. */
+  vertical-align: middle;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
@@ -71,7 +73,8 @@
   color: var(--squilp-color-text-muted);
 }
 
-.self {
+/* Not .self: the build exports each class by name, and that would hide the browser's own self. */
+.own {
   border-color: transparent;
   background: var(--squilp-color-background-subtle);
 }
@@ -101,9 +104,18 @@
   }
 
   /* A team's card leaves out its own empty cell: it has no match to show. */
-  .sheet td:has(> .self) {
+  .sheet td:has(> .own) {
     display: none;
   }
+}
+
+/*
+ * Data table 0.5.0 puts a hidden caption back in the layout when its first column is
+ * pinned, as an empty strip over the header. The repeated class outranks its rule.
+ */
+.quiet.quiet.quiet caption {
+  position: absolute;
+  inline-size: var(--squilp-border-width-thin);
 }
 
 .hidden {

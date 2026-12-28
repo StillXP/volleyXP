@@ -17,7 +17,7 @@ const icons: Partial<Record<PoolSheetCell['outcome'], ReactNode>> = {
 // One result: what it shows, hidden from screen readers, and the sentence they
 // say in its place, such as "Dig Deep lost to Sandstorm, 15 to 21".
 function Result({ cell, onMatchPress }: { cell: PoolSheetCell; onMatchPress?: (matchId: string) => void }) {
-  if (cell.outcome === 'self') return <span className={cx(styles.result, styles.self)} aria-hidden="true" />;
+  if (cell.outcome === 'self') return <span className={cx(styles.result, styles.own)} aria-hidden="true" />;
   const className = cx(styles.result, styles[cell.outcome], textStyles['body-sm']);
   const content = (
     <>
@@ -70,7 +70,7 @@ export function PoolSheet({ teams, matches, caption, hideCaption, onMatchPress, 
     })),
   ];
   return (
-    <div className={styles.sheet}>
+    <div className={cx(styles.sheet, hideCaption && styles.quiet)}>
       <DataTable caption={caption} hideCaption={hideCaption} columns={columns} rows={rows} rowKey={(row) => row.teamId} manual />
     </div>
   );
