@@ -41,7 +41,7 @@ describe("before a tournament", () => {
       event(1, { payouts: [{ place: 1, amount: 1500 }, { place: 2, item: "Medals" }] }),
       event(2, { teams: 16, waiting: 3 }),
       event(3, { entryCap: null, sets: 1, stages: [{ type: "ROUND_ROBIN" }] }),
-      event(4, { state: "draft", stages: [], sets: null, teams: 0 }),
+      event(4, { state: "published", stages: [], sets: null, teams: 0 }),
     ] });
     expect(titles()).toEqual(["Events", "About", "Venue"]);
     expect(card("Event 1").getByText("11 spots left")).toBeTruthy();
@@ -69,7 +69,7 @@ describe("before a tournament", () => {
 
   it("leaves out what it doesn't have", () => {
     show({ events: [], location: null, description: null, startDate: null, endDate: null });
-    expect(screen.getByText("No events have been added yet.")).toBeTruthy();
+    expect(screen.getByText("No events have been published yet.")).toBeTruthy();
     expect(titles()).toEqual(["Events"]);
   });
 });
@@ -106,7 +106,7 @@ describe("during a tournament", () => {
 describe("after a tournament", () => {
   it("leads with each event's top teams and what they won", async () => {
     const places = [{ place: 1, pool: null, name: "Novak/Bell", seed: 1 }, { place: 2, pool: null, name: "Park/Diaz", seed: null }];
-    const { container } = show({ state: "completed", events: [event(1, { state: "completed", places, payouts: [{ place: 1, amount: 500 }, { place: 2, amount: 250 }] }), event(2, { state: "completed", places: [{ place: 1, pool: "Pool A", name: "Net Gains", seed: 3 }], payouts: [{ place: 1, amount: 500 }] }), event(3, { state: "draft" })] });
+    const { container } = show({ state: "completed", events: [event(1, { state: "completed", places, payouts: [{ place: 1, amount: 500 }, { place: 2, amount: 250 }] }), event(2, { state: "completed", places: [{ place: 1, pool: "Pool A", name: "Net Gains", seed: 3 }], payouts: [{ place: 1, amount: 500 }] }), event(3, { state: "published" })] });
     expect(titles()).toEqual(["Results", "About", "Watch again", "Venue"]);
     expect(card("Event 1").getByText("Champions")).toBeTruthy();
     expect(card("Event 1").getByText("Seed 1 · $500")).toBeTruthy();

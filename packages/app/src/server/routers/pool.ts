@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { router, publicProcedure } from "../trpc";
+import { visibleEvent } from "../ownership";
 import { byPoolName, poolFinished, poolStandings } from "../../lib/poolStandings";
 
 export const poolRouter = router({
@@ -7,7 +8,7 @@ export const poolRouter = router({
     .input(z.object({ stageId: z.string() }))
     .query(async ({ ctx, input }) => {
       const pools = await ctx.prisma.pool.findMany({
-        where: { stageId: input.stageId },
+        where: { stageId: input.stageId, stage: { event: visibleEvent(ctx.userId) } },
         include: { teams: { include: { team: { omit: { inviteCode: true } } }, orderBy: { seed: "asc" } } },
       });
       return pools.sort(byPoolName);
@@ -18,7 +19,7 @@ export const poolRouter = router({
     .input(z.object({ stageId: z.string() }))
     .query(async ({ ctx, input }) => {
       const pools = await ctx.prisma.pool.findMany({
-        where: { stageId: input.stageId },
+        where: { stageId: input.stageId, stage: { event: visibleEvent(ctx.userId) } },
         select: {
           id: true,
           name: true,

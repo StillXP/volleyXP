@@ -6,7 +6,7 @@ import { LIVE_POLL_MS, REGISTRATION_POLL_MS } from "./pollInterval";
 
 // What a tournament's page works out from its events and their matches (Squilp's 0155).
 
-export type EventState = "draft" | "open" | "closed" | "live" | "completed";
+export type EventState = "published" | "open" | "closed" | "live" | "completed";
 export type HomeState = "open" | "upcoming" | "live" | "completed" | "cancelled";
 
 /** A stage with its matches, and the event it belongs to. */
@@ -49,13 +49,13 @@ export interface HomePlace {
 
 /**
  * Where the whole tournament stands. It is live from its first match until every event is
- * over, so an evening between two events' days is still live. An event left as a draft
+ * over, so an evening between two events' days is still live. An event that never opened
  * holds it back only until the tournament's last day has passed.
  */
 export function homeState(status: string, events: EventState[], lastDayPassed: boolean): HomeState {
   if (status === "CANCELLED") return "cancelled";
   if (status === "COMPLETED") return "completed";
-  const counted = lastDayPassed ? events.filter((e) => e !== "draft") : events;
+  const counted = lastDayPassed ? events.filter((e) => e !== "published") : events;
   if (counted.length > 0 && counted.every((e) => e === "completed")) return "completed";
   if (events.some((e) => e === "live" || e === "completed")) return "live";
   return events.includes("open") ? "open" : "upcoming";

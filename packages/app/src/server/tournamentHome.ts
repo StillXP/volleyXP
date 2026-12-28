@@ -9,7 +9,7 @@ import { loadStage } from "./stageManage";
 type Db = Prisma.TransactionClient;
 
 /**
- * Everything a tournament's public page shows. Selects only the fields it needs, with the
+ * Everything a tournament's public page shows: its published events, and never its drafts. Selects only the fields it needs, with the
  * owner's id and name and never an email. Matches are read only for the stages being
  * played and for the last stage of each event that is over.
  */
@@ -27,6 +27,7 @@ export async function loadHome(db: Db, id: string) {
       location: { select: { id: true, name: true, address: true, notes: true } },
       streams: { orderBy: { order: "asc" }, select: { name: true, url: true } },
       events: {
+        where: { status: { not: "DRAFT" } },
         orderBy: { createdAt: "asc" },
         select: {
           id: true,
@@ -55,7 +56,7 @@ export async function loadHome(db: Db, id: string) {
 
   const rows = events.map((event) => {
     const stages = event.stages.map((s) => ({ ...s, matches: tally(s.id, false), done: tally(s.id, true) }));
-    const states = { DRAFT: "draft", REGISTRATION: "open", SEEDING: "closed", IN_PROGRESS: "live", COMPLETED: "completed" } as const;
+    const states = { DRAFT: "published", PUBLISHED: "published", REGISTRATION: "open", SEEDING: "closed", IN_PROGRESS: "live", COMPLETED: "completed" } as const;
     const state: EventState = eventFinished({ status: event.status, stages }) ? "completed" : states[event.status];
     // The stages to read: what is being played, or the one that decided it.
     const last = stages.find((s) => s._count.next === 0);

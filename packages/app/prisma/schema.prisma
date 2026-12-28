@@ -13,6 +13,8 @@ datasource db {
 
 enum TournamentStatus {
   DRAFT
+  // Anyone can see it, and no event has opened registration yet
+  PUBLISHED
   REGISTRATION
   IN_PROGRESS
   COMPLETED
@@ -20,7 +22,10 @@ enum TournamentStatus {
 }
 
 enum EventStatus {
+  // Only the organizer can see it
   DRAFT
+  // Anyone can see it, and registration hasn't opened yet
+  PUBLISHED
   REGISTRATION
   SEEDING
   IN_PROGRESS

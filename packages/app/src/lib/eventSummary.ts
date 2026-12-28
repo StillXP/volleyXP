@@ -7,7 +7,7 @@ export interface EventSummary {
   name: string;
   teamSize: number;
   entryCap: number | null;
-  status: "DRAFT" | "REGISTRATION" | "SEEDING" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+  status: "DRAFT" | "PUBLISHED" | "REGISTRATION" | "SEEDING" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
   firstDay: number;
   stages: { type: StageType; matches: number; done: number }[];
   teams: number;
@@ -50,6 +50,7 @@ export type StatusBadge = { label: string; tone: "neutral" | "success" | "live" 
 export function eventBadge(e: Pick<EventSummary, "status" | "stages">): StatusBadge {
   if (eventFinished(e)) return { label: "Finished", tone: "success" };
   if (e.status === "IN_PROGRESS") return { label: "Live", tone: "live", solid: true };
+  if (e.status === "PUBLISHED") return { label: "Published", tone: "neutral" };
   if (e.status === "REGISTRATION") return { label: "Registration open", tone: "success" };
   if (e.status === "SEEDING") return { label: "Registration closed", tone: "neutral" };
   if (e.status === "CANCELLED") return { label: "Cancelled", tone: "danger" };
@@ -57,6 +58,7 @@ export function eventBadge(e: Pick<EventSummary, "status" | "stages">): StatusBa
 }
 
 export function tournamentBadge(status: string): StatusBadge {
+  if (status === "PUBLISHED") return { label: "Published", tone: "neutral" };
   if (status === "REGISTRATION") return { label: "Registration open", tone: "success" };
   if (status === "IN_PROGRESS") return { label: "Live", tone: "live", solid: true };
   if (status === "COMPLETED") return { label: "Finished", tone: "success" };
@@ -76,6 +78,6 @@ export function eventProgress(e: EventSummary) {
     const done = e.stages.reduce((sum, s) => sum + s.done, 0);
     return `${plural(e.teams, "team")} · ${done} of ${plural(all, "match", "matches")} played${e.now ? ` · ${e.now} now` : ""}`;
   }
-  if (e.status === "DRAFT" && e.teams === 0) return e.entryCap ? `${plural(e.entryCap, "team")} at most` : "No team limit yet";
+  if ((e.status === "DRAFT" || e.status === "PUBLISHED") && e.teams === 0) return e.entryCap ? `${plural(e.entryCap, "team")} at most` : "No team limit yet";
   return e.entryCap ? `${e.teams} of ${plural(e.entryCap, "team")} signed up` : `${plural(e.teams, "team")} signed up`;
 }

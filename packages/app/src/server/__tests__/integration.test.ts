@@ -137,6 +137,7 @@ describe.skipIf(!url)("against a real database", () => {
       const tournament = await me.tournament.create({ name: "Prize Open" });
       const { id } = await me.event.create({ tournamentId: tournament.id, name: "Quads", teamSize: 4, payouts: [...payouts].reverse() });
       const visitor = createCallerFactory(appRouter)({ prisma, userId: null } as unknown as Context);
+      await me.event.setPublished({ id, published: true });
       expect((await visitor.event.getById({ id })).payouts).toEqual(payouts);
       expect((await visitor.tournament.getById({ id: tournament.id })).events[0]!.payouts).toEqual(payouts);
 
@@ -265,21 +266,25 @@ describe.skipIf(!url)("against a real database", () => {
       await me.team.create({ eventId: second.id, name: "A" });
       await me.team.create({ eventId: second.id, name: "B" });
 
+      const third = await me.event.create({ tournamentId: tournament.id, name: "Still a draft", teamSize: 6 });
+      for (const { id } of [first, second]) await me.event.setPublished({ id, published: true });
+
       // Public: read it as a caller who isn't the owner.
       const page = await as(otherUserId).tournament.getById({ id: tournament.id });
 
       expect(page).toMatchObject({
         name: `Page ${run}`,
         description: "Two days.",
-        status: "DRAFT",
+        status: "PUBLISHED",
         owner: { id: userId, name: "Olive Owner" },
         location: { name: "Page Park", address: "1 Park Rd" },
       });
       expect(JSON.stringify(page)).not.toContain("@test.io");
       expect(page.events.map((e) => [e.id, e.name, e.teamSize, e.entryCap, e.teams, e.state])).toEqual([
-        [first.id, "First", 2, null, 0, "draft"],
-        [second.id, "Second", 4, 8, 2, "draft"],
+        [first.id, "First", 2, null, 0, "published"],
+        [second.id, "Second", 4, 8, 2, "published"],
       ]);
+      expect(JSON.stringify(page)).not.toContain(third.id);
     });
   });
   describe("scoring a whole bracket", () => {

@@ -7,6 +7,11 @@ type Db = Context["prisma"];
 // so the API doesn't reveal which ids exist.
 const notFound = (what: string) => new TRPCError({ code: "NOT_FOUND", message: `${what} not found` });
 
+/** The events a caller may see: every published one, and drafts only of their own tournaments. */
+export const visibleEvent = (userId: string | null) => ({
+  OR: [{ status: { not: "DRAFT" as const } }, ...(userId ? [{ tournament: { ownerId: userId } }] : [])],
+});
+
 export async function assertTournamentOwner(db: Db, userId: string, tournamentId: string) {
   const found = await db.tournament.findFirst({
     where: { id: tournamentId, ownerId: userId },

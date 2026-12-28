@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   state: {} as { event: Record<string, unknown> | undefined; error: { data: { code: string } } | null; teams: unknown[]; format: EditedFormat & { teamSize?: number; entryCap?: number | null; days?: number }; templates: SavedTemplate[] },
   update: vi.fn(),
   setRegistration: vi.fn(),
+  setPublished: vi.fn(),
   remove: vi.fn(),
   moveSeed: vi.fn(),
   addTeam: vi.fn(),
@@ -58,6 +59,7 @@ vi.mock("../lib/trpc", async () => {
         saveFormat: mutation((input) => h.saveFormat(input)),
         update: mutation((input) => h.update(input)),
         setRegistration: mutation((input) => h.setRegistration(input)),
+        setPublished: mutation((input) => h.setPublished(input)),
       },
       team: { getByEvent: query(() => ({ data: h.state.teams })), remove: mutation((input) => h.remove(input)), moveSeed: mutation((input) => h.moveSeed(input)), create: mutation((input) => h.addTeam(input)), delete: mutation((input) => h.deleteTeam(input)) },
     },
@@ -106,6 +108,7 @@ beforeEach(() => {
   });
   h.deleteTemplate.mockImplementation(async ({ id }: { id: string }) => { h.state.templates = h.state.templates.filter((t) => t.id !== id); });
   h.setRegistration.mockImplementation(async ({ open }: { open: boolean }) => merge({ status: open ? "REGISTRATION" : "SEEDING" }));
+  h.setPublished.mockImplementation(async ({ published }: { published: boolean }) => merge({ status: published ? "PUBLISHED" : "DRAFT" }));
   h.remove.mockImplementation(async ({ teamIds }: { teamIds: string[] }) => { h.state.teams = (h.state.teams as Team[]).filter((t) => !teamIds.includes(t.id)); });
   h.moveSeed.mockImplementation(async ({ id, seed }: { id: string; seed: number }) => {
     const all = h.state.teams as Team[];
@@ -126,6 +129,23 @@ const seeds = () => within(screen.getAllByRole("table")[0]!).getAllByRole("rowhe
 const field = (name: string) => screen.getByRole("textbox", { name: new RegExp(`^${name}`) }) as HTMLInputElement;
 
 describe("the event's frame", () => {
+  it("is published before registration opens, and can be hidden again until then", async () => {
+    merge({ status: "DRAFT" });
+    show("registration");
+    expect(screen.getByText(/Only you can see this event/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Open registration" })).toBeNull();
+    await userEvent.click(screen.getAllByRole("button", { name: "Publish" })[0]!);
+    expect(h.setPublished).toHaveBeenCalledWith({ id: "e1", published: true });
+    await said("Published. Anyone can see it now.");
+    expect(h.setRegistration).not.toHaveBeenCalled();
+    expect(screen.getByText(/People can see this event/)).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Open registration" }).length).toBeGreaterThan(0);
+    await userEvent.click(screen.getAllByRole("menuitem", { name: "Unpublish", hidden: true })[0]!);
+    expect(h.setPublished).toHaveBeenLastCalledWith({ id: "e1", published: false });
+    await said("Unpublished. Only you can see it.");
+    expect(screen.queryByRole("menuitem", { name: "Unpublish", hidden: true })).toBeNull();
+  });
+
   it("belongs to its tournament, and opens and closes registration", async () => {
     const { container } = show("registration");
     await userEvent.click(screen.getByRole("link", { name: "All events" }));
@@ -213,7 +233,7 @@ describe("Format", () => {
   });
 
   it("opens registration only once the format could be played", async () => {
-    merge({ status: "DRAFT" });
+    merge({ status: "PUBLISHED" });
     show("format");
     await press("Open registration");
     await said("Choose the first stage before you open registration.");

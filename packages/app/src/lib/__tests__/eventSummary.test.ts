@@ -44,6 +44,7 @@ describe("an event's summary", () => {
   it.each<[string, Partial<EventSummary>, string]>([
     ["Draft", {}, "16 teams at most"],
     ["Draft", { entryCap: null }, "No team limit yet"],
+    ["Published", { status: "PUBLISHED" }, "16 teams at most"],
     ["Registration open", { status: "REGISTRATION", teams: 11 }, "11 of 16 teams signed up"],
     ["Registration open", { status: "REGISTRATION", teams: 1, entryCap: null }, "1 team signed up"],
     ["Registration closed", { status: "SEEDING", teams: 16 }, "16 of 16 teams signed up"],

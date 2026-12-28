@@ -7,7 +7,7 @@ import { loadManagedEvent } from "../eventManage";
 import { loadProgress } from "../eventProgress";
 import { assertNothingFilled } from "../teamAdmin";
 import { loadFormat, saveFormat, saveFormatInput } from "../formatSave";
-import { advanceTournament, conflict, lockEvent, promoteWaitlist } from "../registration";
+import { advanceTournament, conflict, lockEvent, notFound, promoteWaitlist } from "../registration";
 import { payoutsInput, readPayouts, type Payout } from "../../lib/payouts";
 import { Prisma } from "../../generated/prisma/client";
 
@@ -67,6 +67,8 @@ export const eventRouter = router({
           _count: { select: { teams: true } },
         },
       });
+      // A draft is its organizer's alone. Anyone else gets the same answer as for a missing one.
+      if (event.status === "DRAFT" && event.tournament.ownerId !== ctx.userId) throw notFound("Event not found");
       return { ...event, payouts: readPayouts(event.payouts) };
     }),
 
@@ -145,7 +147,29 @@ export const eventRouter = router({
     return ctx.prisma.$transaction((tx) => saveFormat(tx, input), { timeout: 15_000 });
   }),
 
-  // Opens or closes registration. Once the bracket exists the event has moved on, and
+  // Shows the event to everyone, or hides it again. It is a step of its own, so people can
+  // see an event before they can sign up. Once registration has opened, teams may have
+  // signed up, so it stays published.
+  setPublished: protectedProcedure
+    .input(z.object({ id: z.string(), published: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      await assertEventOwner(ctx.prisma, ctx.userId, input.id);
+      return ctx.prisma.$transaction(async (tx) => {
+        const event = await lockEvent(tx, input.id);
+        const set = (status: "DRAFT" | "PUBLISHED") => tx.event.update({ where: { id: input.id }, data: { status }, select: { id: true, status: true } });
+        if (input.published) {
+          await advanceTournament(tx, event.tournamentId, "PUBLISHED");
+          return event.status === "DRAFT" ? set("PUBLISHED") : { id: event.id, status: event.status };
+        }
+        if (event.status !== "PUBLISHED" && event.status !== "DRAFT") throw conflict("Registration has opened, so the event stays published");
+        const updated = await set("DRAFT");
+        // Without an event to show, the tournament is a draft again too.
+        await tx.tournament.updateMany({ where: { id: event.tournamentId, status: "PUBLISHED", events: { every: { status: "DRAFT" } } }, data: { status: "DRAFT" } });
+        return updated;
+      });
+    }),
+
+  // Opens or closes registration, which publishes the event if it wasn't. Once the bracket exists the event has moved on, and
   // registration can't be reopened.
   setRegistration: protectedProcedure
     .input(z.object({ id: z.string(), open: z.boolean() }))
@@ -162,7 +186,6 @@ export const eventRouter = router({
           event.status === status
             ? { id: event.id, status: event.status }
             : await tx.event.update({ where: { id: input.id }, data: { status }, select: { id: true, status: true } });
-        // Opening registration is what makes the tournament public.
         if (input.open) await advanceTournament(tx, event.tournamentId, "REGISTRATION");
         return updated;
       });

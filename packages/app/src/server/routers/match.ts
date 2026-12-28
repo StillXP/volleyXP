@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
-import { assertMatchOwner, assertStageOwner } from "../ownership";
+import { assertMatchOwner, assertStageOwner, visibleEvent } from "../ownership";
 import { assertNotMovedOn } from "../stageFill";
 import { completeByForfeit, recordGameScore, reopenMatch, saveScore } from "../matchScoring";
 import { bracketPlace, readMatchFormat, rulesFor } from "../../lib/matchFormat";
@@ -27,7 +27,7 @@ export const matchRouter = router({
     .query(async ({ ctx, input }) => {
       const [stage, matches] = await Promise.all([
         ctx.prisma.stage.findUnique({
-          where: { id: input.stageId },
+          where: { id: input.stageId, event: visibleEvent(ctx.userId) },
           select: { matchFormat: true, event: { select: { bestOf: true, pointsToWin: true, pointsToWinLastGame: true } } },
         }),
         ctx.prisma.match.findMany({
@@ -46,7 +46,7 @@ export const matchRouter = router({
     .input(z.object({ eventId: z.string() }))
     .query(({ ctx, input }) =>
       ctx.prisma.match.findMany({
-        where: { stage: { eventId: input.eventId } },
+        where: { stage: { eventId: input.eventId, event: visibleEvent(ctx.userId) } },
         include: { ...matchInclude, stage: true, pool: true },
         orderBy: [{ scheduledTime: "asc" }, { createdAt: "asc" }],
       })

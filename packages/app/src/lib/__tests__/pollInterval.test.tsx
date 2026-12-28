@@ -100,6 +100,7 @@ describe("registrationPollInterval", () => {
   it("polls steadily while registration is open, and more slowly once it has closed", () => {
     expect(registrationPollInterval("REGISTRATION")).toBe(REGISTRATION_POLL_MS);
     expect(registrationPollInterval("SEEDING")).toBe(CLOSED_POLL_MS);
+    expect(registrationPollInterval("PUBLISHED")).toBe(CLOSED_POLL_MS);
     expect(REGISTRATION_POLL_MS).toBeLessThan(CLOSED_POLL_MS);
   });
 

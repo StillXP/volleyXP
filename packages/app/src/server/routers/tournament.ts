@@ -25,7 +25,8 @@ const stream = z.object({
 export const tournamentRouter = router({
   getAll: publicProcedure.query(({ ctx }) =>
     ctx.prisma.tournament.findMany({
-      include: { owner: publicOwner, location: true, events: true },
+      where: { status: { not: "DRAFT" } },
+      include: { owner: publicOwner, location: true, events: { where: { status: { not: "DRAFT" } } } },
       orderBy: { createdAt: "desc" },
     })
   ),
@@ -45,7 +46,7 @@ export const tournamentRouter = router({
         startDate: true,
         owner: publicOwner,
         location: { select: { name: true } },
-        _count: { select: { events: true } },
+        _count: { select: { events: { where: { status: { not: "DRAFT" } } } } },
       },
     })
   ),

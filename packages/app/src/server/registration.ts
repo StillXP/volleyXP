@@ -86,12 +86,13 @@ export async function assertNotOnATeam(tx: Tx, eventId: string, userId: string) 
 
 /**
  * Moves a tournament forward as its events do, and never back. The home page lists
- * tournaments that aren't drafts, so an event opening registration is what publishes
- * the tournament; a bracket then starts it. The allowed starting statuses are part of
- * the update, so a tournament that is further along, cancelled or completed is left
- * alone without needing to be read first.
+ * tournaments that aren't drafts, so publishing an event, or opening its registration,
+ * publishes the tournament; its first matches then start it. The allowed starting
+ * statuses are part of the update, so a tournament that is further along, cancelled or
+ * completed is left alone without needing to be read first.
  */
-export async function advanceTournament(tx: Tx, tournamentId: string, to: "REGISTRATION" | "IN_PROGRESS") {
-  const from = to === "REGISTRATION" ? (["DRAFT"] as const) : (["DRAFT", "REGISTRATION"] as const);
+export async function advanceTournament(tx: Tx, tournamentId: string, to: "PUBLISHED" | "REGISTRATION" | "IN_PROGRESS") {
+  const steps = ["DRAFT", "PUBLISHED", "REGISTRATION", "IN_PROGRESS"] as const;
+  const from = steps.slice(0, steps.indexOf(to));
   await tx.tournament.updateMany({ where: { id: tournamentId, status: { in: [...from] } }, data: { status: to } });
 }

@@ -15,13 +15,13 @@ const stage = (matches: StageMatch[], more: Partial<HomeStage> = {}, pools: Home
 
 describe("where a tournament stands", () => {
   it.each([
-    ["nothing has opened", "DRAFT", ["draft"], false, "upcoming"],
-    ["one event takes teams", "REGISTRATION", ["draft", "open"], false, "open"],
+    ["nothing has opened", "PUBLISHED", ["published"], false, "upcoming"],
+    ["one event takes teams", "REGISTRATION", ["published", "open"], false, "open"],
     ["sign-up has closed", "REGISTRATION", ["closed"], false, "upcoming"],
     ["a match has started", "IN_PROGRESS", ["live", "open"], false, "live"],
     ["it is between its events", "IN_PROGRESS", ["completed", "closed"], false, "live"],
-    ["a draft may still be played", "IN_PROGRESS", ["completed", "draft"], false, "live"],
-    ["a draft never was, and its days are over", "IN_PROGRESS", ["completed", "draft"], true, "completed"],
+    ["an event may still open", "IN_PROGRESS", ["completed", "published"], false, "live"],
+    ["an event never opened, and its days are over", "IN_PROGRESS", ["completed", "published"], true, "completed"],
     ["every event is over", "IN_PROGRESS", ["completed", "completed"], false, "completed"],
     ["it was called off", "CANCELLED", ["live"], false, "cancelled"],
     ["it has no events", "DRAFT", [], true, "upcoming"],

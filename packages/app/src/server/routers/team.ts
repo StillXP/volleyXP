@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
-import { assertEventOwner, assertTeamOwner } from "../ownership";
+import { assertEventOwner, assertTeamOwner, visibleEvent } from "../ownership";
 import { addTeam, moveSeed, removeTeams } from "../teamAdmin";
 import { TeamStatus } from "../../generated/prisma/client";
 
@@ -12,7 +12,7 @@ export const teamRouter = router({
     .input(z.object({ eventId: z.string() }))
     .query(({ ctx, input }) =>
       ctx.prisma.team.findMany({
-        where: { eventId: input.eventId },
+        where: { eventId: input.eventId, event: visibleEvent(ctx.userId) },
         include: { members },
         // The invite code is a secret for the team's own captain (see registration.mine).
         omit: { inviteCode: true },
