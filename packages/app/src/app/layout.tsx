@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 // Applies the saved color mode before first paint to avoid a theme flash. Lock In
 // follows the device by itself when none is saved; Squilp needs it set.
-const colorModeScript = `(function(){var r=document.documentElement,m;try{m=localStorage.getItem('ds-color-mode')}catch(e){}if(m==='light'||m==='dark'){r.dataset.theme=r.dataset.colorMode=m;return}var q=matchMedia('(prefers-color-scheme: dark)'),s=function(){r.dataset.colorMode=q.matches?'dark':'light'};s();q.addEventListener('change',s)})()`
+const colorModeScript = `(function(){var r=document.documentElement,m;try{m=localStorage.getItem('ds-color-mode')}catch(e){}if(m==='light'||m==='dark'){r.dataset.theme=r.dataset.colorMode=m;return}var q=matchMedia('(prefers-color-scheme: dark)'),s=function(){if(!r.dataset.theme)r.dataset.colorMode=q.matches?'dark':'light'};s();q.addEventListener('change',s)})()`
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

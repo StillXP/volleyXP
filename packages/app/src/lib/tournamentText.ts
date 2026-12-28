@@ -28,7 +28,7 @@ export const stateBadge: Record<HomeState, Badge> = {
 export const isFull = (e: Pick<HomeEvent, "entryCap" | "teams">) => e.entryCap !== null && e.teams >= e.entryCap;
 
 /** Open spots until the tournament starts, then where the event stands. */
-export function eventBadge(e: HomeEvent, tournament: HomeState): Badge {
+export function eventBadge(e: Pick<HomeEvent, "state" | "entryCap" | "teams">, tournament: HomeState): Badge {
   if (e.state === "live") return { label: "Live", tone: "live" };
   if (e.state === "completed") return { label: "Completed", tone: "success" };
   if (tournament === "cancelled") return { label: "Cancelled", tone: "danger" };

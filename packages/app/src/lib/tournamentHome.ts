@@ -2,6 +2,7 @@ import type { MatchCardProps } from "@volleyxp/core";
 import { matchCards, matchName, type StageData, type StageMatch } from "./stageView";
 import { poolFinished, poolStandings } from "./poolStandings";
 import { bracketPlacings, isPools, type FlowStage } from "./stageFlow";
+import { eventFinished, type EventSummary } from "./eventSummary";
 import { LIVE_POLL_MS, REGISTRATION_POLL_MS } from "./pollInterval";
 
 // What a tournament's page works out from its events and their matches (Squilp's 0155).
@@ -57,6 +58,12 @@ export interface HomePlace {
   name: string;
   seed: number | null;
 }
+
+/** Where a published event stands. */
+export function eventState(status: keyof typeof eventStates, stages: EventSummary["stages"]): EventState {
+  return eventFinished({ status, stages }) ? "completed" : eventStates[status];
+}
+const eventStates = { DRAFT: "published", PUBLISHED: "published", REGISTRATION: "open", SEEDING: "closed", IN_PROGRESS: "live", COMPLETED: "completed" } as const;
 
 /**
  * Where the whole tournament stands. It is live from its first match until every event is

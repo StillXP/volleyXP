@@ -1,4 +1,4 @@
-import { Avatar, IconButton, Sheet, SideNavigation } from '@squilp/react';
+import { Avatar, IconButton, Menu, Sheet, SideNavigation } from '@squilp/react';
 import textStyles from '@squilp/tokens/text-styles.module.css';
 import { siteHeaderWords, type SiteHeaderProps as SharedSiteHeaderProps } from '@volleyxp/core';
 import { useState, type MouseEvent, type ReactNode } from 'react';
@@ -11,10 +11,11 @@ const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).j
 // The bar across the top of VolleyXP (0158): its name, the main places as links
 // in a navigation landmark, and Sign in or the account. On a phone the places
 // move into a Sheet from the side (0157), which a menu button opens. The page
-// places the header; it does not stick.
+// places the header; it does not stick. The account's picture opens a menu:
+// Menu's trigger has to be a Squilp button, so one lies over the picture.
 export function SiteHeader({ places, value, account, accountLoading = false, signInHref, onNavigate }: SiteHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const link = (href: string, className: string | undefined, children: ReactNode, rest: { 'aria-label'?: string; 'aria-current'?: 'page' } = {}) => (
+  const link = (href: string, className: string | undefined, children: ReactNode, rest: { 'aria-current'?: 'page' } = {}) => (
     <a
       {...rest}
       href={href}
@@ -47,7 +48,16 @@ export function SiteHeader({ places, value, account, accountLoading = false, sig
         {accountLoading
           ? null
           : account
-            ? link(account.href, styles.person, <Avatar name={account.name} src={account.image} shape="square" decorative />, { 'aria-label': siteHeaderWords.account(account.name) })
+            ? (
+              <div className={styles.person}>
+                <Avatar name={account.name} src={account.image} shape="square" decorative />
+                <Menu
+                  label={siteHeaderWords.account(account.name)}
+                  trigger={<IconButton icon="menu" label={siteHeaderWords.account(account.name)} />}
+                  items={account.items.map((item) => (item.href && !item.onPress && onNavigate ? { ...item, onPress: () => onNavigate(item.href!) } : item))}
+                />
+              </div>
+            )
             : link(signInHref, cx(styles.signIn, textStyles['label-md']), siteHeaderWords.signIn)}
       </div>
       <Sheet title={siteHeaderWords.name} side="start" open={menuOpen} onOpenChange={setMenuOpen}>

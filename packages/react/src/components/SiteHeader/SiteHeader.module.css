@@ -67,9 +67,18 @@
 }
 
 .person {
+  position: relative;
   display: flex;
-  text-decoration: none;
-  border-radius: var(--squilp-radius-control);
+}
+
+/* The button that opens the menu covers the picture, which stands in for its icon. */
+.person > button {
+  position: absolute;
+  inset: 0;
+}
+
+.person > button > svg {
+  visibility: hidden;
 }
 
 .signIn {
@@ -90,7 +99,6 @@
 }
 
 .name:focus-visible,
-.person:focus-visible,
 .signIn:focus-visible {
   outline: var(--squilp-border-width-thick) solid var(--squilp-color-border-focus);
   outline-offset: var(--squilp-border-width-thick);

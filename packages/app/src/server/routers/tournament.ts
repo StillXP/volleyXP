@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertLocationOwner, assertTournamentOwner } from "../ownership";
 import { formattedTextMaxLength } from "@volleyxp/core";
+import { loadMine, loadResults } from "../dashboard";
 import { loadHome } from "../tournamentHome";
 import { loadMatches } from "../tournamentMatches";
 import { loadTeams } from "../tournamentTeams";
@@ -53,20 +54,12 @@ export const tournamentRouter = router({
     })
   ),
 
-  // Just what the dashboard lists. A select, not an include: with every event column,
-  // the type is deep enough to hit TypeScript's instantiation limit in the client.
-  getMine: protectedProcedure.query(({ ctx }) =>
-    ctx.prisma.tournament.findMany({
-      where: { ownerId: ctx.userId },
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        name: true,
-        status: true,
-        events: { orderBy: { createdAt: "asc" }, select: { id: true, name: true } },
-      },
-    })
-  ),
+  // The tournaments the caller runs, and the teams they are on.
+  getMine: protectedProcedure.query(({ ctx }) => loadMine(ctx.prisma, ctx.userId)),
+
+  // How the caller finished in every event that is over. On its own, as it reads every
+  // match of those events and they no longer change.
+  getMyResults: protectedProcedure.query(({ ctx }) => loadResults(ctx.prisma, ctx.userId)),
 
   // What a tournament's page shows anyone.
   getById: publicProcedure.input(z.object({ id: z.string() })).query(({ ctx, input }) => loadHome(ctx.prisma, input.id)),

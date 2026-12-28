@@ -33,9 +33,9 @@ export const isPools = (type: FlowStage["type"]) => type === "POOL_PLAY" || type
 
 /**
  * A bracket's teams from the winner down, or null until its final is played. Teams that
- * went out in the same round are in seed order.
+ * went out in the same round are together, in seed order.
  */
-export function bracketPlacings(matches: FlowMatch[]): string[] | null {
+export function bracketExits(matches: FlowMatch[]): string[][] | null {
   const keys = matches.map((m) => m.bracketKey);
   const exits = matches.map((match) => ({ match, place: bracketPlace(match.bracketKey, keys) }));
   const final = exits.find(({ place }) => place?.side === "winners" && place.roundsFromEnd === 0)?.match;
@@ -46,8 +46,12 @@ export function bracketPlacings(matches: FlowMatch[]): string[] | null {
     .filter(({ match }) => match !== final && match.winnerId && !match.nextLoserMatchId)
     .map(({ match, place }) => ({ id: loser(match)!, round: place?.roundsFromEnd ?? 0 }))
     .sort((a, b) => a.round - b.round || seeds.indexOf(a.id) - seeds.indexOf(b.id));
-  return [final.winnerId, loser(final)!, ...out.map((t) => t.id)];
+  const rounds = [...new Set(out.map((t) => t.round))];
+  return [[final.winnerId], [loser(final)!], ...rounds.map((round) => out.filter((t) => t.round === round).map((t) => t.id))];
 }
+
+/** The same with no groups: every team in its own place. */
+export const bracketPlacings = (matches: FlowMatch[]): string[] | null => bracketExits(matches)?.flat() ?? null;
 
 /** Everyone a stage has finished with, best first, or null while it is still being played. */
 function outcome(stage: FlowStage): (IncomingTeam & { place: number })[] | null {

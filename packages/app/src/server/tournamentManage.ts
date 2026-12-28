@@ -4,7 +4,7 @@ import type { Prisma } from "../generated/prisma/client";
 import { formattedTextMaxLength } from "@volleyxp/core";
 import { byName } from "../lib/courts";
 import { daysBetween, fromDay, toDay } from "../lib/days";
-import { matchTitle } from "../lib/stageProgress";
+import { loadPlay, loadTally } from "./eventPlay";
 
 type Tx = Prisma.TransactionClient;
 
@@ -90,32 +90,8 @@ export async function loadManaged(db: Tx, id: string) {
       },
     },
   });
-  const inTournament = { stage: { event: { tournamentId: id } } };
-  const [counts, finals, holding] = await Promise.all([
-    db.match.groupBy({ by: ["stageId", "status"], where: inTournament, _count: { _all: true } }),
-    // The final of a bracket that feeds no other stage: it's the match nobody goes on from.
-    db.match.findMany({
-      where: { bracketKey: { not: null }, nextWinnerMatchId: null, status: "COMPLETED", stage: { event: { tournamentId: id }, next: { none: {} } } },
-      orderBy: { stage: { order: "asc" } },
-      select: { winner: { select: { name: true } }, stage: { select: { eventId: true } } },
-    }),
-    db.match.count({ where: venueMatches(id) }),
-  ]);
-  // The stages with a match on, to name one for each event.
-  const live = await db.stage.findMany({
-    where: { event: { tournamentId: id }, matches: { some: { status: "IN_PROGRESS" } } },
-    orderBy: { order: "asc" },
-    select: { eventId: true, type: true, pools: { select: { id: true, name: true } }, matches: { orderBy: { bracketPosition: "asc" }, select: { status: true, bracketKey: true, poolId: true, team1Id: true, team2Id: true } } },
-  });
-  const nowIn = (eventId: string) => {
-    const stage = live.find((s) => s.eventId === eventId);
-    const match = stage?.matches.find((m) => m.status === "IN_PROGRESS");
-    return stage && match ? matchTitle(stage.type, match, stage.matches, stage.pools) : null;
-  };
-  const tally = (stageId: string, over: boolean) =>
-    counts
-      .filter((c) => c.stageId === stageId && (!over || c.status === "COMPLETED" || c.status === "CANCELLED"))
-      .reduce((sum, c) => sum + c._count._all, 0);
+  const inTournament = { tournamentId: id };
+  const [tally, play, holding] = await Promise.all([loadTally(db, inTournament), loadPlay(db, inTournament), db.match.count({ where: venueMatches(id) })]);
   const { location, startDate, endDate, owner, events, courts, ...rest } = tournament;
   const used = new Set(courts.map((c) => c.courtId));
   const atVenue = (location?.courts ?? []).sort(byName);
@@ -135,9 +111,8 @@ export async function loadManaged(db: Tx, id: string) {
       // Only the stages that don't use all of them
       stageCourts: stages.filter((s) => s.courts.length > 0).map((s) => ({ stageId: s.id, courtIds: s.courts.map((c) => c.courtId) })),
       teams: _count.teams,
-      stages: stages.map((s) => ({ type: s.type, matches: tally(s.id, false), done: tally(s.id, true) })),
-      winner: finals.find((f) => f.stage.eventId === event.id)?.winner?.name ?? null,
-      now: nowIn(event.id),
+      stages: stages.map((s) => ({ type: s.type, ...tally(s.id) })),
+      ...play(event.id),
     })),
   };
 }

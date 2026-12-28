@@ -32,10 +32,25 @@ export const SignedOut: Story = {
 };
 
 export const SignedIn: Story = {
-  args: { account: { name: 'Dana Whitfield', href: '/dashboard' } },
+  args: {
+    account: {
+      name: 'Dana Whitfield',
+      items: [
+        { key: 'tournaments', label: 'Your tournaments', href: '/dashboard' },
+        { key: 'mode', label: 'Use light mode', onPress: fn() },
+        { key: 'sign-out', label: 'Sign out', onPress: fn() },
+      ],
+    },
+  },
   play: async ({ canvas, args, userEvent }) => {
     await expect(canvas.queryByRole('link', { name: 'Sign in' })).toBeNull();
-    await userEvent.click(canvas.getByRole('link', { name: 'Your account, Dana Whitfield' }));
+    const picture = canvas.getByRole('button', { name: 'Your account, Dana Whitfield' });
+    await userEvent.click(picture);
+    await expect(picture).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(await canvas.findByRole('menuitem', { name: 'Sign out' }));
+    await expect(args.account!.items[2]!.onPress).toHaveBeenCalledOnce();
+    await userEvent.click(picture);
+    await userEvent.click(await canvas.findByRole('menuitem', { name: 'Your tournaments' }));
     await expect(args.onNavigate).toHaveBeenCalledWith('/dashboard');
   },
 };

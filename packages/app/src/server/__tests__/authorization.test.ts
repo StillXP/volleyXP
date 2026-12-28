@@ -43,6 +43,7 @@ function setup(userId: string | null) {
       create: vi.fn(async () => ({})),
       update: vi.fn(async () => ({})),
     },
+    teamMember: { findMany: vi.fn(async () => []) },
     pool: { count: vi.fn(async () => 1) },
     // By default every requested team is in the pool.
     stageLink: { findFirst: vi.fn(async () => null) },
@@ -155,10 +156,13 @@ describe("match.create pool and court validation", () => {
 });
 
 describe("tournament listings", () => {
-  it("getMine only asks for the caller's tournaments", async () => {
+  it("getMine only asks for the caller's tournaments and teams", async () => {
     const { caller, prisma } = setup(OWNER);
     await caller.tournament.getMine();
     expect(prisma.tournament.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { ownerId: OWNER } }));
+    await caller.tournament.getMyResults();
+    expect(prisma.teamMember.findMany).toHaveBeenCalledTimes(2);
+    for (const [query] of prisma.teamMember.findMany.mock.calls as unknown as [{ where: object }][]) expect(query.where).toMatchObject({ userId: OWNER });
   });
 
   it("getMine rejects signed-out callers", async () => {
