@@ -31,6 +31,8 @@ export interface BracketProps {
    * @default Bracket
    */
   label?: string;
+  /** A line under each round's name, such as how its matches are played, by the id of its first match. */
+  roundNote?: (matchId: string) => string | undefined;
 }
 
 export const bracketSections = ['main', 'winners', 'losers'] as const;

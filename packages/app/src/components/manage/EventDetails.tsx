@@ -32,7 +32,7 @@ export function EventDetails() {
           if (name.trim() === e.name) setName(e.name);
           else patch("the name", { name: name.trim() }, { name: e.name });
         }} />
-      <FormattedTextField label="Description" value={about} onValueChange={setAbout}
+      <FormattedTextField label="Description" rows={3} value={about} onValueChange={setAbout}
         onBlur={() => { if (about.trim() !== (e.description ?? "")) patch("the description", { description: about }, { description: e.description }); }} />
       {choices ? (
         <>

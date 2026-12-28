@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Heading, Icon, Link, SearchField, Select, Text } from "@squilp/react";
+import { Badge, Button, Icon, Link, SearchField, Select, Text } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
 import { Bracket, MatchCard, StandingsTable } from "@volleyxp/react";
 import type { MatchCardProps } from "@volleyxp/core";
@@ -9,7 +9,8 @@ import { toBracketView } from "../../lib/bracketView";
 import { addDays, shortDay } from "../../lib/days";
 import type { StageFormat } from "../../lib/eventFormat";
 import { linkLabel, planFormat } from "../../lib/formatPlan";
-import { stageSetsText, stageTypeNames } from "../../lib/formatText";
+import { setsText, stageSetsText, stageTypeNames } from "../../lib/formatText";
+import { bracketPlace, rulesFor } from "../../lib/matchFormat";
 import type { ScoringRules } from "../../lib/matchRules";
 import { poolFinished, poolStandings } from "../../lib/poolStandings";
 import type { EnteredScore } from "../../lib/scoreSheet";
@@ -59,12 +60,10 @@ interface Props {
   onConfirm: (teamIds: string[]) => Promise<boolean>;
   onClear: () => Promise<boolean>;
   onScore: (match: StageMatch, score: EnteredScore, said: string) => Promise<string | null>;
-  /** More to do with a stage that is being played, such as playing it by itself in the preview. */
-  children?: React.ReactNode;
 }
 
 /** One stage of an event: who plays in it, then its matches, with scores to enter and the pools or bracket. */
-export function StagePage({ stages, current, entrants, rules, days, states, data, incoming, stageHref, onStage, arrival, onBack, onRegistration, onSettings, onConfirm, onClear, onScore, children }: Props) {
+export function StagePage({ stages, current, entrants, rules, days, states, data, incoming, stageHref, onStage, arrival, onBack, onRegistration, onSettings, onConfirm, onClear, onScore }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   const [scoring, setScoring] = useState<StageMatch | null>(null);
   const [busy, setBusy] = useState(false);
@@ -102,7 +101,7 @@ export function StagePage({ stages, current, entrants, rules, days, states, data
   const scoreButton = (match: StageMatch) => canScore(match) ? (
     <Button variant="secondary" size="sm" onPress={() => setScoring(match)}>{match.games.length > 0 || match.status === "COMPLETED" ? "Update score" : "Enter score"}</Button>
   ) : null;
-  const link = (key: string) => <Link href={stageHref?.(key) ?? `#${key}`} onPress={() => onStage(key, "name")}>{stages.find((s) => s.key === key)!.name}</Link>;
+  const link = (key: string) => <Link variant="subtle" href={stageHref?.(key) ?? `#${key}`} onPress={() => onStage(key, "name")}>{stages.find((s) => s.key === key)!.name}</Link>;
 
   const parents = plans.get(current)!.parents;
   const goesTo = [...new Set(stage.next.map((l) => l.to))];
@@ -121,11 +120,11 @@ export function StagePage({ stages, current, entrants, rules, days, states, data
             <Text color="muted" variant="body-sm">{[days.count > 1 && `Day ${stage.day}`, stageTypeNames[stage.type], stageSetsText(stage.matchFormat, rules), filled && `${played} of ${plural(data.matches.length, "match", "matches")} played`].filter(Boolean).join(" · ")}</Text>
           </div>
           <p className={cx(styles.muted, textStyles["body-sm"])}>
-            {first ? <>Teams come from <Link href="#registration" onPress={onRegistration}>registration</Link>. </> : parents.length > 0 ? <>Teams: {parents.map((p, i) => <Fragment key={p}>{i > 0 ? " and " : ""}{linkLabel(stages.find((s) => s.key === p)!, current)} in {link(p)}</Fragment>)}. </> : null}
+            {first ? <>Teams come from <Link variant="subtle" href="#registration" onPress={onRegistration}>registration</Link>. </> : parents.length > 0 ? <>Teams: {parents.map((p, i) => <Fragment key={p}>{i > 0 ? " and " : ""}{linkLabel(stages.find((s) => s.key === p)!, current)} in {link(p)}</Fragment>)}. </> : null}
             {goesTo.length > 0 ? <>Going on: {goesTo.map((to, i) => <Fragment key={to}>{i > 0 ? ", " : ""}{linkLabel(stage, to)} to {link(to)}</Fragment>)}.</> : null}
           </p>
         </div>
-        {onSettings ? <Button variant="secondary" iconStart="settings" onPress={onSettings}>Settings</Button> : null}
+        {onSettings ? <Button variant="secondary" onPress={onSettings}>Settings</Button> : null}
       </div>
 
       {!data ? <Text color="muted">Loading the stage…</Text> : !filled ? (
@@ -138,11 +137,10 @@ export function StagePage({ stages, current, entrants, rules, days, states, data
               <Button variant="secondary" size="sm" loading={busy} onPress={() => void run(onClear)}>Clear teams</Button>
             </div>
           ) : null}
-          {children}
           <Focus stage={stage} data={data} cards={cards} scoreButton={scoreButton} />
           {isPools(stage.type)
             ? <Pools stage={stage} stages={stages} rules={rules} data={data} cards={cards} scoreButton={scoreButton} />
-            : <BracketSection stage={stage} data={data} scoreButton={scoreButton} />}
+            : <BracketSection stage={stage} rules={rules} data={data} scoreButton={scoreButton} />}
         </>
       )}
       <ScoreDialog match={scoring} title={scoring && data ? matchName(stage.type, scoring, data) : "Score"} stageName={stage.name} onClose={closeScore} onSave={onScore} />
@@ -167,7 +165,7 @@ function Incoming({ incoming, first, pools, busy, onConfirm }: { incoming: Incom
   if (waitingFor.length > 0) return <Text color="muted">{`Its teams are known once ${waitingFor.join(" and ")} ${waitingFor.length > 1 ? "finish" : "finishes"}.`}</Text>;
   return (
     <section className={styles.section} aria-labelledby="incoming">
-      <h3 id="incoming" className={textStyles["heading-xs"]}>{first ? "Teams" : "Teams moving on"}</h3>
+      <h3 id="incoming" className={textStyles["label-lg"]}>{first ? "Teams" : "Teams moving on"}</h3>
       {problem ? <p className={cx(styles.warning, textStyles["body-md"])}><Icon name="warning" size="sm" /> {problem}.</p> : (
         <Text color="muted">
           {`Check these ${plural(teams.length, "team")}, in seed order, then confirm to make the ${pools ? "pools and matches" : "bracket"}.${first ? " That closes registration." : ""}`}
@@ -196,7 +194,7 @@ function Focus({ stage, data, cards, scoreButton }: Playing) {
   if (places) {
     return (
       <section className={styles.section} aria-labelledby="places">
-        <h3 id="places" className={textStyles["heading-xs"]}>Final places</h3>
+        <h3 id="places" className={textStyles["label-lg"]}>Final places</h3>
         <dl className={styles.places}>
           {(["Winner", "Runner-up"] as const).map((label, i) => <div key={label}><dt className={cx(styles.muted, textStyles["body-sm"])}>{label}</dt><dd className={textStyles["heading-xs"]}>{places[i]}</dd></div>)}
         </dl>
@@ -207,7 +205,7 @@ function Focus({ stage, data, cards, scoreButton }: Playing) {
   if (now.length === 0 && !next) return null;
   return (
     <section className={styles.section} aria-labelledby="focus">
-      <h3 id="focus" className={textStyles["heading-xs"]}>{now.length > 0 && next ? "Now and next" : next ? "Next" : "Now"}</h3>
+      <h3 id="focus" className={textStyles["label-lg"]}>{now.length > 0 && next ? "Now and next" : next ? "Next" : "Now"}</h3>
       <ul className={styles.matches}>
         {[...now, ...(next ? [next] : [])].map((m) => <Match key={m.id} card={cards.get(m.id)!} title={matchName(stage.type, m, data)}>{scoreButton(m)}</Match>)}
       </ul>
@@ -238,7 +236,7 @@ function Pools({ stage, stages, rules, data, cards, scoreButton }: Playing & { s
   };
   return (
     <section className={styles.section} aria-labelledby="pools">
-      <h3 id="pools" className={textStyles["heading-xs"]}>Pools</h3>
+      <h3 id="pools" className={textStyles["label-lg"]}>Pools</h3>
       {data.pools.length > 8 ? (
         <div className={styles.pick}>
           <SearchField label="Find a team" value={query} onValueChange={setQuery} />
@@ -249,7 +247,7 @@ function Pools({ stage, stages, rules, data, cards, scoreButton }: Playing & { s
         const matches = data.matches.filter((m) => m.poolId === pool.id);
         return (
           <section key={pool.id} aria-labelledby={`pool-${pool.id}`} className={styles.pool}>
-            <Heading level={4} size="xs"><span id={`pool-${pool.id}`}>{pool.name}</span></Heading>
+            <h4 id={`pool-${pool.id}`} className={textStyles["label-lg"]}>{pool.name}</h4>
             <StandingsTable caption={`${pool.name} standings`} hideCaption
               teams={poolStandings(pool.teams, matches).map(({ teamId, name, rank, wins, losses, draws: drawn, setsWon, setsLost }) => {
                 const next = finished ? destination(rank) : undefined;
@@ -263,14 +261,15 @@ function Pools({ stage, stages, rules, data, cards, scoreButton }: Playing & { s
   );
 }
 
-function BracketSection({ stage, data, scoreButton }: Omit<Playing, "cards">) {
+function BracketSection({ stage, rules, data, scoreButton }: Omit<Playing, "cards"> & { rules: ScoringRules }) {
   const { teams, matchData } = useMemo(() => toBracketView(data.matches), [data]);
+  const keys = data.matches.map((m) => m.bracketKey);
   return (
     <section className={styles.section} aria-labelledby="bracket">
-      <h3 id="bracket" className={textStyles["heading-xs"]}>Bracket</h3>
-      <Text color="muted" variant="body-sm">Open a match to enter or change its score.</Text>
+      <h3 id="bracket" className={textStyles["label-lg"]}>Bracket</h3>
       <div className={styles.bracket}>
         <Bracket teams={teams} matches={matchData} format={stage.type === "DOUBLE_ELIM" ? "double" : "single"} label={stage.name}
+          roundNote={(key) => setsText(rulesFor(stage.matchFormat, rules, bracketPlace(key, keys)))}
           renderMatchActions={(key) => { const match = data.matches.find((m) => m.bracketKey === key); return match ? scoreButton(match) : null; }} />
       </div>
     </section>

@@ -52,6 +52,10 @@
   white-space: nowrap;
 }
 
+.roundNote {
+  text-transform: none;
+}
+
 .slots {
   display: flex;
   flex: 1;
@@ -165,6 +169,10 @@
 
   .pagerName {
     text-align: center;
+  }
+
+  .pagerNote {
+    display: block;
   }
 
   .scroll {

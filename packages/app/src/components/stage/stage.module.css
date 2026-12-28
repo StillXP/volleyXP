@@ -20,7 +20,7 @@
   min-inline-size: 0;
 }
 
-.page :is(h2, h3) {
+.page :is(h2, h3, h4) {
   margin: 0;
 }
 
@@ -39,6 +39,8 @@
 
 /* The button's own padding sits outside the column, so its icon lines up with what is under it. */
 .back {
+  margin-block-start: calc(-1 * var(--squilp-space-inset-sm));
+  margin-block-end: calc(-1 * var(--squilp-space-inset-sm));
   margin-inline-start: calc(-1 * var(--squilp-space-inset-md));
 }
 
@@ -91,7 +93,8 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: var(--squilp-space-stack-lg) var(--squilp-space-inline-md);
   margin: 0;
-  padding: 0;
+  /* Room for the match's short id, which hangs over the start of its card. */
+  padding: 0 0 0 var(--squilp-space-inline-md);
   list-style: none;
 }
 
@@ -100,7 +103,13 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--squilp-space-stack-sm);
-  max-inline-size: 22rem;
+}
+
+@media (min-width: 40rem) {
+  .matches {
+    grid-template-columns: repeat(auto-fill, var(--squilp-size-card-sm));
+    column-gap: var(--squilp-space-8);
+  }
 }
 
 .match > :first-child {
@@ -143,6 +152,7 @@
 
 .bracket {
   padding: var(--squilp-space-inset-md);
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
   border-radius: var(--squilp-radius-container);
   background-color: var(--squilp-color-background-raised);
 }

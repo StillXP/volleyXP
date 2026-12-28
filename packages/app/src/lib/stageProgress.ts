@@ -21,6 +21,15 @@ export interface StageProgress {
 
 export type ProgressMatch = FlowMatch;
 
+/** "Pool A" or "Losers final": what one match of a stage is called on its own. */
+export function matchTitle(type: FlowStage["type"], match: Pick<FlowMatch, "poolId" | "bracketKey">, matches: Pick<FlowMatch, "bracketKey" | "team1Id" | "team2Id">[], pools: { id: string; name: string }[]): string {
+  if (match.poolId) return pools.find((p) => p.id === match.poolId)?.name ?? "Pool";
+  const double = type === "DOUBLE_ELIM";
+  const place = bracketPlace(match.bracketKey, matches.map((m) => m.bracketKey));
+  // "Semifinals" names the round, and this is one match of it.
+  return place ? roundName(double, place, bracketRounds(bracketSeeds(matches)?.length ?? 0, double)).replace(/finals$/, "final") : "Match";
+}
+
 export function stageProgress(stage: Pick<FlowStage, "type" | "pools"> & { matches: ProgressMatch[] }, nameOf: (teamId: string) => string): StageProgress {
   const { matches } = stage;
   const over = (m: ProgressMatch) => m.status === "COMPLETED" || m.status === "CANCELLED";
@@ -38,13 +47,6 @@ export function stageProgress(stage: Pick<FlowStage, "type" | "pools"> & { match
 
   const ready = matches.filter((m) => m.team1Id && m.team2Id);
   const now = ready.find((m) => m.status === "IN_PROGRESS") ?? ready.find((m) => m.status === "SCHEDULED");
-  const title = (m: ProgressMatch) => {
-    if (m.poolId) return pools.find((p) => p.id === m.poolId)?.name ?? "Pool";
-    const double = stage.type === "DOUBLE_ELIM";
-    const place = bracketPlace(m.bracketKey, matches.map((x) => x.bracketKey));
-    // "Semifinals" names the round, and this is one match of it.
-    return place ? roundName(double, place, bracketRounds(seeds?.length ?? 0, double)).replace(/finals$/, "final") : "Match";
-  };
   return {
     state: matches.length > 0 && played === matches.length ? "finished" : "live",
     matches: matches.length,
@@ -57,6 +59,6 @@ export function stageProgress(stage: Pick<FlowStage, "type" | "pools"> & { match
       ),
     },
     winner: winner && nameOf(winner),
-    current: now ? { title: title(now), live: now.status === "IN_PROGRESS", teams: [nameOf(now.team1Id!), nameOf(now.team2Id!)], sets: sets(now) } : null,
+    current: now ? { title: matchTitle(stage.type, now, matches, pools), live: now.status === "IN_PROGRESS", teams: [nameOf(now.team1Id!), nameOf(now.team2Id!)], sets: sets(now) } : null,
   };
 }

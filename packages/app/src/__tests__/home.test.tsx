@@ -47,9 +47,9 @@ describe("home page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "VolleyXP" })).toBeTruthy();
   });
 
-  it("links to the event editor preview", () => {
+  it("links to where tournaments are run", () => {
     render(<HomePage />);
-    expect(screen.getByRole("link", { name: "Open the preview" }).getAttribute("href")).toBe("/preview");
+    expect(screen.getByRole("link", { name: "Go to your tournaments" }).getAttribute("href")).toBe("/dashboard");
   });
 
   it("has its own title and description", () => {

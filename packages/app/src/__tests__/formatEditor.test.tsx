@@ -55,7 +55,7 @@ describe("one stage", () => {
     await userEvent.clear(field("Stage name"));
     await userEvent.type(field("Stage name"), "Morning pools{Enter}");
     expect(stage("pools").name).toBe("Morning pools");
-    await userEvent.selectOptions(field("Most in a pool"), "8");
+    await userEvent.selectOptions(field("Max teams per pool"), "8");
     expect(panel().getByText("16 teams make 2 pools of 8.")).toBeTruthy();
     await userEvent.selectOptions(field("Length"), "2");
     expect(field("Last set").disabled).toBe(true);

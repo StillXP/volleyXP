@@ -100,8 +100,8 @@ export function ManageEvent({ id, children }: { id: string; children: React.Reac
         note={edits.state === "failed" ? "" : edits.message}
         actions={[
           { key: "undo", label: "Undo", onPress: () => void edits.undo(), disabled: !edits.canUndo || edits.state === "saving" },
-          ...(first && !event.locked && stageId !== first.id ? [{ key: "start", label: "Start event", onPress: () => router.push(`${href("format")}/${first.id}`) }] : []),
-          { key: "page", label: "View event page", onPress: () => router.push(`/event/${id}`) },
+          ...(first && !event.locked && stageId !== first.id ? [{ key: "start", label: "Start event", more: event.status !== "SEEDING", onPress: () => router.push(`${href("format")}/${first.id}`) }] : []),
+          { key: "page", label: "View event page", more: true, onPress: () => router.push(`/event/${id}`) },
         ]}
         primaryAction={canOpen ? {
           key: "registration",

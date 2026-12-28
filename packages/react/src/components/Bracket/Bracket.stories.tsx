@@ -74,6 +74,15 @@ export const DoubleElimination: Story = {
   },
 };
 
+// A line under each round's name, here for how its matches are played.
+export const RoundNotes: Story = {
+  args: { roundNote: (matchId) => (matchId.startsWith('r1-') ? '1 set to 28' : 'Best of 3 to 21') },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('1 set to 28', { selector: '[class*="roundNote"]' })).toBeVisible();
+    await expect(canvas.getAllByText('Best of 3 to 21')).toHaveLength(2);
+  },
+};
+
 export const Byes: Story = {
   args: { teams: demoTeams(13), matches: [] },
 };

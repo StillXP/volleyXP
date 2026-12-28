@@ -50,7 +50,7 @@ interface Props {
   edit?: Editing;
   /** Opens the saved templates. */
   onTemplates?: () => void;
-  /** Opens a stage's own page, from its card once it's open. */
+  /** Opens a stage's own page, from its card once it's open or has its teams. */
   onManage?: (key: string) => void;
 }
 
@@ -162,8 +162,11 @@ function Canvas(props: Shared) {
       <div ref={world} className={styles.world}>
         <svg className={styles.links} aria-hidden="true" viewBox={`${bounds.left} ${bounds.top} ${width} ${height}`}
           style={{ insetInlineStart: rem(bounds.left), insetBlockStart: rem(bounds.top), inlineSize: rem(width), blockSize: rem(height) }}>
-          <defs><marker id="format-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8Z" /></marker></defs>
-          {layout.links.map((l) => <path key={`${l.from}>${l.to}`} d={l.path} markerEnd="url(#format-arrow)" className={edit?.picked.some((key) => key === l.from || key === l.to) ? styles.hot : undefined} />)}
+          <defs><marker id="format-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8Z" /></marker><marker id="format-arrow-hot" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path className={styles.hot} d="M0 0L8 4L0 8Z" /></marker></defs>
+          {layout.links.map((l) => {
+            const hot = edit?.picked.some((key) => key === l.from || key === l.to);
+            return <path key={`${l.from}>${l.to}`} d={l.path} markerEnd={`url(#format-arrow${hot ? "-hot" : ""})`} className={hot ? styles.hot : undefined} />;
+          })}
           {line ? (({ x, width: w, y, height: h }) => <path className={cx(styles.hot, styles.dragged)} d={`M${x + w} ${y + h / 2}C${x + w + 60} ${y + h / 2} ${line.x - 60} ${line.y} ${line.x} ${line.y}`} />)(at.get(line.from)!) : null}
         </svg>
         {shownDays.map((day) => {

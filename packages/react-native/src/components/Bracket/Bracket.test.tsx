@@ -30,6 +30,14 @@ describe('Bracket', () => {
     expect(screen.queryByRole('button', { name: 'Next round' })).toBeNull();
   });
 
+  test('a note goes under each round, asked for by its first match', async () => {
+    const note = (id: string) => (id === 'r1-m1' ? '1 set to 28' : 'Best of 3 to 21');
+    await render(<Bracket teams={teams} roundNote={note} />);
+    expect(screen.getByText('1 set to 28')).toBeTruthy();
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Next round' }));
+    expect(screen.getByText('Best of 3 to 21')).toBeTruthy();
+  });
+
   test('a match opens its details, with where its winner and loser go, and View moves them on', async () => {
     await render(<Bracket teams={teams} matches={matches} />);
     const user = userEvent.setup();

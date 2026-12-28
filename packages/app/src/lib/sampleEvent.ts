@@ -13,8 +13,8 @@ import { stageProgress, type StageProgress } from "./stageProgress";
 import { planBracket } from "../server/bracketPlan";
 import { planPools, poolCount } from "../server/poolPlan";
 
-// A made-up event for the preview page. It lives in the browser and saves nothing, but
-// the pools, scores, standings and moving on all come from the code real events use.
+// A made-up event for tests. It saves nothing, but the pools, scores, standings and
+// moving on all come from the code real events use.
 
 type Slot = { key: string; slot: 1 | 2 };
 

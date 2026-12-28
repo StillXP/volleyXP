@@ -62,9 +62,9 @@ describe("the format canvas", () => {
 
   it("fits everything, then zooms and moves by button, key, wheel and drag", async () => {
     view();
-    expect(zoom()).toBe(1.1);
+    expect(zoom()).toBe(1);
     await userEvent.click(screen.getByRole("button", { name: "Zoom out" }));
-    expect(screen.getByText("88%")).toBeTruthy();
+    expect(screen.getByText("80%")).toBeTruthy();
 
     const [x, y] = shift();
     fireEvent.keyDown(canvas(), { key: "ArrowRight" });
@@ -89,7 +89,7 @@ describe("the format canvas", () => {
     const fit = screen.getByRole("button", { name: "Fit" });
     act(() => void fit.dispatchEvent(Object.assign(new MouseEvent("pointerdown", { bubbles: true, button: 0 }), { pointerId: 1 })));
     fireEvent.click(fit, { detail: 1 });
-    expect(zoom()).toBe(1.1);
+    expect(zoom()).toBe(1);
   });
 
   it("doesn't open a card that was only dragged", () => {
@@ -122,6 +122,17 @@ describe("the format canvas", () => {
     expect(within(card("Pools").getAllByRole("table")[0]!).getAllByRole("rowheader")).toHaveLength(4);
     expect(card("Gold bracket").getAllByText("won")).toHaveLength(14);
     await expectAccessible(container);
+  });
+
+  it("has a way to each stage's page once it has teams, open or not", async () => {
+    const onManage = vi.fn();
+    view({ progress: sampleProgress(fillSample(startSample(), "pools")), onManage });
+    expect(card("Pools").getByText("Pool A next")).toBeTruthy();
+    await userEvent.click(card("Pools").getByRole("button", { name: "Manage" }));
+    expect(onManage).toHaveBeenCalledWith("pools");
+    expect(card("Gold bracket").queryByRole("button", { name: "Manage" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Expand all" }));
+    expect(screen.getAllByRole("button", { name: "Manage" })).toHaveLength(3);
   });
 
   it("groups stages by day only when the event has more than one", () => {

@@ -12,6 +12,8 @@ export interface EventSummary {
   stages: { type: StageType; matches: number; done: number }[];
   teams: number;
   winner: string | null;
+  /** The match being played, such as "Losers final". */
+  now: string | null;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -66,13 +68,13 @@ export function tournamentBadge(status: string): StatusBadge {
 export const eventShape = (e: EventSummary, tournamentStart: string | null) =>
   [teamSizeName(e.teamSize), formatSummary(e.stages), tournamentStart && shortDay(addDays(tournamentStart, e.firstDay - 1))].filter(Boolean).join(" · ");
 
-/** How far it has got: "11 of 16 teams signed up", "24 teams · 79 of 81 matches played" */
+/** How far it has got: "11 of 16 teams signed up", "24 teams · 79 of 81 matches played · Losers final now" */
 export function eventProgress(e: EventSummary) {
   if (eventFinished(e)) return [plural(e.teams, "team"), e.winner && `Won by ${e.winner}`].filter(Boolean).join(" · ");
   if (e.status === "IN_PROGRESS") {
     const all = e.stages.reduce((sum, s) => sum + s.matches, 0);
     const done = e.stages.reduce((sum, s) => sum + s.done, 0);
-    return `${plural(e.teams, "team")} · ${done} of ${plural(all, "match", "matches")} played`;
+    return `${plural(e.teams, "team")} · ${done} of ${plural(all, "match", "matches")} played${e.now ? ` · ${e.now} now` : ""}`;
   }
   if (e.status === "DRAFT" && e.teams === 0) return e.entryCap ? `${plural(e.entryCap, "team")} at most` : "No team limit yet";
   return e.entryCap ? `${e.teams} of ${plural(e.entryCap, "team")} signed up` : `${plural(e.teams, "team")} signed up`;

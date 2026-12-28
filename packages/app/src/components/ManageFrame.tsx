@@ -1,8 +1,9 @@
 "use client";
 
-import { Badge, Button, Link, SideNavigation, TopAppBar, type BadgeProps, type SideNavigationItem } from "@squilp/react";
+import { Badge, Button, IconButton, Link, SideNavigation, TopAppBar, type BadgeProps, type SideNavigationItem } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
 import { useEffect, useRef } from "react";
+import { StageMenu } from "./format/StageMenu";
 import styles from "./ManageFrame.module.css";
 
 export interface FrameAction {
@@ -10,6 +11,8 @@ export interface FrameAction {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  /** Puts it in the bar's More menu on a wide screen. A phone has every action in its menu. */
+  more?: boolean;
 }
 
 interface Props {
@@ -56,7 +59,8 @@ export function ManageFrame({ tournament, title, overline, overlineLink, status,
     const current = row.current?.querySelector<HTMLElement>("[aria-current]");
     if (row.current && current) row.current.scrollLeft = current.offsetLeft - (row.current.clientWidth - current.offsetWidth) / 2;
   }, [section]);
-  const badge = <Badge tone={status.tone} variant={status.solid ? "solid" : "subtle"} size="sm">{status.label}</Badge>;
+  const badge = <Badge tone={status.tone} variant={status.solid ? "solid" : "subtle"} size="sm" showIcon={false}>{status.label}</Badge>;
+  const more = actions.filter((a) => a.more);
   // One of the two shows at a time, so it is announced once.
   const said = note === undefined ? null : <p role="status" className={cx(styles.muted, textStyles["body-sm"])}>{note}</p>;
   return (
@@ -66,7 +70,7 @@ export function ManageFrame({ tournament, title, overline, overlineLink, status,
         <nav ref={row} aria-label="Sections" className={styles.phoneSections}>
           <ul>
             {sections.filter((s) => !s.wideOnly).map(({ key, label, href, onPress }) => {
-              const shared = { className: cx(styles.phoneSection, textStyles["label-md"]), "aria-current": key === section ? ("page" as const) : undefined };
+              const shared = { className: cx(styles.phoneSection, textStyles["label-lg"]), "aria-current": key === section ? ("page" as const) : undefined };
               return (
                 <li key={key}>
                   {href === undefined ? (
@@ -98,12 +102,13 @@ export function ManageFrame({ tournament, title, overline, overlineLink, status,
           </div>
         </div>
         {said}
-        {actions.map((a) => <Button key={a.key} variant="secondary" disabled={a.disabled} onPress={a.onPress}>{a.label}</Button>)}
+        {more.length > 0 ? <StageMenu label="More" trigger={<IconButton icon="more" label={`More for ${title}`} />} items={more.map(({ key, label, onPress, disabled }) => ({ key, label, onPress, disabled }))} /> : null}
+        {actions.filter((a) => !a.more).map((a) => <Button key={a.key} variant="secondary" disabled={a.disabled} onPress={a.onPress}>{a.label}</Button>)}
         {primaryAction ? <Button disabled={primaryAction.disabled} onPress={primaryAction.onPress}>{primaryAction.label}</Button> : null}
       </div>
 
       <div className={cx(styles.content, fill && styles.fill)}>
-        <div className={styles.phoneStatus}>{badge}{said}</div>
+        <div className={styles.phoneStatus}>{said}</div>
         {children}
       </div>
 
