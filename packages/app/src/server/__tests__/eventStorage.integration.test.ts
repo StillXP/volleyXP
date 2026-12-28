@@ -434,7 +434,6 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
     await fill(stageId);
     const [match] = await me.match.getByStage({ stageId });
     await me.match.complete({ id: match!.id, winnerId: match!.team1Id! });
-    await me.event.generateBracket({ eventId, format: "single" });
 
     const visitor = as(null);
     const read = await Promise.all([
@@ -455,8 +454,8 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
 
   it("scores each match by its side and round of the bracket", async () => {
     for (let n = 1; n <= 4; n++) await me.team.create({ eventId, name: `Team ${n}`, seed: n });
-    await me.event.generateBracket({ eventId, format: "double" });
-    const { id: stageId } = await prisma.stage.findFirstOrThrow({ where: { eventId } });
+    const { id: stageId } = await stage(1, { type: "DOUBLE_ELIM" });
+    await fill(stageId);
     const matches = async () => Object.fromEntries((await me.match.getByStage({ stageId })).map((m) => [m.bracketKey, m]));
     // No format of its own yet, so the event's.
     expect((await matches())["r1-m1"]!.rules).toEqual({ bestOf: 1, pointsToWin: 25, pointsToWinLastGame: null });

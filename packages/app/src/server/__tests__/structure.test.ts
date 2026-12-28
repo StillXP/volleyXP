@@ -37,14 +37,6 @@ function setup(userId: string | null) {
     pool: {
       findFirst: ownedFindFirst(ownerOf, () => ({ stageId: "s1" })),
       count: vi.fn(async () => 0),
-      create: vi.fn(async () => ({})),
-      update: vi.fn(async () => ({})),
-      delete: vi.fn(async () => ({})),
-    },
-    poolTeam: {
-      count: vi.fn(async (_args: unknown) => 0),
-      upsert: vi.fn(async () => ({})),
-      deleteMany: vi.fn(async () => ({})),
     },
     team: { count: vi.fn(async (_args: unknown) => 1), findMany: vi.fn(async (_args: unknown) => []), updateMany: vi.fn(async (_args: unknown) => ({})) },
     court: { count: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.length) },
@@ -81,11 +73,6 @@ const guarded: { name: string; call: (c: Caller) => Promise<unknown>; write: (p:
   { name: "stage.update", call: (c) => c.stage.update({ id: "s1", name: "Renamed" }), write: (p) => p.stage.update },
   { name: "stage.delete", call: (c) => c.stage.delete({ id: "s1" }), write: (p) => p.stage.delete },
   { name: "stage.reorder", call: (c) => c.stage.reorder({ eventId: "e1", stageIds: ["s2", "s1"] }), write: (p) => p.stage.update },
-  { name: "pool.create", call: (c) => c.pool.create({ stageId: "s1", name: "Pool A" }), write: (p) => p.pool.create },
-  { name: "pool.rename", call: (c) => c.pool.rename({ id: "p1", name: "Pool B" }), write: (p) => p.pool.update },
-  { name: "pool.delete", call: (c) => c.pool.delete({ id: "p1" }), write: (p) => p.pool.delete },
-  { name: "pool.assignTeam", call: (c) => c.pool.assignTeam({ poolId: "p1", teamId: "tm1" }), write: (p) => p.poolTeam.upsert },
-  { name: "pool.removeTeam", call: (c) => c.pool.removeTeam({ poolId: "p1", teamId: "tm1" }), write: (p) => p.poolTeam.deleteMany },
 ];
 
 describe.each(guarded)("$name", ({ call, write }) => {
@@ -241,73 +228,5 @@ describe("stage.reorder", () => {
       ["s2", 1],
       ["s1", 2],
     ]);
-  });
-});
-
-describe("pool", () => {
-  it("only creates pools on pool-play and round-robin stages", async () => {
-    const { caller, prisma } = setup(OWNER);
-    prisma.stage.findFirst.mockResolvedValue({ id: "s1", type: "SINGLE_ELIM", eventId: "e1" });
-    await expect(caller.pool.create({ stageId: "s1", name: "Pool A" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    expect(prisma.pool.create).not.toHaveBeenCalled();
-  });
-
-  it("won't delete a pool that has matches", async () => {
-    const { caller, prisma } = setup(OWNER);
-    prisma.match.count.mockResolvedValue(1);
-    await expect(caller.pool.delete({ id: "p1" })).rejects.toMatchObject({ code: "CONFLICT" });
-    expect(prisma.pool.delete).not.toHaveBeenCalled();
-  });
-});
-
-describe("pool.assignTeam", () => {
-  it("only accepts a team from the stage's event", async () => {
-    const { caller, prisma } = setup(OWNER);
-    await caller.pool.assignTeam({ poolId: "p1", teamId: "tm1" });
-    expect(prisma.team.count).toHaveBeenCalledWith({ where: { id: "tm1", event: { stages: { some: { id: "s1" } } } } });
-  });
-
-  it("rejects a team from another event", async () => {
-    const { caller, prisma } = setup(OWNER);
-    prisma.team.count.mockResolvedValue(0);
-    await expect(caller.pool.assignTeam({ poolId: "p1", teamId: "tm-elsewhere" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    expect(prisma.poolTeam.upsert).not.toHaveBeenCalled();
-  });
-
-  it("rejects a team that's already in another pool of the stage", async () => {
-    const { caller, prisma } = setup(OWNER);
-    prisma.poolTeam.count.mockResolvedValue(1);
-    await expect(caller.pool.assignTeam({ poolId: "p1", teamId: "tm1" })).rejects.toMatchObject({ code: "CONFLICT" });
-    expect(prisma.poolTeam.count).toHaveBeenCalledWith({
-      where: { teamId: "tm1", poolId: { not: "p1" }, pool: { stageId: "s1" } },
-    });
-    expect(prisma.poolTeam.upsert).not.toHaveBeenCalled();
-  });
-
-  it("rejects a ninth team", async () => {
-    const { caller, prisma } = setup(OWNER);
-    prisma.poolTeam.count.mockImplementation(async (args) => ((args as { where: { pool?: unknown } }).where.pool ? 0 : 8));
-    await expect(caller.pool.assignTeam({ poolId: "p1", teamId: "tm9" })).rejects.toMatchObject({ code: "CONFLICT", message: "A pool holds at most 8 teams" });
-    expect(prisma.poolTeam.count).toHaveBeenCalledWith({ where: { poolId: "p1", teamId: { not: "tm9" } } });
-    expect(prisma.poolTeam.upsert).not.toHaveBeenCalled();
-  });
-
-  it("updates the seed when the team is already in the pool", async () => {
-    const { caller, prisma } = setup(OWNER);
-    await caller.pool.assignTeam({ poolId: "p1", teamId: "tm1", seed: 2 });
-    expect(prisma.poolTeam.upsert).toHaveBeenCalledWith({
-      where: { poolId_teamId: { poolId: "p1", teamId: "tm1" } },
-      update: { seed: 2 },
-      create: { poolId: "p1", teamId: "tm1", seed: 2 },
-    });
-  });
-});
-
-describe("pool.removeTeam", () => {
-  it("won't remove a team that has played in the pool", async () => {
-    const { caller, prisma } = setup(OWNER);
-    prisma.match.count.mockResolvedValue(1);
-    await expect(caller.pool.removeTeam({ poolId: "p1", teamId: "tm1" })).rejects.toMatchObject({ code: "CONFLICT" });
-    expect(prisma.poolTeam.deleteMany).not.toHaveBeenCalled();
   });
 });

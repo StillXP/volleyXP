@@ -1,15 +1,12 @@
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertEventOwner, assertTournamentOwner } from "../ownership";
-import { writeBracket } from "../bracketWrite";
 import { stagesInput } from "../../lib/eventFormat";
 import { loadManagedEvent } from "../eventManage";
 import { loadProgress } from "../eventProgress";
 import { assertNothingFilled } from "../teamAdmin";
 import { loadFormat, saveFormat, saveFormatInput } from "../formatSave";
-import { seedTeams } from "../seeding";
 import { advanceTournament, conflict, lockEvent, promoteWaitlist } from "../registration";
 import { payoutsInput, readPayouts, type Payout } from "../../lib/payouts";
 import { Prisma } from "../../generated/prisma/client";
@@ -39,20 +36,6 @@ const payoutsData = (payouts: Payout[] | null | undefined) =>
 // What saving an event returns. Not the whole row: the type of its JSON column is deep
 // enough to hit TypeScript's instantiation limit in the client.
 const saved = { id: true, entryCap: true } as const;
-
-const createWithBracketInput = z
-  .object({
-    // Add the event to one of your tournaments, or name a new one to create it.
-    tournamentId: z.string().optional(),
-    tournamentName: z.string().trim().min(1).optional(),
-    event: settings.extend({ teamSize: settings.shape.teamSize.default(2) }),
-    // Team names in seed order: the first name is seed 1.
-    teams: z.array(z.string().trim().min(1)).min(2).max(64),
-    format: z.enum(["single", "double"]),
-    // Temporary courts ("Net 1".."Net N") to set up for the event.
-    nets: z.number().int().min(0).max(64).default(0),
-  })
-  .refine((v) => !!v.tournamentId !== !!v.tournamentName, "Give either tournamentId or tournamentName");
 
 export const eventRouter = router({
   // A narrow select, not an include: Prisma's inferred type for the nested include is
@@ -194,62 +177,6 @@ export const eventRouter = router({
         throw new TRPCError({ code: "CONFLICT", message: "This event has recorded games and can't be deleted" });
       }
       return ctx.prisma.event.delete({ where: { id: input.id } });
-    }),
-
-  // Creates an event with its teams, a single- or double-elimination stage and every
-  // match in the bracket, wired so winners and losers advance. All or nothing.
-  createWithBracket: protectedProcedure.input(createWithBracketInput).mutation(async ({ ctx, input }) => {
-    if (input.tournamentId) await assertTournamentOwner(ctx.prisma, ctx.userId, input.tournamentId);
-    if (input.event.entryCap && input.teams.length > input.event.entryCap) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "More teams than the event's entry cap" });
-    }
-
-    const teams = input.teams.map((name, i) => ({ id: randomUUID(), name, seed: i + 1 }));
-
-    return ctx.prisma.$transaction(async (tx) => {
-      const tournamentId =
-        input.tournamentId ?? (await tx.tournament.create({ data: { name: input.tournamentName!, ownerId: ctx.userId } })).id;
-      const event = await tx.event.create({ data: { ...input.event, payouts: payoutsData(input.event.payouts), tournamentId, status: "IN_PROGRESS" } });
-      await advanceTournament(tx, tournamentId, "IN_PROGRESS");
-      await tx.team.createMany({ data: teams.map((t) => ({ ...t, eventId: event.id })) });
-      const { stageId } = await writeBracket(tx, { eventId: event.id, teams, format: input.format, order: 1 });
-      if (input.nets > 0) {
-        const nets = Array.from({ length: input.nets }, (_, i) => ({ id: randomUUID(), name: `Net ${i + 1}` }));
-        await tx.court.createMany({ data: nets.map((n) => ({ ...n, eventId: event.id })) });
-        await tx.eventCourt.createMany({ data: nets.map((n) => ({ eventId: event.id, courtId: n.id })) });
-      }
-      return { tournamentId, eventId: event.id, stageId };
-    });
-  }),
-
-  // Builds the bracket from the event's current teams, seeded in their existing order
-  // (unseeded teams last, oldest first). Withdrawn and waitlisted teams sit out. To
-  // redo it, delete the bracket stage first, which is only allowed before games are played.
-  generateBracket: protectedProcedure
-    .input(z.object({ eventId: z.string(), format: z.enum(["single", "double"]) }))
-    .mutation(async ({ ctx, input }) => {
-      await assertEventOwner(ctx.prisma, ctx.userId, input.eventId);
-      return ctx.prisma.$transaction(async (tx) => {
-        const existing = await tx.stage.findFirst({
-          where: { eventId: input.eventId, type: { in: ["SINGLE_ELIM", "DOUBLE_ELIM"] } },
-          select: { id: true },
-        });
-        if (existing) {
-          throw new TRPCError({ code: "CONFLICT", message: "This event already has a bracket. Delete it to generate a new one." });
-        }
-
-        const seeded = await seedTeams(tx, input.eventId);
-        if (seeded.length < 2 || seeded.length > 64) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "A bracket needs between 2 and 64 teams" });
-        }
-
-        const last = await tx.stage.aggregate({ where: { eventId: input.eventId }, _max: { order: true } });
-        const bracket = await writeBracket(tx, { eventId: input.eventId, teams: seeded, format: input.format, order: (last._max.order ?? 0) + 1 });
-        // The bracket closes registration for good.
-        const started = await tx.event.update({ where: { id: input.eventId }, data: { status: "IN_PROGRESS" }, select: { tournamentId: true } });
-        await advanceTournament(tx, started.tournamentId, "IN_PROGRESS");
-        return bracket;
-      });
     }),
 
   // Sets which of the tournament's courts the event uses. Temporary courts are managed

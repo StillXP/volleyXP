@@ -71,6 +71,7 @@ describe("dashboard", () => {
     h.tournaments = [tournament(1), tournament(2, { status: "IN_PROGRESS", events: [] })];
     const { container } = render(<DashboardPage />);
     expect(screen.getByRole("link", { name: "Tournament 1" }).getAttribute("href")).toBe("/tournament/t1");
+    expect(screen.getByRole("link", { name: "Manage Tournament 1" }).getAttribute("href")).toBe("/tournament/t1/manage/home");
     expect(screen.getByRole("link", { name: "Mixed Doubles" }).getAttribute("href")).toBe("/event/e1a");
     await expectAccessible(container);
   });

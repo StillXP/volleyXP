@@ -170,20 +170,6 @@ export const tournamentRouter = router({
       });
     }),
 
-  // The description, in Markdown, written by the tournament's admins (Squilp's 0150).
-  // Clearing it stores nothing rather than an empty string.
-  setDescription: protectedProcedure
-    .input(z.object({ id: z.string(), description: z.string().max(formattedTextMaxLength) }))
-    .mutation(async ({ ctx, input }) => {
-      await assertTournamentOwner(ctx.prisma, ctx.userId, input.id);
-      const description = input.description.trim();
-      return ctx.prisma.tournament.update({
-        where: { id: input.id },
-        data: { description: description || null },
-        select: { id: true, description: true },
-      });
-    }),
-
   updateStatus: protectedProcedure
     .input(z.object({ id: z.string(), status: z.nativeEnum(TournamentStatus) }))
     .mutation(async ({ ctx, input }) => {

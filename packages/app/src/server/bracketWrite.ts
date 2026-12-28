@@ -3,27 +3,6 @@ import type { BracketTeam } from "@volleyxp/core";
 import type { Prisma } from "../generated/prisma/client";
 import { planBracket, type EliminationFormat, type SlotSource } from "./bracketPlan";
 
-/**
- * Writes an elimination stage and all of its matches for teams that already exist.
- * Run it inside a transaction so a failure leaves nothing behind.
- */
-export async function writeBracket(
-  tx: Prisma.TransactionClient,
-  args: { eventId: string; teams: BracketTeam[]; format: EliminationFormat; order: number }
-) {
-  const double = args.format === "double";
-  const stage = await tx.stage.create({
-    data: {
-      eventId: args.eventId,
-      order: args.order,
-      name: double ? "Double Elimination" : "Single Elimination",
-      type: double ? "DOUBLE_ELIM" : "SINGLE_ELIM",
-    },
-  });
-  await writeBracketMatches(tx, { stageId: stage.id, teams: args.teams, format: args.format });
-  return { stageId: stage.id };
-}
-
 /** Writes every match of a bracket into a stage that already exists. */
 export async function writeBracketMatches(
   tx: Prisma.TransactionClient,

@@ -18,9 +18,6 @@ export default function HomePage() {
         Run volleyball tournaments with live brackets. Build a bracket, add your teams, and keep scores
         updating for everyone watching.
       </p>
-      <div style={{ marginTop: cssVars.space.md }}>
-        <Link as={NextLink} href="/create" variant="standalone">Try the bracket generator</Link>
-      </div>
 
       <section style={section} aria-labelledby="preview-heading">
         <h2 id="preview-heading" style={heading}>In progress: the event editor</h2>

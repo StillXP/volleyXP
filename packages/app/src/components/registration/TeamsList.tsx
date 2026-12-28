@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Tag } from "@lockin/react";
+import { Tag } from "@lockin/react";
 import { cssVars } from "@lockin/tokens";
 import { needsMore, spotsLeft } from "../../lib/teamStatus";
 import { muted } from "../PageShell";
@@ -15,14 +15,12 @@ export interface TeamRow {
 interface Props {
   teams: TeamRow[];
   teamSize: number;
-  isOwner: boolean;
-  onRemove: (teamId: string) => void;
 }
 
 /** Every team in the event, with who is on it and whether the roster still has room. */
-export function TeamsList({ teams, teamSize, isOwner, onRemove }: Props) {
+export function TeamsList({ teams, teamSize }: Props) {
   if (teams.length === 0) {
-    return <p style={muted}>{isOwner ? "No teams yet. Teams can register themselves, or you can add them." : "No teams have signed up yet."}</p>;
+    return <p style={muted}>No teams have signed up yet.</p>;
   }
   return (
     <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>
@@ -47,11 +45,6 @@ export function TeamsList({ teams, teamSize, isOwner, onRemove }: Props) {
               <Tag tone="warning" size="sm">{t.status === "WITHDRAWN" ? "Withdrawn" : "Waitlisted"}</Tag>
             ) : null}
             {missing > 0 ? <Tag tone="neutral" size="sm">{needsMore(missing)}</Tag> : null}
-            {isOwner ? (
-              <Button variant="secondary" size="sm" style={{ marginLeft: "auto" }} aria-label={`Remove ${t.name}`} onClick={() => onRemove(t.id)}>
-                Remove
-              </Button>
-            ) : null}
           </li>
         );
       })}

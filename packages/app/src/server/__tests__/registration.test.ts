@@ -51,6 +51,13 @@ describe.skipIf(!url)("team registration against a real database", () => {
     if (options.open !== false) await organizer.api.event.setRegistration({ id: event.id, open: true });
     return event.id;
   };
+  /** Gives the event a bracket and confirms its teams, as the organizer does in the editor. */
+  const fillBracket = async (eventId: string) => {
+    const { id: stageId } = await prisma.stage.create({ data: { eventId, order: 1, name: "Bracket", type: "SINGLE_ELIM" } });
+    const { teams } = await organizer.api.stage.incoming({ stageId });
+    await organizer.api.stage.fill({ stageId, teamIds: teams.map((t) => t.teamId) });
+    return { stageId };
+  };
   const teamOf = (teamId: string) => prisma.team.findUniqueOrThrow({ where: { id: teamId } });
   const statusOf = async (eventId: string) => (await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).status;
 
@@ -105,7 +112,7 @@ describe.skipIf(!url)("team registration against a real database", () => {
       const teamB = await b.api.registration.register({ eventId });
       const { inviteCode } = teamA;
 
-      await organizer.api.event.generateBracket({ eventId, format: "single" });
+      await fillBracket(eventId);
       expect(await statusOf(eventId)).toBe("IN_PROGRESS");
 
       await expect(organizer.api.event.setRegistration({ id: eventId, open: true })).rejects.toMatchObject({ code: "CONFLICT" });
@@ -403,7 +410,7 @@ describe.skipIf(!url)("team registration against a real database", () => {
       const eventId = await newEvent({ entryCap: 2 });
       const people = await Promise.all([person("A", "Aa"), person("B", "Bb"), person("C", "Cc")]);
       for (const p of people) await p.api.registration.register({ eventId });
-      const { stageId } = await organizer.api.event.generateBracket({ eventId, format: "single" });
+      const { stageId } = await fillBracket(eventId);
       expect(await prisma.match.count({ where: { stageId } })).toBe(1); // two teams, one match
     });
   });
@@ -498,33 +505,19 @@ describe.skipIf(!url)("team registration against a real database", () => {
       expect(await tournamentStatus(tournamentId)).toBe("REGISTRATION");
     });
 
-    it("is started by a generated bracket, whether or not registration was ever opened", async () => {
+    it("is started by its first bracket, whether or not registration was ever opened", async () => {
       const opened = await tournamentWithEvent();
       await organizer.api.event.setRegistration({ id: opened.eventId, open: true });
       const direct = await tournamentWithEvent();
       for (const { eventId } of [opened, direct]) {
         await organizer.api.team.create({ eventId, name: "A" });
         await organizer.api.team.create({ eventId, name: "B" });
-        await organizer.api.event.generateBracket({ eventId, format: "single" });
+        await fillBracket(eventId);
       }
       for (const { tournamentId } of [opened, direct]) {
         expect(await tournamentStatus(tournamentId)).toBe("IN_PROGRESS");
         expect(await isListed(tournamentId)).toBe(true);
       }
-    });
-
-    it("is started by the quick bracket path, new tournament or existing", async () => {
-      const made = await organizer.api.event.createWithBracket({
-        tournamentName: `Quick ${run} ${counter++}`,
-        event: { name: "Open" },
-        teams: ["A", "B"],
-        format: "single",
-      });
-      expect(await tournamentStatus(made.tournamentId)).toBe("IN_PROGRESS");
-
-      const existing = await organizer.api.tournament.create({ name: `Quick existing ${run} ${counter++}` });
-      await organizer.api.event.createWithBracket({ tournamentId: existing.id, event: { name: "Open" }, teams: ["A", "B"], format: "single" });
-      expect(await tournamentStatus(existing.id)).toBe("IN_PROGRESS");
     });
 
     it.each([
@@ -544,7 +537,7 @@ describe.skipIf(!url)("team registration against a real database", () => {
       await organizer.api.event.setRegistration({ id: eventId, open: true });
       await organizer.api.team.create({ eventId, name: "A" });
       await organizer.api.team.create({ eventId, name: "B" });
-      await organizer.api.event.generateBracket({ eventId, format: "single" });
+      await fillBracket(eventId);
       expect(await tournamentStatus(tournamentId)).toBe("IN_PROGRESS");
     });
   });

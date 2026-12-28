@@ -53,16 +53,6 @@ export async function assertMatchOwner(db: Db, userId: string, matchId: string) 
   return found;
 }
 
-/** Returns the pool's stage so callers can scope checks to it. */
-export async function assertPoolOwner(db: Db, userId: string, poolId: string) {
-  const found = await db.pool.findFirst({
-    where: { id: poolId, stage: { event: { tournament: { ownerId: userId } } } },
-    select: { id: true, stageId: true },
-  });
-  if (!found) throw notFound("Pool");
-  return found;
-}
-
 export async function assertLocationOwner(db: Db, userId: string, locationId: string) {
   const found = await db.location.findFirst({
     where: { id: locationId, ownerId: userId },

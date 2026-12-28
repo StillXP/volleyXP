@@ -42,10 +42,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("home page", () => {
-  it("says what VolleyXP is and offers the bracket generator", () => {
+  it("says what VolleyXP is", () => {
     render(<HomePage />);
     expect(screen.getByRole("heading", { level: 1, name: "VolleyXP" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Try the bracket generator" }).getAttribute("href")).toBe("/create");
   });
 
   it("links to the event editor preview", () => {

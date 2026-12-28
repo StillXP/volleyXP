@@ -44,14 +44,12 @@ vi.mock("../lib/trpc", () => ({
       leave: { useMutation: h.mutationFor("leave") },
       rotateInvite: { useMutation: h.mutationFor("rotateInvite") },
     },
-    event: { setRegistration: { useMutation: h.mutationFor("setRegistration") } },
   },
 }));
 
 import { RegisterTeamForm } from "../components/registration/RegisterTeamForm";
 import { MyTeamPanel, type MyTeam } from "../components/registration/MyTeamPanel";
 import { RegistrationPanel } from "../components/registration/RegistrationPanel";
-import { OrganizerRegistrationControls } from "../components/registration/OrganizerRegistrationControls";
 import { TeamsList, type TeamRow } from "../components/registration/TeamsList";
 import { REGISTRATION_POLL_MS } from "../lib/pollInterval";
 import { expectAccessible } from "./a11y";
@@ -375,56 +373,13 @@ describe("RegistrationPanel", () => {
   });
 });
 
-describe("OrganizerRegistrationControls", () => {
-  const controls = (status: string) => render(<OrganizerRegistrationControls eventId="e1" status={status} onChanged={onChanged} />);
-
-  it.each([
-    ["DRAFT", "Open registration", true],
-    ["REGISTRATION", "Close registration", false],
-    ["SEEDING", "Reopen registration", true],
-  ])("for a %s event offers to %s", async (status, label, open) => {
-    controls(status);
-    await userEvent.click(screen.getByRole("button", { name: label }));
-    expect(called("setRegistration")).toEqual([{ id: "e1", open }]);
-    await waitFor(() => expect(onChanged).toHaveBeenCalled());
-  });
-
-  it("says where registration stands", () => {
-    controls("REGISTRATION");
-    expect(screen.getByText("Registration is open.")).toBeTruthy();
-  });
-
-  it.each(["IN_PROGRESS", "COMPLETED"])("has nothing to offer once the event is %s", (status) => {
-    const { container } = controls(status);
-    expect(container.textContent).toBe("");
-  });
-
-  it("shows why a change was refused", () => {
-    h.errors.setRegistration = { message: "The bracket has been made" };
-    controls("REGISTRATION");
-    expect(screen.getByRole("alert").textContent).toBe("The bracket has been made");
-  });
-
-  it("has no accessibility violations", async () => {
-    const { container } = controls("DRAFT");
-    await expectAccessible(container);
-  });
-});
-
 describe("TeamsList", () => {
   const team = (id: string, name: string, extra: Partial<TeamRow> = {}): TeamRow => ({ id, name, status: "REGISTERED", members: [], ...extra });
-  const list = (teams: TeamRow[], props: { isOwner?: boolean; teamSize?: number } = {}) => {
-    const onRemove = vi.fn();
-    const view = render(<TeamsList teams={teams} teamSize={props.teamSize ?? 2} isOwner={props.isOwner ?? false} onRemove={onRemove} />);
-    return { ...view, onRemove };
-  };
+  const list = (teams: TeamRow[], props: { teamSize?: number } = {}) => render(<TeamsList teams={teams} teamSize={props.teamSize ?? 2} />);
 
-  it("says when there are no teams, differently for the organizer", () => {
-    const first = list([]);
+  it("says when there are no teams", () => {
+    list([]);
     expect(screen.getByText("No teams have signed up yet.")).toBeTruthy();
-    first.unmount();
-    list([], { isOwner: true });
-    expect(screen.getByText(/Teams can register themselves, or you can add them/)).toBeTruthy();
   });
 
   it("lists teams in order with who is on each", () => {
@@ -456,19 +411,9 @@ describe("TeamsList", () => {
     expect(screen.getByText("Withdrawn")).toBeTruthy();
   });
 
-  it("lets only the organizer remove a team", async () => {
-    const visitor = list([team("a", "Spikers")]);
-    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
-    visitor.unmount();
-    const owner = list([team("a", "Spikers")], { isOwner: true });
-    await userEvent.click(screen.getByRole("button", { name: "Remove Spikers" }));
-    expect(owner.onRemove).toHaveBeenCalledWith("a");
-  });
-
   it("has no accessibility violations", async () => {
     const { container } = list(
-      [team("a", "Kim", { members: [member("u1", "Alex Kim", "CAPTAIN")] }), team("b", "Waiting", { status: "WAITLISTED" }), team("c", "Walk-ups")],
-      { isOwner: true }
+      [team("a", "Kim", { members: [member("u1", "Alex Kim", "CAPTAIN")] }), team("b", "Waiting", { status: "WAITLISTED" }), team("c", "Walk-ups")]
     );
     await expectAccessible(container);
   });
