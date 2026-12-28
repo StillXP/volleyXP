@@ -4,6 +4,7 @@ import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertLocationOwner, assertTournamentOwner } from "../ownership";
 import { formattedTextMaxLength } from "@volleyxp/core";
 import { loadMine, loadResults } from "../dashboard";
+import { loadListed } from "../homePage";
 import { isImageOf, removeImages, storeImage } from "../imageStorage";
 import { loadHome } from "../tournamentHome";
 import { loadMatches } from "../tournamentMatches";
@@ -36,25 +37,8 @@ export const tournamentRouter = router({
     })
   ),
 
-  // What the public home page lists: tournaments that have been opened up, so not drafts
-  // and not cancelled ones, soonest-dated first. A narrow select, with only the owner's
-  // id and name.
-  listPublic: publicProcedure.query(({ ctx }) =>
-    ctx.prisma.tournament.findMany({
-      where: { status: { notIn: ["DRAFT", "CANCELLED"] } },
-      orderBy: [{ startDate: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
-      take: 24,
-      select: {
-        id: true,
-        name: true,
-        status: true,
-        startDate: true,
-        owner: publicOwner,
-        location: { select: { name: true } },
-        _count: { select: { events: { where: { status: { not: "DRAFT" } } } } },
-      },
-    })
-  ),
+  // What the public home page lists, for anyone.
+  listPublic: publicProcedure.query(({ ctx }) => loadListed(ctx.prisma)),
 
   // The tournaments the caller runs, and the teams they are on.
   getMine: protectedProcedure.query(({ ctx }) => loadMine(ctx.prisma, ctx.userId)),

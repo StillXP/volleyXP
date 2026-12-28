@@ -1,89 +1,113 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ListedTournament } from "../lib/homePage";
 
 const h = vi.hoisted(() => ({
-  state: {} as { data: unknown; isLoading: boolean; error: unknown },
+  push: vi.fn(),
+  getSession: vi.fn(),
+  state: {} as { data: unknown; isLoading: boolean },
 }));
 
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
-    <a href={href} {...rest}>{children}</a>
-  ),
-}));
-vi.mock("../lib/trpc", () => ({
-  trpc: { tournament: { listPublic: { useQuery: () => h.state } } },
-}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: h.push }) }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("../lib/auth", () => ({ auth: { api: { getSession: h.getSession } } }));
+vi.mock("../lib/trpc", () => ({ trpc: { tournament: { listPublic: { useQuery: () => h.state } } } }));
 
 import HomePage, { metadata } from "../app/page";
+import { Home } from "../components/Home";
 import { expectAccessible } from "./a11y";
 
-const tournament = (n: number, overrides: Record<string, unknown> = {}) => ({
-  id: `t${n}`,
-  name: `Tournament ${n}`,
-  status: "REGISTRATION",
-  startDate: null,
-  owner: { id: "o", name: "Alex Kim" },
-  location: null,
-  _count: { events: 2 },
-  ...overrides,
+const listed = (n: number, more: Partial<ListedTournament> = {}): ListedTournament => ({
+  id: `t${n}`, name: `Tournament ${n}`, image: null, state: "open", past: false, startDate: "2027-06-19", endDate: "2027-06-20", venue: "Ocean Beach Courts",
+  events: [{ name: "Men’s Open", state: "open", entryCap: 16, teams: 7 }, { name: "Coed Quads", state: "closed", entryCap: 8, teams: 8 }], playing: 0, ...more,
 });
+const past = (n: number) => listed(n, { state: "completed", past: true, startDate: `2027-05-0${n}`, endDate: null });
 
 beforeEach(() => {
-  h.state = {
-    data: [
-      tournament(1),
-      tournament(2, { status: "IN_PROGRESS", _count: { events: 1 }, location: { name: "Riverside Park" }, startDate: "2029-06-01T12:00:00.000Z" }),
-    ],
-    isLoading: false,
-    error: null,
-  };
+  vi.clearAllMocks();
+  h.state = { data: [listed(1), listed(2, { state: "live", playing: 4, image: "https://files.test/a.jpg", venue: "Harbor Courts" }), ...[3, 4, 5, 6, 7].map(past)], isLoading: false };
 });
 afterEach(cleanup);
 
+const section = (name: string) => within(screen.getByRole("region", { name }));
+
 describe("home page", () => {
-  it("says what VolleyXP is", () => {
-    render(<HomePage />);
-    expect(screen.getByRole("heading", { level: 1, name: "VolleyXP" })).toBeTruthy();
-  });
-
-  it("links to where tournaments are run", () => {
-    render(<HomePage />);
-    expect(screen.getByRole("link", { name: "Go to your tournaments" }).getAttribute("href")).toBe("/dashboard");
-  });
-
   it("has its own title and description", () => {
     expect(String(metadata.title)).toContain("VolleyXP");
     expect(metadata.description).toBeTruthy();
   });
 
-  it("lists the open tournaments as links, with their status and details", () => {
-    render(<HomePage />);
-    const items = within(screen.getByRole("list")).getAllByRole("listitem");
-    expect(items).toHaveLength(2);
-    expect(within(items[0]!).getByRole("link", { name: "Tournament 1" }).getAttribute("href")).toBe("/tournament/t1");
-    expect(within(items[0]!).getByText("Registration")).toBeTruthy();
-    expect(within(items[0]!).getByText("2 events · Hosted by Alex Kim")).toBeTruthy();
-    expect(within(items[1]!).getByText("In progress")).toBeTruthy();
-    expect(within(items[1]!).getByText(/^1 event · Riverside Park · .*2029 · Hosted by Alex Kim$/)).toBeTruthy();
+  it("says what VolleyXP is to someone who isn't signed in, and offers an account", async () => {
+    h.getSession.mockResolvedValue(null);
+    render(await HomePage());
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Run volleyball tournaments with live brackets");
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(h.push).toHaveBeenCalledWith("/sign-up");
   });
 
-  it("invites the first organizer when there are no tournaments", () => {
-    h.state.data = [];
-    render(<HomePage />);
-    expect(screen.queryByRole("list")).toBeNull();
-    expect(screen.getByText(/No tournaments are open yet/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Create an account" }).getAttribute("href")).toBe("/sign-up");
+  it("goes straight to the tournaments for someone who is", async () => {
+    h.getSession.mockResolvedValue({ user: { id: "u" } });
+    render(await HomePage());
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Tournaments");
+    expect(screen.queryByRole("button", { name: "Create account" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Your tournaments" }));
+    expect(h.push).toHaveBeenCalledWith("/dashboard");
   });
 
-  it("says when it is loading, and when the list could not be loaded", () => {
-    h.state = { data: undefined, isLoading: true, error: null };
-    const first = render(<HomePage />);
+  it("shows what is on, next and over, each as a card that opens it", async () => {
+    const { container } = render(<Home signedIn />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((x) => x.textContent)).toEqual(["Live now", "Coming up", "Past tournaments"]);
+    const live = section("Live now").getByRole("link");
+    expect(live.getAttribute("href")).toBe("/tournament/t2");
+    expect(live.textContent).toContain("Live");
+    expect(live.textContent).toContain("4 matches being played");
+    expect(live.querySelector("img")?.getAttribute("src")).toBe("https://files.test/a.jpg");
+    const next = section("Coming up").getByRole("link");
+    for (const text of ["Registration open", "Jun 19 to 20, 2027 · Ocean Beach Courts", "Men’s Open, Coed Quads", "9 spots left"]) expect(within(next).getByText(text)).toBeTruthy();
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    await userEvent.click(next);
+    expect(h.push).toHaveBeenCalledWith("/tournament/t1");
+    expect(section("Past tournaments").queryByText("Completed")).toBeNull();
+  });
+
+  it("shows three past tournaments until asked for the rest", async () => {
+    render(<Home signedIn />);
+    expect(section("Past tournaments").getAllByRole("link")).toHaveLength(3);
+    await userEvent.click(screen.getByRole("button", { name: "Show all 5 past tournaments" }));
+    expect(section("Past tournaments").getAllByRole("link")).toHaveLength(5);
+    await userEvent.click(screen.getByRole("button", { name: "Show fewer past tournaments" }));
+    expect(section("Past tournaments").getAllByRole("link")).toHaveLength(3);
+  });
+
+  it("searches by name or venue, and says how many it found", async () => {
+    render(<Home signedIn />);
+    const search = screen.getByRole("searchbox", { name: "Search tournaments" });
+    await userEvent.type(search, "harbor");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("status").textContent).toBe("1 tournament");
+    // Everything that is left shows, with nothing held back.
+    await userEvent.clear(search);
+    await userEvent.type(search, "ocean");
+    expect(section("Past tournaments").getAllByRole("link")).toHaveLength(5);
+    await userEvent.type(search, "zzz");
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    await userEvent.click(screen.getByRole("button", { name: "Show all tournaments" }));
+    expect(screen.getAllByRole("link")).toHaveLength(5);
+  });
+
+  it("says when it is loading, when it failed, and when there are none", () => {
+    h.state = { data: undefined, isLoading: true };
+    const view = render(<Home signedIn />);
     expect(screen.getByRole("status").textContent).toBe("Loading tournaments…");
-    first.unmount();
-    h.state = { data: undefined, isLoading: false, error: new Error("boom") };
-    render(<HomePage />);
-    expect(screen.getByRole("alert").textContent).toContain("couldn't be loaded");
+    h.state = { data: undefined, isLoading: false };
+    view.rerender(<Home signedIn />);
+    expect(screen.getByRole("alert").textContent).toContain("couldn’t be loaded");
+    h.state = { data: [], isLoading: false };
+    view.rerender(<Home signedIn />);
+    expect(screen.getByText("No tournaments yet")).toBeTruthy();
+    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 });
 
@@ -92,11 +116,14 @@ describe("home page accessibility", () => {
     ["with tournaments", {}],
     ["with none", { data: [] }],
     ["while loading", { data: undefined, isLoading: true }],
-    ["after an error", { data: undefined, error: new Error("boom") }],
+    ["after an error", { data: undefined }],
   ])("has no violations %s", async (_label, overrides) => {
     h.state = { ...h.state, ...overrides };
-    const { container } = render(<HomePage />);
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    await expectAccessible(container);
+    for (const signedIn of [true, false]) {
+      const { container, unmount } = render(<Home signedIn={signedIn} />);
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      await expectAccessible(container);
+      unmount();
+    }
   });
 });

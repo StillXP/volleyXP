@@ -236,7 +236,7 @@ describe.skipIf(!url)("against a real database", () => {
     });
   });
   describe("tournament.listPublic", () => {
-    it("lists opened-up tournaments, dated ones first, and hides drafts and cancelled ones", async () => {
+    it("lists opened-up tournaments with how far each has got, and hides drafts and cancelled ones", async () => {
       const tag = `public ${run}`;
       const make = async (name: string, status: "DRAFT" | "REGISTRATION" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED", startDate?: string) =>
         prisma.tournament.create({ data: { name: `${tag} ${name}`, status, ownerId: userId, ...(startDate && { startDate: new Date(startDate) }) } });
@@ -249,9 +249,20 @@ describe.skipIf(!url)("against a real database", () => {
       const withVenue = await make("venue", "REGISTRATION", "2029-06-01");
       await me.tournament.setLocation({ id: withVenue.id, locationId: venue.id });
 
+      const event = await me.event.create({ tournamentId: withVenue.id, name: "Coed", teamSize: 2, entryCap: 8 });
+      await me.event.create({ tournamentId: withVenue.id, name: "Still a draft", teamSize: 2 });
+      await me.team.create({ eventId: event.id, name: "A" });
+      await prisma.event.update({ where: { id: event.id }, data: { status: "REGISTRATION" } });
+      const on = await prisma.event.create({ data: { tournamentId: (await prisma.tournament.findFirstOrThrow({ where: { name: `${tag} late` } })).id, name: "Open", teamSize: 2, status: "IN_PROGRESS" } });
+      const stage = await prisma.stage.create({ data: { eventId: on.id, name: "Pools", type: "ROUND_ROBIN", order: 0 } });
+      await prisma.match.createMany({ data: [{ stageId: stage.id, status: "IN_PROGRESS" }, { stageId: stage.id, status: "SCHEDULED" }] });
+
       const list = (await as(otherUserId).tournament.listPublic()).filter((t) => t.name.startsWith(tag));
-      expect(list.map((t) => t.name.slice(tag.length + 1))).toEqual(["late", "venue", "early", "undated"]);
-      expect(list.find((t) => t.name.endsWith("venue"))).toMatchObject({ location: { name: "Listing Venue" }, owner: { id: userId, name: "Olive Owner" }, _count: { events: 0 } });
+      expect(list.map((t) => t.name.slice(tag.length + 1))).toEqual(["undated", "late", "venue", "early"]);
+      expect(list.find((t) => t.name.endsWith("venue"))).toMatchObject({ state: "open", past: false, startDate: "2029-06-01", venue: "Listing Venue", events: [{ name: "Coed", state: "open", entryCap: 8, teams: 1 }], playing: 0 });
+      expect(list.find((t) => t.name.endsWith("late"))).toMatchObject({ state: "live", playing: 1 });
+      expect(list.find((t) => t.name.endsWith("early"))).toMatchObject({ state: "completed", past: true });
+      expect(JSON.stringify(list)).not.toContain("Olive Owner");
       expect(JSON.stringify(list)).not.toContain("@test.io");
     });
   });
