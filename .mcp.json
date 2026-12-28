@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "lockin": {
-      "command": "npx",
-      "args": ["tsx", "C:/Users/Andrew/Documents/Design System Lock In/apps/server/src/stdio.ts"]
-    }
-  }
-}

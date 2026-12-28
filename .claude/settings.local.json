@@ -7,7 +7,14 @@
       "Bash(claude mcp *)",
       "mcp__supabase__get_project_url",
       "mcp__supabase__get_publishable_keys",
-      "Bash(npx prisma *)",
+      "Bash(npx prisma generate)",
+      "Bash(npx prisma generate *)",
+      "Bash(npx prisma validate)",
+      "Bash(npx prisma validate *)",
+      "Bash(npx prisma format)",
+      "Bash(npx prisma format *)",
+      "Bash(npx prisma migrate status)",
+      "Bash(npx prisma migrate status *)",
       "Bash(npx tsc *)",
       "Bash(mkdir -p \"c:/Users/Andrew/Documents/projects/volley/packages/app/src/app/sign-in/[[...sign-in]]\")",
       "Bash(mkdir -p \"c:/Users/Andrew/Documents/projects/volley/packages/app/src/app/sign-up/[[...sign-up]]\")",
@@ -32,16 +39,14 @@
       "Bash(Select-Object Name)",
       "Bash(xargs grep -l \"auth\\\\|Auth\")",
       "Bash(npm uninstall *)",
-      "mcp__supabase__apply_migration",
-      "mcp__supabase__execute_sql",
-      "Bash(PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION=\"yes\" npx prisma migrate reset --force)",
       "Bash(npm run *)"
+    ],
+    "ask": [
+      "mcp__supabase__apply_migration",
+      "mcp__supabase__execute_sql"
     ]
   },
   "disabledMcpjsonServers": [
     "supabase"
-  ],
-  "enabledMcpjsonServers": [
-    "lockin"
   ]
 }
