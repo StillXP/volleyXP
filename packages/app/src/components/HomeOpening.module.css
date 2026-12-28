@@ -1,0 +1,145 @@
+.opening {
+  display: grid;
+  gap: var(--squilp-space-stack-lg);
+}
+
+.intro,
+.point,
+.semifinals,
+.final {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.intro {
+  gap: var(--squilp-space-stack-md);
+}
+
+.actions {
+  display: grid;
+  gap: var(--squilp-space-inline-md);
+}
+
+.bracket {
+  --join: var(--squilp-space-inset-lg);
+  --line: var(--squilp-border-width-thin) solid var(--squilp-color-border-strong);
+
+  display: grid;
+  box-sizing: border-box;
+  padding: var(--squilp-space-inset-md);
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  border-radius: var(--squilp-radius-container);
+  background-color: var(--squilp-color-background-raised);
+}
+
+/* Rows split the height evenly, so the final sits midway between the two before it. */
+.matches {
+  display: grid;
+  grid-auto-rows: 1fr;
+  flex: 1;
+}
+
+.match {
+  position: relative;
+  display: grid;
+  align-items: center;
+  /* Room for the short id, which straddles the card's edge. */
+  padding-inline-start: var(--squilp-space-inline-md);
+}
+
+/* A phone has room for the final alone. */
+.semifinals {
+  display: none;
+}
+
+.points {
+  display: grid;
+  gap: var(--squilp-space-stack-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.points > li {
+  display: flex;
+  gap: var(--squilp-space-inline-md);
+}
+
+.points svg {
+  flex: none;
+}
+
+.point {
+  gap: var(--squilp-space-stack-xs);
+}
+
+@media (min-width: 40rem) {
+  .intro {
+    max-inline-size: 45rem;
+  }
+
+  /* The display style, where there is room for it. */
+  .intro h1 {
+    font-size: var(--squilp-font-size-900);
+    line-height: var(--squilp-line-height-800);
+    letter-spacing: var(--squilp-letter-spacing-100);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .bracket {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(2 * var(--join));
+    max-inline-size: 45rem;
+  }
+
+  .semifinals {
+    display: flex;
+  }
+
+  /* From each semifinal to midway between them, then on to the final. */
+  .semifinals .match::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 100%;
+    inline-size: var(--join);
+    border-inline-end: var(--line);
+  }
+
+  .semifinals .match:first-child::after {
+    inset-block: 50% 0;
+    border-block-start: var(--line);
+  }
+
+  .semifinals .match:last-child::after {
+    inset-block: 0 50%;
+    border-block-end: var(--line);
+  }
+
+  .final .match::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: calc(100% - var(--squilp-space-inline-md));
+    inline-size: calc(var(--join) + var(--squilp-space-inline-md));
+    border-block-start: var(--line);
+  }
+}
+
+@media (min-width: 60rem) {
+  .points {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--squilp-space-stack-lg);
+  }
+}
+
+@media (min-width: 72rem) {
+  .opening {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 41.5rem);
+    align-items: center;
+  }
+}

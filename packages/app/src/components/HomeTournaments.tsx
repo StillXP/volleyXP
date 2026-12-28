@@ -54,8 +54,8 @@ function Section({ id, title, tournaments, first }: { id: string; title: string;
   );
 }
 
-/** The tournaments anyone can see, by name or venue: what is on, what is next and what is over. */
-export function HomeTournaments() {
+/** The tournaments anyone can see: what is on, what is next and what is over. With search, by name or venue. */
+export function HomeTournaments({ search }: { search: boolean }) {
   const { data, isLoading } = trpc.tournament.listPublic.useQuery(undefined, { refetchInterval: (query) => homeListPollInterval(query.state.data) });
   const [query, setQuery] = useState("");
 
@@ -68,8 +68,12 @@ export function HomeTournaments() {
   const found = live.length + next.length + past.length;
   return (
     <div className={styles.list}>
-      <div className={styles.search}><SearchField label="Search tournaments" placeholder="Name or venue" value={query} onValueChange={setQuery} /></div>
-      <div role="status" className={styles.spoken}>{searching ? (found === 1 ? "1 tournament" : `${found} tournaments`) : ""}</div>
+      {search ? (
+        <>
+          <div className={styles.search}><SearchField label="Search tournaments" placeholder="Name or venue" value={query} onValueChange={setQuery} /></div>
+          <div role="status" className={styles.spoken}>{searching ? (found === 1 ? "1 tournament" : `${found} tournaments`) : ""}</div>
+        </>
+      ) : null}
       {found === 0 ? <EmptyState icon="search" title="No tournaments found" description="Try another name or venue." action={<Button variant="secondary" onPress={() => setQuery("")}>Show all tournaments</Button>} /> : null}
       <Section id="live-heading" title="Live now" tournaments={live} />
       <Section id="next-heading" title="Coming up" tournaments={next} />

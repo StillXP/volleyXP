@@ -1,13 +1,21 @@
 "use client";
 
+import { useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Heading, Text } from "@squilp/react";
+import { Button, Heading } from "@squilp/react";
+import { HomeOpening } from "./HomeOpening";
 import { HomeTournaments } from "./HomeTournaments";
 import styles from "./Home.module.css";
 
 /** The home page: what VolleyXP is, for someone who isn't signed in, then the tournaments. */
 export function Home({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
+  const list = useRef<HTMLDivElement>(null);
+  const find = () => {
+    // Focus goes along, so the next Tab is the first tournament.
+    list.current?.focus({ preventScroll: true });
+    list.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
   return (
     <div className={styles.page}>
       {signedIn ? (
@@ -16,13 +24,11 @@ export function Home({ signedIn }: { signedIn: boolean }) {
           <Button variant="secondary" onPress={() => router.push("/dashboard")}>Your tournaments</Button>
         </div>
       ) : (
-        <div className={styles.intro}>
-          <Heading level={1} size="xl">Run volleyball tournaments with live brackets</Heading>
-          <Text variant="body-lg" color="muted">Set up pools and brackets, sign teams up, and keep scores updating for everyone watching.</Text>
-          <div><Button size="lg" onPress={() => router.push("/sign-up")}>Create account</Button></div>
-        </div>
+        <HomeOpening onFind={find} />
       )}
-      <HomeTournaments />
+      <div ref={list} role="group" aria-label="Tournaments" tabIndex={-1} className={styles.tournaments}>
+        <HomeTournaments search={signedIn} />
+      </div>
     </div>
   );
 }
