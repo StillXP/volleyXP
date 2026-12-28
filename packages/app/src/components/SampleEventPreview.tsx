@@ -8,14 +8,17 @@ import { Bracket, StandingsTable } from "@volleyxp/react";
 import { toBracketView } from "../lib/bracketView";
 import { poolStandings } from "../lib/poolStandings";
 import {
-  fillSample, moveSampleSeed, playSampleRound, removeSampleTeam, sampleBracketMatches, sampleFilled, sampleFinished, sampleFormats, sampleIncoming,
+  fillSample, moveSampleSeed, playSampleRound, removeSampleTeam, sampleBracketMatches, sampleFilled, sampleFinished, sampleFormats, sampleIncoming, sampleProgress,
   sampleLocked, sampleName, sampleWinner, setSampleFormat, startSample, type SampleEvent, type SampleFormatId, type SampleStage,
 } from "../lib/sampleEvent";
 import { isPools } from "../lib/stageFlow";
+import { FormatView } from "./format/FormatView";
 import { ManageFrame } from "./ManageFrame";
 import styles from "./SampleEventPreview.module.css";
 
 type Section = "format" | "registration";
+const sampleRules = { bestOf: 3, pointsToWin: 21, pointsToWinLastGame: 15 };
+const oneDay = { count: 1, first: null };
 const cx = (...names: string[]) => names.join(" ");
 const muted = cx(styles.muted!, textStyles["body-md"]!);
 
@@ -79,7 +82,7 @@ export function SampleEventPreview() {
       <div className={styles.page}>
         <p className={muted}>
           A preview of the event editor, with made-up teams. It runs on the same rules real events will use, and nothing here is
-          saved. The header, sidebar and bar are the new design; what&apos;s inside them isn&apos;t yet.
+          saved. The canvas is the new design. The stages listed under it are only for trying things out.
         </p>
         <p role="status" aria-live="polite" className={cx(styles.said!, textStyles["body-md"]!)}>{said}</p>
 
@@ -130,6 +133,9 @@ export function SampleEventPreview() {
                 />
               )}
             </section>
+            <div className={styles.canvas}>
+              <FormatView key={event.format} stages={sampleFormats[event.format].stages} entrants={event.teams.length} rules={sampleRules} progress={sampleProgress(event)} days={oneDay} />
+            </div>
             {event.stages.map((stage) => (
               <StageSection key={stage.id} event={event} stage={stage} first={stage.id === first.id} headingRef={headingRef(stage.id)}
                 onConfirm={(count) => confirm(stage, count)}

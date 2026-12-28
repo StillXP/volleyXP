@@ -40,9 +40,10 @@ export function useSavedEdits(settled: () => Promise<unknown>) {
       setCanUndo(done.current.length > 0);
       try {
         await settledRef.current();
-      } finally {
-        waiting.current -= 1;
+      } catch {
+        // The change was saved all the same; the page reads it again later.
       }
+      waiting.current -= 1;
       if (failure) {
         setState("failed");
         setMessage(`That wasn't saved. ${failure instanceof Error && failure.message ? failure.message : "Check your connection and try again."}`);

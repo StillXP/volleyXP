@@ -69,7 +69,7 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       const [a, b] = stages.map((s) => s.id);
       expect(stages.map((s) => s.key)).toEqual(["a", "b"]);
       expect(await me.event.getFormat({ eventId })).toEqual({
-        teamSize: 4, entryCap: 8, days: 2, courts: [], filled: [],
+        teamSize: 4, entryCap: 8, days: 2, courts: [], filled: [], rules: { bestOf: 1, pointsToWin: 25, pointsToWinLastGame: null },
         stages: [
           { ...pools, key: a, day: 1, next: [{ place: 1, andBelow: false, to: b }, { place: 2, andBelow: false, to: b }] },
           { ...gold, key: b, poolSize: null, next: [] },
@@ -157,6 +157,15 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       expect((await teams()).map((t) => [t.name, t.seed])).toEqual(["T1", "T3", "T4", "T6", "T7", "T8", "T9", "T10"].map((name, i) => [name, i + 1]));
       // Removing one that is waiting moves nobody.
       expect((await me.team.delete({ id: await idOf("T11") })).promoted).toEqual([]);
+    });
+
+    it("are added by hand, or to the waitlist when the event is full", async () => {
+      await addTeams(7);
+      expect((await me.team.create({ eventId, name: "  Walk/Ups " })).status).toBe("REGISTERED");
+      expect(await order()).toBe("T1 T2 T3 T4 T5 T6 T7 Walk/Ups");
+      const [a, b] = await Promise.all(["Late/One", "Late/Two"].map((name) => me.team.create({ eventId, name })));
+      expect([a!.status, b!.status]).toEqual(["WAITLISTED", "WAITLISTED"]);
+      expect(JSON.stringify(a)).not.toContain("inviteCode");
     });
 
     it("are removed together or not at all, and only from the caller's event", async () => {
@@ -357,6 +366,31 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       for (const change of [{ teamSize: 2 }, { entryCap: 16 }]) await expect(me.event.update({ id: eventId, ...change })).rejects.toMatchObject({ code: "CONFLICT" });
       await me.event.update({ id: eventId, name: "Coed Quads", payouts: [{ place: 1, amount: 100 }] });
       expect(await managed()).toMatchObject({ name: "Coed Quads", teamSize: 4 });
+    });
+
+    it("shows how far each stage has got", async () => {
+      await addTeams(8);
+      const { stages } = await me.event.saveFormat({ eventId, stages: [{ ...pools, matchFormat: null }, { ...gold, day: 1, matchFormat: null }] });
+      const [first, second] = stages.map((s) => s.id) as [string, string];
+      expect(await me.event.getProgress({ eventId })).toEqual({});
+      await fill(first);
+      const [match] = await me.match.getByStage({ stageId: first });
+      await me.match.recordGame({ matchId: match!.id, gameNumber: 1, team1Score: 12, team2Score: 9 });
+      const started = (await me.event.getProgress({ eventId }))[first]!;
+      expect(started).toMatchObject({ state: "live", matches: 12, played: 0, bracket: null, winner: null, current: { title: "Pool A", live: true, sets: [[12, 9]] } });
+      expect(started.pools.map((p) => [p.name, p.teams.map((t) => t.name).join(" ")])).toEqual([["Pool A", "T1 T4 T5 T8"], ["Pool B", "T2 T3 T6 T7"]]);
+
+      for (const m of await me.match.getByStage({ stageId: first })) await me.match.complete({ id: m.id, winnerId: m.team1Id! });
+      await fill(second);
+      const semi = (await me.match.getByStage({ stageId: second })).find((m) => m.bracketKey === "r1-m1")!;
+      await me.match.recordGame({ matchId: semi.id, gameNumber: 1, team1Score: 25, team2Score: 20 });
+      const progress = await me.event.getProgress({ eventId });
+      expect(progress[first]).toMatchObject({ state: "finished", played: 12, current: null });
+      expect(progress[second]).toMatchObject({
+        state: "live", matches: 6, played: 1, winner: null, current: { title: "Winners semifinal", live: false },
+        bracket: { teams: ["T1", "T2", "T4", "T3"], matches: { "r1-m1": { winner: semi.team1!.name, sets: [[25, 20]] } } },
+      });
+      await expect(other.event.getProgress({ eventId })).rejects.toMatchObject({ code: "NOT_FOUND" });
     });
 
     it("is only for its organizer", async () => {

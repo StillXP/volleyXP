@@ -83,6 +83,9 @@ export async function loadFormat(tx: Tx, eventId: string) {
       teamSize: true,
       entryCap: true,
       days: true,
+      bestOf: true,
+      pointsToWin: true,
+      pointsToWinLastGame: true,
       stages: {
         orderBy: { order: "asc" },
         select: {
@@ -103,6 +106,8 @@ export async function loadFormat(tx: Tx, eventId: string) {
     teamSize: event.teamSize,
     entryCap: event.entryCap,
     days: event.days,
+    // How matches are played in a stage without a format of its own
+    rules: { bestOf: event.bestOf, pointsToWin: event.pointsToWin, pointsToWinLastGame: event.pointsToWinLastGame },
     stages: event.stages.map((s) => ({
       key: s.id,
       name: s.name,

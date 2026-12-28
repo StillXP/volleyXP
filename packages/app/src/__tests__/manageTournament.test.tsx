@@ -290,7 +290,7 @@ describe("Events", () => {
     expect(quads!.textContent).toBe("Coed QuadsLiveQuads · 1 pool stage, then 1 bracket · Sat, Jun 1924 teams · 39 of 50 matches played");
     expect(social!.textContent).toBe("Quads SocialDraftQuads · No format yet · Fri, Jun 1812 teams at most");
     await userEvent.click(within(quads!).getByRole("link", { name: "Coed Quads" }));
-    expect(h.push).toHaveBeenCalledWith("/event/e1/manage/registration");
+    expect(h.push).toHaveBeenCalledWith("/event/e1/manage/format");
     await expectAccessible(container);
   });
 
@@ -327,7 +327,7 @@ describe("Events", () => {
         tournamentId: "t1", name: "Women’s Open", teamSize: 2, entryCap: 24, firstDay: 3, days: 1,
         stages: [expect.objectContaining({ name: "Pools", type: "POOL_PLAY", poolSize: 4 })],
       });
-      await waitFor(() => expect(h.push).toHaveBeenCalledWith("/event/e9/manage/registration"));
+      await waitFor(() => expect(h.push).toHaveBeenCalledWith("/event/e9/manage/format"));
     });
 
     it("fills in from a template, with its days fitted to the tournament", async () => {

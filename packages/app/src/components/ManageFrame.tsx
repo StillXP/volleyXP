@@ -37,6 +37,8 @@ interface Props {
   actions?: FrameAction[];
   /** What just happened, such as "Saved". It is announced. */
   note?: string;
+  /** Gives the content the whole space beside the sidebar on a wide screen, such as for a canvas. */
+  fill?: boolean;
   children: React.ReactNode;
 }
 
@@ -47,7 +49,7 @@ const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).j
  * the title and actions on a wide screen, or a Top app bar and a row of sections on a
  * phone. The styles show one title or the other, so the page always has one main heading.
  */
-export function ManageFrame({ tournament, title, overline, overlineLink, status, sections, section, onBack, primaryAction, actions = [], note, children }: Props) {
+export function ManageFrame({ tournament, title, overline, overlineLink, status, sections, section, onBack, primaryAction, actions = [], note, fill = false, children }: Props) {
   // Brings the current section into view in the phone's row, without moving the page.
   const row = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -100,7 +102,7 @@ export function ManageFrame({ tournament, title, overline, overlineLink, status,
         {primaryAction ? <Button disabled={primaryAction.disabled} onPress={primaryAction.onPress}>{primaryAction.label}</Button> : null}
       </div>
 
-      <div className={styles.content}>
+      <div className={cx(styles.content, fill && styles.fill)}>
         <div className={styles.phoneStatus}>{badge}{said}</div>
         {children}
       </div>
