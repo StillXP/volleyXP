@@ -52,6 +52,16 @@
   padding: 0;
 }
 
+.error {
+  display: flex;
+  gap: var(--squilp-space-inline-xs);
+  color: var(--squilp-color-text-danger);
+}
+
+.error svg {
+  flex: none;
+}
+
 .change {
   padding: var(--squilp-space-inset-sm);
   border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);

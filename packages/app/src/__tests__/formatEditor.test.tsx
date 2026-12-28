@@ -67,10 +67,42 @@ describe("one stage", () => {
     await userEvent.click(field("Court 2"));
     expect(now.courts).toEqual([{ key: "pools", courtIds: ["c1", "c3"] }]);
     await userEvent.click(field("Court 3"));
-    expect(field("Court 1").disabled).toBe(true);
     expect(within(screen.getByRole("article", { name: "Morning pools" })).getByText("Court 1")).toBeTruthy();
     await userEvent.selectOptions(field("4th"), "Gold bracket");
     expect(stage("pools").next.find((l) => l.place === 4)!.to).toBe("gold");
+  });
+
+  it("shows an error while no court is selected, and saves once one is", async () => {
+    const { container } = show();
+    await userEvent.click(name("Pools"));
+    const error = () => panel().queryByText("Select at least one court. This isn’t saved until you do.");
+    await userEvent.click(field("All of this event’s courts"));
+    expect(["Court 1", "Court 2", "Court 3"].map((c) => field(c).checked)).toEqual([false, false, false]);
+    expect(panel().getByRole("group", { name: "Courts" }).getAttribute("aria-describedby")).toBe(error()!.id);
+    expect(say).not.toHaveBeenCalled();
+    await expectAccessible(container);
+    await userEvent.click(field("Court 2"));
+    expect(error()).toBeNull();
+    expect(now.courts).toEqual([{ key: "pools", courtIds: ["c2"] }]);
+    // The last one can be cleared too, and what is saved stays until there is another.
+    await userEvent.click(field("Court 2"));
+    expect(error()).toBeTruthy();
+    expect(now.courts).toEqual([{ key: "pools", courtIds: ["c2"] }]);
+    await userEvent.click(field("All of this event’s courts"));
+    expect(now.courts).toEqual([]);
+  });
+
+  it("names the stage left without a court when several are picked", async () => {
+    const user = userEvent.setup();
+    show({ start: { stages: sampleFormats.brackets.stages, courts: [{ key: "gold", courtIds: ["c1"] }] } });
+    await user.click(name("Gold bracket"));
+    await user.keyboard("{Shift>}");
+    await user.click(name("Silver bracket"));
+    await user.keyboard("{/Shift}");
+    await user.click(field("Court 1"));
+    expect(panel().getByText("Select at least one court for Gold bracket. This isn’t saved until you do.")).toBeTruthy();
+    await user.click(field("Court 2"));
+    expect(now.courts).toEqual([{ key: "gold", courtIds: ["c2"] }, { key: "silver", courtIds: ["c2", "c3"] }]);
   });
 
   it("saves what was being typed when Escape closes it, and goes back to the card", async () => {

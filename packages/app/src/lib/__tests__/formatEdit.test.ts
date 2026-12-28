@@ -132,10 +132,10 @@ describe("a stage's settings", () => {
 
   it("uses all of the event's courts until some are chosen", () => {
     const all = ["c1", "c2", "c3"];
-    const f = setCourts(goldSilver, all, (used) => used.filter((c) => c !== "c2"), ["pools", "gold"]);
+    const f = setCourts(goldSilver, all, ["pools", "gold"].map((key) => ({ key, courtIds: ["c1", "c3"] })));
     expect(courtsOf(f, all, "gold")).toEqual(["c1", "c3"]);
     expect(courtsOf(f, all, "silver")).toEqual(all);
-    expect(setCourts(f, all, (used) => [...used, "c2"], ["pools", "gold"]).courts).toEqual([]);
+    expect(setCourts(f, all, ["pools", "gold"].map((key) => ({ key, courtIds: all }))).courts).toEqual([]);
     expect([["Court 1", "Court 2", "Court 3"], ["Court 1", "Court 3"], ["Court 1", "Court 3", "Net 2"]].map(courtsText)).toEqual(["Courts 1 to 3", "Court 1 and Court 3", "3 courts"]);
   });
 });

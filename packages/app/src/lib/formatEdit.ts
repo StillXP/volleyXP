@@ -166,11 +166,9 @@ export function setType(f: EditedFormat, keys: string[], type: NewStageType): Ed
   }));
 }
 
-/** Changes the courts stages use. Using every one is the same as not choosing. */
-export function setCourts(f: EditedFormat, all: string[], change: (used: string[]) => string[], keys: string[]): EditedFormat {
-  const others = f.courts.filter((c) => !keys.includes(c.key));
-  const changed = keys.map((key) => ({ key, courtIds: change(courtsOf(f, all, key)) }));
-  return { ...f, courts: [...others, ...changed.filter((c) => c.courtIds.length > 0 && c.courtIds.length < all.length)] };
+/** Chooses the courts of stages, each with at least one. Using every one is the same as not choosing. */
+export function setCourts(f: EditedFormat, all: string[], chosen: EditedFormat["courts"]): EditedFormat {
+  return { ...f, courts: [...f.courts.filter((c) => !chosen.some((o) => o.key === c.key)), ...chosen.filter((c) => c.courtIds.length < all.length)] };
 }
 export function courtsOf(f: Pick<EditedFormat, "courts">, all: string[], key: string): string[] {
   const own = f.courts.find((c) => c.key === key)?.courtIds.filter((id) => all.includes(id)) ?? [];

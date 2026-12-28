@@ -1,11 +1,12 @@
-import { useRef } from "react";
-import { Button, Checkbox, Divider, IconButton, Select, TextField, type MenuProps } from "@squilp/react";
+import { useId, useRef, useState } from "react";
+import { Button, Checkbox, Divider, Icon, IconButton, Select, TextField, type MenuProps } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
 import type { StageFormat } from "../../lib/eventFormat";
 import {
   addRoundChange, changesOf, courtsOf, deleteStage, earliestDay, formatOf, leadsTo, makeFirst, moveRoundChange, newStageTypes, partOf, placeName, placesOf, poolSizes, rename, roundsOf,
   sendPlace, setCourts, setDay, setLosers, setMatches, setPoolSize, setType, targetsOf, type EditedFormat, type FormatPart, type NewStageType,
 } from "../../lib/formatEdit";
+import { listOf } from "../../lib/courts";
 import { linkLabel, type StagePlan } from "../../lib/formatPlan";
 import { poolsText, stageTypeNames } from "../../lib/formatText";
 import type { SetFormat } from "../../lib/matchFormat";
@@ -118,11 +119,6 @@ export function StageSettings({ format, plans, picked, rules, days, eventCourts,
     focus("[data-change] select");
   };
 
-  const allCourts = eventCourts.map((c) => c.id);
-  const using = stages.map((s) => courtsOf(format, allCourts, s.key));
-  const onAll = using.filter((u) => u.length === allCourts.length).length;
-  const useCourts = (change: (used: string[]) => string[]) => onChange(setCourts(format, allCourts, change, keys));
-
   return (
     <div ref={root} className={styles.settings}
       onKeyDown={(e) => {
@@ -158,23 +154,7 @@ export function StageSettings({ format, plans, picked, rules, days, eventCourts,
       {eventCourts.length === 0 ? (
         <div>{heading("Courts")}<p className={muted}>This event has no courts yet. Choose them in {courtsLink}.</p></div>
       ) : (
-        <fieldset className={styles.courts}>
-          <legend className={textStyles["label-lg"]}>Courts</legend>
-          <Checkbox label="All of this event’s courts" checked={onAll === stages.length} indeterminate={onAll < stages.length} disabled={eventCourts.length < 2}
-            onCheckedChange={(on) => useCourts(() => (on ? allCourts : allCourts.slice(0, 1)))} />
-          <div className={styles.two}>
-            {eventCourts.map((c) => {
-              const uses = using.filter((u) => u.includes(c.id)).length;
-              return (
-                <Checkbox key={c.id} label={c.name} checked={uses === stages.length} indeterminate={uses > 0 && uses < stages.length}
-                  // A stage keeps its last court.
-                  disabled={uses === stages.length && using.some((u) => u.length === 1)}
-                  onCheckedChange={(on) => useCourts((u) => (on ? [...u, c.id] : u.filter((id) => id !== c.id)))} />
-              );
-            })}
-          </div>
-          <p className={muted}>Every stage needs at least one. To add more, go to {courtsLink}.</p>
-        </fieldset>
+        <Courts format={format} stages={stages} eventCourts={eventCourts} courtsLink={courtsLink} onChange={onChange} />
       )}
 
       <Divider />
@@ -224,6 +204,52 @@ export function StageSettings({ format, plans, picked, rules, days, eventCourts,
         </>
       ) : null}
     </div>
+  );
+}
+
+/** Which of the event's courts stages are played on. Leaving a stage without one shows an error, and is saved once it has one again. */
+function Courts({ format, stages, eventCourts, courtsLink, onChange }: Pick<Props, "format" | "eventCourts" | "courtsLink" | "onChange"> & { stages: StageFormat[] }) {
+  const all = eventCourts.map((c) => c.id);
+  const saved = stages.map((s) => ({ key: s.key, courtIds: courtsOf(format, all, s.key) }));
+  const [unsaved, setUnsaved] = useState<typeof saved | null>(null);
+  // Undo, or any other change to what is saved, takes over from what isn't.
+  const [from, setFrom] = useState(JSON.stringify(saved));
+  if (from !== JSON.stringify(saved)) {
+    setFrom(JSON.stringify(saved));
+    setUnsaved(null);
+  }
+  const chosen = unsaved ?? saved;
+  const empty = stages.filter((s) => chosen.find((c) => c.key === s.key)!.courtIds.length === 0);
+  const choose = (change: (used: string[]) => string[]) => {
+    const next = chosen.map((c) => ({ ...c, courtIds: change(c.courtIds) }));
+    const complete = next.every((c) => c.courtIds.length > 0);
+    setUnsaved(complete ? null : next);
+    if (complete && JSON.stringify(next) !== from) onChange(setCourts(format, all, next));
+  };
+  const error = useId();
+  const box = (label: string, uses: number, some: boolean, change: (on: boolean) => void) => (
+    <Checkbox key={label} label={label} checked={uses === stages.length} indeterminate={uses < stages.length && some} onCheckedChange={change} />
+  );
+  return (
+    <fieldset className={styles.courts} aria-describedby={empty.length > 0 ? error : undefined}>
+      <legend className={textStyles["label-lg"]}>Courts</legend>
+      {box("All of this event’s courts", chosen.filter((c) => c.courtIds.length === all.length).length, chosen.some((c) => c.courtIds.length > 0), (on) => choose(() => (on ? all : [])))}
+      <div className={styles.two}>
+        {eventCourts.map((c) => {
+          const uses = chosen.filter((o) => o.courtIds.includes(c.id)).length;
+          return box(c.name, uses, uses > 0, (on) => choose((used) => all.filter((id) => (id === c.id ? on : used.includes(id)))));
+        })}
+      </div>
+      <div aria-live="polite">
+        {empty.length > 0 ? (
+          <p id={error} className={`${styles.error} ${textStyles["body-sm"]}`}>
+            <Icon name="error" size="sm" />
+            {`Select at least one court${stages.length > 1 && empty.length < stages.length ? ` for ${listOf(empty.map((s) => s.name))}` : ""}. This isn’t saved until you do.`}
+          </p>
+        ) : null}
+      </div>
+      <p className={muted}>To add more courts, go to {courtsLink}.</p>
+    </fieldset>
   );
 }
 
