@@ -10,6 +10,8 @@ import { bracketPlacings, isPools, type FlowMatch, type FlowStage } from "./stag
 export interface StageMatch extends StoredMatch, Pick<FlowMatch, "poolId" | "team1Id" | "team2Id" | "nextLoserMatchId"> {
   id: string;
   rules: ScoringRules;
+  /** When its first score was saved. */
+  actualStartTime?: string | Date | null;
 }
 
 /** What a stage has once its teams are in. Empty before that. */

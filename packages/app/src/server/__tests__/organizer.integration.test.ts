@@ -287,6 +287,9 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       const semi = (await me.match.getByStage({ stageId })).find((m) => m.bracketKey === "r1-m1");
       await me.match.recordGame({ matchId: semi!.id, gameNumber: 1, team1Score: 12, team2Score: 9 });
       const live = await home();
+      const list = () => as(null).tournament.getMatches({ id: tournamentId });
+      expect(await list()).toMatchObject({ over: false, events: [{ id: eventId }] });
+      expect((await list()).matches.map((m) => [m.title, m.card.status])).toEqual([["Quads · Semifinal", "live"], ["Quads · Semifinal", "upcoming"], ["Quads · Final", "upcoming"]]);
       expect(live).toMatchObject({ state: "live", events: [{ state: "live", now: "Bracket · Semifinal" }] });
       expect(live.live.map((m) => [m.id, m.title, m.card.team1.setScores])).toEqual([[semi!.id, "Quads · Semifinal", [12]]]);
       expect(live.next.map((m) => [m.teams, m.round])).toEqual([[expect.stringMatching(/^T\d vs T\d$/), "Semifinal"], ["Winner of W1 vs Winner of W2", "Final"]]);
@@ -298,6 +301,13 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       expect(over).toMatchObject({ state: "completed", live: [], next: [] });
       expect(over.events[0]!.places.map((p) => p.place)).toEqual([1, 2, 3, 3]);
       expect(JSON.stringify(over)).not.toContain("@test.io");
+      const results = await list();
+      expect(results.over).toBe(true);
+      expect(results.matches.map((m) => [m.title, m.card.status])).toEqual([["Quads · Final", "completed"], ["Quads · Semifinal", "completed"], ["Quads · Semifinal", "completed"]]);
+      expect(JSON.stringify(results)).not.toContain("@test.io");
+      // A draft's matches are nobody else's business.
+      await prisma.event.update({ where: { id: eventId }, data: { status: "DRAFT" } });
+      expect(await list()).toMatchObject({ events: [], matches: [] });
     });
 
     describe("and its courts", () => {

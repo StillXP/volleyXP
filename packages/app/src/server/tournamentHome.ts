@@ -3,15 +3,19 @@ import { addDays, toDay } from "../lib/days";
 import { eventFinished } from "../lib/eventSummary";
 import { readMatchFormat, rulesFor } from "../lib/matchFormat";
 import { readPayouts } from "../lib/payouts";
-import { homeState, liveMatches, nextMatches, nowPlaying, topPlaces, type EventState, type HomeStage } from "../lib/tournamentHome";
-import { loadStage } from "./stageManage";
+import { homeState, liveMatches, nextMatches, nowPlaying, stageTag, topPlaces, type EventState, type HomeStage } from "../lib/tournamentHome";
+import { loadStages } from "./stageManage";
 
 type Db = Prisma.TransactionClient;
 
+/** The day a stage is played, once its tournament has dates. */
+export const stageDay = (start: Date | null, event: { firstDay: number }, day: number) => start && addDays(toDay(start), event.firstDay + day - 2);
+
 /**
- * Everything a tournament's public page shows: its published events, and never its drafts. Selects only the fields it needs, with the
- * owner's id and name and never an email. Matches are read only for the stages being
- * played and for the last stage of each event that is over.
+ * Everything a tournament's public page shows: its published events, and never its drafts.
+ * Selects only the fields it needs, with the owner's id and name and never an email.
+ * Matches are read only for the stages being played and for the last stage of each event
+ * that is over.
  */
 export async function loadHome(db: Db, id: string) {
   const { startDate, endDate, events, ...tournament } = await db.tournament.findUniqueOrThrow({
@@ -40,7 +44,7 @@ export async function loadHome(db: Db, id: string) {
           pointsToWin: true,
           pointsToWinLastGame: true,
           payouts: true,
-          stages: { orderBy: { order: "asc" }, select: { id: true, name: true, type: true, matchFormat: true, _count: { select: { next: true } } } },
+          stages: { orderBy: { order: "asc" }, select: { id: true, name: true, type: true, day: true, matchFormat: true, _count: { select: { next: true } } } },
         },
       },
     },
@@ -63,8 +67,9 @@ export async function loadHome(db: Db, id: string) {
     const read = state === "live" ? stages.filter((s) => s.done < s.matches) : state === "completed" && last ? [last] : [];
     return { event, stages, state, read };
   });
-  const loaded: HomeStage[] = await Promise.all(
-    rows.flatMap(({ event, read }) => read.map(async ({ id, name, type }) => ({ id, name, type, event: { id: event.id, name: event.name }, data: await loadStage(db, id) })))
+  const data = await loadStages(db, rows.flatMap(({ read }) => read.map((s) => s.id)));
+  const loaded: HomeStage[] = rows.flatMap(({ event, read }) =>
+    read.map(({ id, name, type, day }) => ({ id, name, type, tag: stageTag({ name, type }, event.stages), day: stageDay(startDate, event, day), event: { id: event.id, name: event.name }, data: data.get(id)! }))
   );
   const playing = loaded.filter((s) => rows.some((r) => r.state === "live" && r.event.id === s.event.id));
 

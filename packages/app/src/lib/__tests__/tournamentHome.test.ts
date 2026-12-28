@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homePollInterval, homeState, liveMatches, nextMatches, nowPlaying, phoneMatches, topPlaces, type HomeStage, type LiveMatch } from "../tournamentHome";
+import { homePollInterval, homeState, liveMatches, nextMatches, nowPlaying, phoneMatches, stageTag, topPlaces, type HomeStage, type LiveMatch } from "../tournamentHome";
 import type { StageMatch } from "../stageView";
 
 const live = (id: string, eventId: string, seed: number | null) => ({ id, eventId, seed }) as LiveMatch;
@@ -11,7 +11,7 @@ const match = (key: string | null, a: number | null, b: number | null, more: Par
 });
 const won = (n: number): Partial<StageMatch> => ({ status: "COMPLETED", winnerId: `t${n}` });
 const pool = (name: string, teams: number[]) => ({ id: name, name, teams: teams.map((n) => ({ teamId: `t${n}`, name: `T${n}`, seed: n })) });
-const stage = (matches: StageMatch[], more: Partial<HomeStage> = {}, pools: HomeStage["data"]["pools"] = []): HomeStage => ({ id: "s", name: "Gold", type: "SINGLE_ELIM", event: { id: "e1", name: "Quads" }, data: { pools, matches }, ...more });
+const stage = (matches: StageMatch[], more: Partial<HomeStage> = {}, pools: HomeStage["data"]["pools"] = []): HomeStage => ({ id: "s", name: "Gold", type: "SINGLE_ELIM", tag: null, day: null, event: { id: "e1", name: "Quads" }, data: { pools, matches }, ...more });
 
 describe("where a tournament stands", () => {
   it.each([
@@ -43,6 +43,17 @@ describe("matches", () => {
   it("being played have their event, round and best seed", () => {
     expect(liveMatches([semis])).toMatchObject([{ id: "r1-m1", title: "Quads · Semifinal", seed: 1, card: { shortId: "W1", status: "live" } }]);
     expect(nowPlaying([semis])).toBe("Gold · Semifinal");
+  });
+
+  it("name their bracket when the event has several", () => {
+    const pools = { name: "Pools", type: "ROUND_ROBIN" as const };
+    const gold = { name: "Gold bracket", type: "DOUBLE_ELIM" as const };
+    const silver = { name: "Silver bracket", type: "SINGLE_ELIM" as const };
+    expect([pools, gold, silver].map((s) => stageTag(s, [pools, gold, silver]))).toEqual([null, "Gold", "Silver"]);
+    expect(stageTag(gold, [pools, gold])).toBeNull();
+    const tagged = { ...semis, tag: "Silver" };
+    expect(liveMatches([tagged])[0]!.title).toBe("Quads · Silver · Semifinal");
+    expect(nextMatches([tagged])[0]!.round).toBe("Silver · Semifinal");
   });
 
   it("up next have their teams first, then what they wait for", () => {

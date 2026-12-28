@@ -83,6 +83,17 @@
   gap: var(--squilp-space-inline-sm);
 }
 
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-sm);
+}
+
+.start {
+  margin: 0;
+  color: var(--squilp-color-text-muted);
+}
+
 /* The short ids sit on the cards' edges, so the list leaves them room at its start. */
 .matches {
   display: grid;
