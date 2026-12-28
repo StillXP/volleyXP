@@ -10,7 +10,7 @@ const match = (id: string, status: StageMatch["status"], more: Partial<StageMatc
   nextLoserMatchId: null, scheduledTime: null, court: null, games: [], rules: { bestOf: 1, pointsToWin: 21, pointsToWinLastGame: null }, ...more,
 });
 const stage = (id: string, day: string | null, matches: StageMatch[], more: Partial<HomeStage> = {}): HomeStage => ({
-  id, name: "Pools", type: "ROUND_ROBIN", day, event: { id: `e-${id}`, name: id }, data: { pools: [{ id: "p", name: "Pool A", teams: [] }], matches }, ...more,
+  id, name: "Pools", type: "ROUND_ROBIN", tag: null, day, event: { id: `e-${id}`, name: id }, data: { pools: [{ id: "p", name: "Pool A", teams: [] }], matches }, ...more,
 });
 const ids = (list: ListedMatch[]) => list.map((m) => m.id);
 const listed = (id: string, more: Partial<ListedMatch> = {}): ListedMatch => ({
@@ -23,6 +23,7 @@ describe("the order of a tournament's matches", () => {
     const list = listMatches([stage("Coed", null, [match("done", "COMPLETED"), match("off", "CANCELLED"), match("next", "SCHEDULED"), match("now", "IN_PROGRESS")])]);
     expect(ids(list)).toEqual(["now", "next", "done"]);
     expect(list[0]!.title).toBe("Coed · Pool A");
+    expect(listMatches([stage("Coed", null, [match("now", "IN_PROGRESS")], { tag: "Gold pools" })])[0]!.title).toBe("Coed · Gold pools · Pool A");
   });
 
   it("goes by day, then time, for what is to come, and has the latest results first", () => {

@@ -3,7 +3,7 @@ import { addDays, toDay } from "../lib/days";
 import { eventFinished } from "../lib/eventSummary";
 import { readMatchFormat, rulesFor } from "../lib/matchFormat";
 import { readPayouts } from "../lib/payouts";
-import { homeState, liveMatches, nextMatches, nowPlaying, topPlaces, type EventState, type HomeStage } from "../lib/tournamentHome";
+import { homeState, liveMatches, nextMatches, nowPlaying, stageTag, topPlaces, type EventState, type HomeStage } from "../lib/tournamentHome";
 import { loadStages } from "./stageManage";
 
 type Db = Prisma.TransactionClient;
@@ -69,7 +69,7 @@ export async function loadHome(db: Db, id: string) {
   });
   const data = await loadStages(db, rows.flatMap(({ read }) => read.map((s) => s.id)));
   const loaded: HomeStage[] = rows.flatMap(({ event, read }) =>
-    read.map(({ id, name, type, day }) => ({ id, name, type, day: stageDay(startDate, event, day), event: { id: event.id, name: event.name }, data: data.get(id)! }))
+    read.map(({ id, name, type, day }) => ({ id, name, type, tag: stageTag({ name, type }, event.stages), day: stageDay(startDate, event, day), event: { id: event.id, name: event.name }, data: data.get(id)! }))
   );
   const playing = loaded.filter((s) => rows.some((r) => r.state === "live" && r.event.id === s.event.id));
 

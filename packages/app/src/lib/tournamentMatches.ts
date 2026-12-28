@@ -3,8 +3,8 @@ import type { AppRouter } from "../server/root";
 import type { inferRouterOutputs } from "@trpc/server";
 import { shortDay } from "./days";
 import { LIVE_POLL_MS, WAITING_POLL_MS } from "./pollInterval";
-import { matchCards, matchName, type StageMatch } from "./stageView";
-import { shortSide, waitingMatches, type HomeStage } from "./tournamentHome";
+import { matchCards, type StageMatch } from "./stageView";
+import { roundOf, shortSide, waitingMatches, type HomeStage } from "./tournamentHome";
 
 // Every match in a tournament, in the order people look for them (Squilp's 0156).
 
@@ -31,7 +31,7 @@ export function listMatches(stages: HomeStage[]): ListedMatch[] {
     // The heading over a group of matches has their time.
     const { startTime: _time, team1, team2, ...rest } = card;
     const short = (side: MatchCardProps["team1"]) => ({ ...side, name: shortSide(side) });
-    return [{ id: match.id, eventId: stage.event.id, title: `${stage.event.name} · ${matchName(stage.type, match, stage.data)}`, card: { ...rest, team1: short(team1), team2: short(team2) }, day: stage.day, time: match.scheduledTime }];
+    return [{ id: match.id, eventId: stage.event.id, title: `${stage.event.name} · ${roundOf(stage, match)}`, card: { ...rest, team1: short(team1), team2: short(team2) }, day: stage.day, time: match.scheduledTime }];
   };
   const at = (time: Date | string | null | undefined) => (time ? new Date(time).getTime() : 0);
   const over = stages

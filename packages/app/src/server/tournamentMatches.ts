@@ -1,6 +1,6 @@
 import type { Prisma } from "../generated/prisma/client";
 import { eventFinished } from "../lib/eventSummary";
-import type { HomeStage } from "../lib/tournamentHome";
+import { stageTag, type HomeStage } from "../lib/tournamentHome";
 import { listMatches } from "../lib/tournamentMatches";
 import { loadStages } from "./stageManage";
 import { stageDay } from "./tournamentHome";
@@ -24,7 +24,7 @@ export async function loadMatches(db: Prisma.TransactionClient, id: string) {
   });
   const data = await loadStages(db, events.flatMap((e) => e.stages.map((s) => s.id)));
   const stages: HomeStage[] = events.flatMap((e) =>
-    e.stages.map(({ day, ...s }) => ({ ...s, day: stageDay(startDate, e, day), event: { id: e.id, name: e.name }, data: data.get(s.id) ?? { pools: [], matches: [] } }))
+    e.stages.map(({ day, ...s }) => ({ ...s, tag: stageTag(s, e.stages), day: stageDay(startDate, e, day), event: { id: e.id, name: e.name }, data: data.get(s.id) ?? { pools: [], matches: [] } }))
   );
   const finished = (e: (typeof events)[number]) =>
     eventFinished({
