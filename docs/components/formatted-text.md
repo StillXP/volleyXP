@@ -12,7 +12,7 @@ Formatted text shows text that people format with Markdown, such as a tournament
 ## What it draws
 
 - Paragraphs, **bold**, _italics_, headings, bullet and numbered lists, quotes and links.
-- **Headings** start one level under the section's own heading: `#` is `headingLevel`, 3 by default, and nothing goes past 6.
+- **Headings** start one level under the section's own heading: `#` is `headingLevel`, 3 by default, and nothing goes past 6. They are all `heading-xs`, so they stay smaller than the section's heading.
 - **Links** use Squilp's Link. A link to another site opens in a new tab and says so.
 - **Left out:** raw HTML is never drawn, addresses that could run code are dropped, and anything else, such as a table, shows as its text. **Images** show as their description until images have a decision on where they are stored.
 

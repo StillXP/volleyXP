@@ -276,9 +276,9 @@ describe.skipIf(!url)("against a real database", () => {
         location: { name: "Page Park", address: "1 Park Rd" },
       });
       expect(JSON.stringify(page)).not.toContain("@test.io");
-      expect(page.events.map((e) => [e.id, e.name, e.teamSize, e.bestOf, e.entryCap, e._count.teams])).toEqual([
-        [first.id, "First", 2, 3, null, 0],
-        [second.id, "Second", 4, 1, 8, 2],
+      expect(page.events.map((e) => [e.id, e.name, e.teamSize, e.entryCap, e.teams, e.state])).toEqual([
+        [first.id, "First", 2, null, 0, "draft"],
+        [second.id, "Second", 4, 8, 2, "draft"],
       ]);
     });
   });

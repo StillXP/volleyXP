@@ -21,12 +21,12 @@ const words = (node?: Node): string => (node?.type === 'text' ? (node.value ?? '
 
 // A tournament's description and other text people format with Markdown
 // (0150), in Squilp's text styles: headings start one level under the
-// section's heading, links to other sites open in a new tab and say so, and
+// section's heading and are small, so they never outsize it, links to other sites open in a new tab and say so, and
 // images show as their description until images have a decision of their own.
 export function FormattedText({ children, headingLevel = 3 }: FormattedTextProps) {
   const heading = (depth: number): Components['h1'] =>
     function FormattedHeading({ children: content }) {
-      return <Heading level={formattedTextLevel(depth, headingLevel)}>{content}</Heading>;
+      return <Heading level={formattedTextLevel(depth, headingLevel)} size="xs">{content}</Heading>;
     };
   const components: Components = {
     p: ({ children: content }) => <Text>{content}</Text>,
