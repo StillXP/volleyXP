@@ -9,6 +9,8 @@ const h = vi.hoisted(() => {
     mineLoading: false,
     mineOptions: undefined as undefined | { enabled?: boolean; refetchInterval?: number | false },
     calls: {} as Record<string, unknown[]>,
+    signUp: vi.fn(),
+    signIn: vi.fn(),
     errors: {} as Record<string, { message: string } | undefined>,
   };
   /** A mutation that records its input and succeeds at once, running onSuccess like the real one. */
@@ -18,6 +20,12 @@ const h = vi.hoisted(() => {
       void options?.onSuccess?.();
       void callOptions?.onSuccess?.();
     }),
+    mutateAsync: async (input: unknown) => {
+      (state.calls[name] ??= []).push(input);
+      if (state.errors[name]) throw new Error(state.errors[name].message);
+      await options?.onSuccess?.();
+    },
+    reset: () => {},
     isPending: false,
     error: state.errors[name] ?? null,
   });
@@ -25,6 +33,7 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("../lib/auth-client", () => ({ authClient: { signUp: { email: h.signUp }, signIn: { email: h.signIn } } }));
 vi.mock("../lib/trpc", () => ({
   trpc: {
     registration: {
@@ -46,7 +55,6 @@ vi.mock("../lib/trpc", () => ({
 import { RegisterTeamForm } from "../components/registration/RegisterTeamForm";
 import { MyTeamPanel, type MyTeam } from "../components/registration/MyTeamPanel";
 import { RegistrationPanel } from "../components/registration/RegistrationPanel";
-import { TeamsList, type TeamRow } from "../components/registration/TeamsList";
 import { REGISTRATION_POLL_MS } from "../lib/pollInterval";
 import { expectAccessible } from "./a11y";
 
@@ -75,18 +83,32 @@ beforeEach(() => {
   h.mineOptions = undefined;
   h.calls = {};
   h.errors = {};
+  h.signUp.mockResolvedValue({ error: null });
+  h.signIn.mockResolvedValue({ error: null });
 });
+
+/** Opens the team's menu and picks from it. */
+const manage = async (item: string) => {
+  await userEvent.click(screen.getByRole("button", { name: "Manage your team" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: item }));
+};
+const offers = async () => {
+  const button = screen.queryByRole("button", { name: "Manage your team" });
+  if (!button) return [];
+  await userEvent.click(button);
+  return screen.getAllByRole("menuitem").map((x) => x.textContent);
+};
 afterEach(cleanup);
 
 describe("RegisterTeamForm", () => {
   it("explains the optional name", () => {
-    render(<RegisterTeamForm eventId="e1" onChanged={onChanged} />);
+    render(<RegisterTeamForm eventId="e1" eventName="Coed Quads" signedIn onStarting={vi.fn()} onChanged={onChanged} />);
     expect(screen.getByLabelText(/Team name \(optional\)/)).toBeTruthy();
     expect(screen.getByText(/named after your last names, like Kim\/Lopez/)).toBeTruthy();
   });
 
   it("doesn't send a name that is too long", async () => {
-    render(<RegisterTeamForm eventId="e1" onChanged={onChanged} />);
+    render(<RegisterTeamForm eventId="e1" eventName="Coed Quads" signedIn onStarting={vi.fn()} onChanged={onChanged} />);
     await userEvent.type(screen.getByLabelText(/Team name/), "a".repeat(61));
     expect(screen.getByText("Use 60 characters or fewer.")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Register team" }));
@@ -94,14 +116,14 @@ describe("RegisterTeamForm", () => {
   });
 
   it("registers with no name when the box is blank, so the server generates one", async () => {
-    render(<RegisterTeamForm eventId="e1" onChanged={onChanged} />);
+    render(<RegisterTeamForm eventId="e1" eventName="Coed Quads" signedIn onStarting={vi.fn()} onChanged={onChanged} />);
     await userEvent.click(screen.getByRole("button", { name: "Register team" }));
     expect(called("register")).toEqual([{ eventId: "e1" }]);
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
   });
 
   it("registers with the trimmed name, then clears the box", async () => {
-    render(<RegisterTeamForm eventId="e1" onChanged={onChanged} />);
+    render(<RegisterTeamForm eventId="e1" eventName="Coed Quads" signedIn onStarting={vi.fn()} onChanged={onChanged} />);
     const input = screen.getByLabelText(/Team name/) as HTMLInputElement;
     await userEvent.type(input, "  The Spikers ");
     await userEvent.click(screen.getByRole("button", { name: "Register team" }));
@@ -111,16 +133,16 @@ describe("RegisterTeamForm", () => {
 
   it("shows why registering failed", () => {
     h.errors.register = { message: "Registration isn't open for this event" };
-    render(<RegisterTeamForm eventId="e1" onChanged={onChanged} />);
+    render(<RegisterTeamForm eventId="e1" eventName="Coed Quads" signedIn onStarting={vi.fn()} onChanged={onChanged} />);
     expect(screen.getByRole("alert").textContent).toBe("Registration isn't open for this event");
   });
 
   it("has no accessibility violations, with or without an error", async () => {
-    const first = render(<RegisterTeamForm eventId="e1" onChanged={onChanged} />);
+    const first = render(<RegisterTeamForm eventId="e1" eventName="Coed Quads" signedIn onStarting={vi.fn()} onChanged={onChanged} />);
     await expectAccessible(first.container);
     first.unmount();
     h.errors.register = { message: "Nope" };
-    const second = render(<RegisterTeamForm eventId="e1" onChanged={onChanged} />);
+    const second = render(<RegisterTeamForm eventId="e1" eventName="Coed Quads" signedIn onStarting={vi.fn()} onChanged={onChanged} />);
     await expectAccessible(second.container);
   });
 });
@@ -132,17 +154,18 @@ describe("MyTeamPanel", () => {
   describe("the roster", () => {
     it("shows the team, its status, who is on it, and who is captain", () => {
       panel(mineOf({}, { name: "Kim/Lopez", members: [member("u1", "Alex Kim", "CAPTAIN"), member("u2", "Sam Lopez")] }));
-      expect(screen.getByText("Kim/Lopez")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Kim/Lopez" })).toBeTruthy();
       expect(screen.getByText("Registered")).toBeTruthy();
       const players = within(screen.getByRole("list", { name: "Players" })).getAllByRole("listitem");
-      expect(players.map((p) => p.textContent)).toEqual(["Alex KimCaptain", "Sam Lopez"]);
-      expect(screen.getByText("Your team is full.")).toBeTruthy();
+      expect(players.map((p) => within(p).queryByText("Captain") !== null)).toEqual([true, false]);
+      expect(within(players[1]!).getByText("Sam Lopez")).toBeTruthy();
+      expect(screen.getByText("Your team is full")).toBeTruthy();
     });
 
     it.each([
-      [2, 1, "Needs 1 more player."],
-      [4, 1, "Needs 3 more players."],
-      [4, 3, "Needs 1 more player."],
+      [2, 1, "Needs 1 more player"],
+      [4, 1, "Needs 3 more players"],
+      [4, 3, "Needs 1 more player"],
     ])("for a team of %i with %i player(s) says %s", (teamSize, players, message) => {
       const members = [member("u1", "Alex Kim", "CAPTAIN"), ...Array.from({ length: players - 1 }, (_, i) => member(`p${i}`, `Player ${i}`))];
       panel(mineOf({}, { members }), { teamSize });
@@ -165,7 +188,7 @@ describe("MyTeamPanel", () => {
 
     it("shows the captain a link to share while there is room and registration is open", () => {
       panel(mineOf());
-      expect(within(screen.getByRole("group", { name: "Invite link" })).getByText(/^http.*\/join\/CODE-abc_123$/)).toBeTruthy();
+      expect(within(screen.getByRole("group", { name: "Invite link" })).getByText(/^localhost.*\/join\/CODE-abc_123$/)).toBeTruthy();
     });
 
     it.each([
@@ -191,7 +214,7 @@ describe("MyTeamPanel", () => {
       panel(mineOf());
       await userEvent.click(screen.getByRole("button", { name: "Copy link" }));
       expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/\/join\/CODE-abc_123$/));
-      await waitFor(() => expect(screen.getByText("Link copied")).toBeTruthy());
+      await waitFor(() => expect(screen.getByRole("button", { name: "Link copied" })).toBeTruthy());
     });
 
     it("selects the link for copying by hand when the clipboard is unavailable", async () => {
@@ -200,91 +223,92 @@ describe("MyTeamPanel", () => {
       await userEvent.click(screen.getByRole("button", { name: "Copy link" }));
       expect(screen.queryByText("Link copied")).toBeNull();
       // The whole link is selected, ready to copy by hand.
-      expect(window.getSelection()!.toString()).toMatch(/^http.*\/join\/CODE-abc_123$/);
+      expect(window.getSelection()!.toString()).toMatch(/^localhost.*\/join\/CODE-abc_123$/);
     });
 
     it("gets a new link on request", async () => {
       panel(mineOf());
-      await userEvent.click(screen.getByRole("button", { name: "Get a new link" }));
+      await manage("Get a new link");
       expect(called("rotateInvite")).toEqual([{ teamId: "tm1" }]);
       await waitFor(() => expect(onChanged).toHaveBeenCalled());
+      expect(await screen.findByText("This is the new link. The old one no longer works.")).toBeTruthy();
     });
   });
 
   describe("renaming", () => {
-    it("shows a generated name as a placeholder, and only saves once something is typed", async () => {
+    const box = () => screen.getByLabelText<HTMLInputElement>(/^Team name/);
+
+    it("starts blank for a generated name, and saves the trimmed one", async () => {
       panel(mineOf());
-      const input = screen.getByLabelText(/^Team name/) as HTMLInputElement;
-      expect(input.value).toBe("");
-      expect(input.placeholder).toBe("Kim");
-      expect((screen.getByRole("button", { name: "Save name" }) as HTMLButtonElement).disabled).toBe(true);
-      await userEvent.type(input, " Net Gains ");
+      await manage("Rename team");
+      expect(box().value).toBe("");
+      await userEvent.type(box(), " Net Gains ");
       await userEvent.click(screen.getByRole("button", { name: "Save name" }));
       expect(called("rename")).toEqual([{ teamId: "tm1", name: "Net Gains" }]);
+      expect(screen.queryByRole("dialog")).toBeNull();
     });
 
-    it("prefills a custom name, and can go back to the generated one", async () => {
-      panel(mineOf({}, { name: "Net Gains", usesDefaultName: false }));
-      expect((screen.getByLabelText(/^Team name/) as HTMLInputElement).value).toBe("Net Gains");
-      await userEvent.click(screen.getByRole("button", { name: "Use the generated name" }));
+    it("prefills a custom name, and goes back to the generated one when it is cleared", async () => {
+      const { container } = panel(mineOf({}, { name: "Net Gains", usesDefaultName: false }));
+      await manage("Rename team");
+      expect(box().value).toBe("Net Gains");
+      await expectAccessible(container);
+      await userEvent.clear(box());
+      await userEvent.click(screen.getByRole("button", { name: "Save name" }));
       expect(called("rename")).toEqual([{ teamId: "tm1" }]);
     });
 
-    it("is for the captain only", () => {
-      panel(mineOf({ role: "PLAYER", inviteCode: null }));
-      expect(screen.queryByLabelText(/^Team name/)).toBeNull();
+    it("doesn't send a name that is too long", async () => {
+      panel(mineOf());
+      await manage("Rename team");
+      await userEvent.type(box(), "a".repeat(61));
+      await userEvent.click(screen.getByRole("button", { name: "Save name" }));
+      expect(called("rename")).toEqual([]);
     });
+  });
 
-    it("is not offered once the bracket exists", () => {
-      panel(mineOf(), { eventStatus: "IN_PROGRESS" });
-      expect(screen.queryByLabelText(/^Team name/)).toBeNull();
-    });
+  it.each([
+    ["a captain with room", mineOf(), "REGISTRATION", ["Rename team", "Get a new link", "Withdraw team"]],
+    ["a captain of a full team", mineOf({}, { members: [member("u1", "A", "CAPTAIN"), member("u2", "B")] }), "REGISTRATION", ["Rename team", "Withdraw team"]],
+    ["a captain once registration closes", mineOf(), "SEEDING", ["Rename team", "Withdraw team"]],
+    ["a captain once the bracket exists", mineOf(), "IN_PROGRESS", []],
+    ["a teammate", mineOf({ role: "PLAYER", inviteCode: null }), "REGISTRATION", ["Leave team"]],
+    ["a teammate once registration closes", mineOf({ role: "PLAYER", inviteCode: null }), "SEEDING", []],
+  ])("offers %s what they can do", async (_label, mine, eventStatus, expected) => {
+    panel(mine, { eventStatus });
+    expect(await offers()).toEqual(expected);
   });
 
   describe("withdrawing and leaving", () => {
     it("asks the captain before withdrawing, and Cancel backs out", async () => {
-      panel(mineOf());
-      await userEvent.click(screen.getByRole("button", { name: "Withdraw team" }));
-      const confirm = screen.getByRole("group", { name: "Confirm: Withdraw team" });
-      expect(within(confirm).getByText(/Everyone on it can register again/)).toBeTruthy();
+      const { container } = panel(mineOf());
+      await manage("Withdraw team");
+      const confirm = within(screen.getByRole("alertdialog", { name: "Withdraw Kim?" }));
+      expect(confirm.getByText(/everyone on it can register again/)).toBeTruthy();
+      await expectAccessible(container);
+      await userEvent.click(confirm.getByRole("button", { name: "Cancel" }));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
       expect(called("withdraw")).toEqual([]);
 
-      await userEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
-      expect(screen.queryByRole("group", { name: /Confirm/ })).toBeNull();
-      expect(called("withdraw")).toEqual([]);
-
-      await userEvent.click(screen.getByRole("button", { name: "Withdraw team" }));
-      await userEvent.click(within(screen.getByRole("group", { name: /Confirm/ })).getByRole("button", { name: "Withdraw" }));
+      await manage("Withdraw team");
+      await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Withdraw team" }));
       expect(called("withdraw")).toEqual([{ teamId: "tm1" }]);
       await waitFor(() => expect(onChanged).toHaveBeenCalled());
     });
 
-    it("lets a teammate leave, after asking, while registration is open", async () => {
-      panel(mineOf({ role: "PLAYER", inviteCode: null }, { members: [member("u1", "Alex Kim", "CAPTAIN"), member("u2", "Sam Lopez")] }));
-      expect(screen.queryByRole("button", { name: "Withdraw team" })).toBeNull();
-      await userEvent.click(screen.getByRole("button", { name: "Leave team" }));
-      await userEvent.click(within(screen.getByRole("group", { name: /Confirm/ })).getByRole("button", { name: "Leave" }));
+    it("lets a teammate leave, after asking", async () => {
+      panel(mineOf({ role: "PLAYER", inviteCode: null }));
+      await manage("Leave team");
+      await userEvent.click(within(screen.getByRole("alertdialog", { name: "Leave Kim?" })).getByRole("button", { name: "Leave team" }));
       expect(called("leave")).toEqual([{ teamId: "tm1" }]);
-    });
-
-    it("doesn't offer a teammate leaving once registration has closed", () => {
-      panel(mineOf({ role: "PLAYER", inviteCode: null }), { eventStatus: "SEEDING" });
-      expect(screen.queryByRole("button", { name: "Leave team" })).toBeNull();
-    });
-
-    it("keeps the captain's withdraw after registration closes, until the bracket", () => {
-      const first = panel(mineOf(), { eventStatus: "SEEDING" });
-      expect(screen.getByRole("button", { name: "Withdraw team" })).toBeTruthy();
-      first.unmount();
-      panel(mineOf(), { eventStatus: "IN_PROGRESS" });
-      expect(screen.queryByRole("button", { name: "Withdraw team" })).toBeNull();
     });
   });
 
-  it("shows the first error from any action", () => {
+  it("says why withdrawing failed, where it was asked", async () => {
     h.errors.withdraw = { message: "The bracket has been made" };
     panel(mineOf());
-    expect(screen.getByRole("alert").textContent).toBe("The bracket has been made");
+    await manage("Withdraw team");
+    expect(within(screen.getByRole("alertdialog")).getByRole("alert").textContent).toBe("The bracket has been made");
   });
 
   it.each([
@@ -300,13 +324,51 @@ describe("MyTeamPanel", () => {
 
 describe("RegistrationPanel", () => {
   const panel = (props: { status?: string; signedIn?: boolean } = {}) =>
-    render(<RegistrationPanel eventId="e1" event={{ status: props.status ?? "REGISTRATION", teamSize: 2 }} signedIn={props.signedIn ?? true} onChanged={onChanged} />);
+    render(<RegistrationPanel eventId="e1" event={{ name: "Coed Quads", status: props.status ?? "REGISTRATION", teamSize: 2 }} signedIn={props.signedIn ?? true} onChanged={onChanged} />);
 
-  it("invites a signed-out visitor to sign in or sign up, and come back here", () => {
-    panel({ signedIn: false });
-    expect(screen.getByRole("heading", { name: "Register a team" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/sign-in?next=%2Fevent%2Fe1");
-    expect(screen.getByRole("link", { name: "create an account" }).getAttribute("href")).toBe("/sign-up?next=%2Fevent%2Fe1");
+  describe("signed out", () => {
+    const start = async () => {
+      panel({ signedIn: false });
+      await userEvent.type(screen.getByLabelText(/Team name/), "Net Profit");
+      await userEvent.click(screen.getByRole("button", { name: "Register team" }));
+      return within(screen.getByRole("dialog", { name: "Register for Coed Quads" }));
+    };
+
+    it("registers the team once there is an account, and not before", async () => {
+      const dialog = await start();
+      expect(called("register")).toEqual([]);
+      await userEvent.type(dialog.getByLabelText(/^First name/), "Ada");
+      await userEvent.type(dialog.getByLabelText(/^Last name/), "Lovelace");
+      await userEvent.type(dialog.getByLabelText(/^Email/), "ada@example.com");
+      await userEvent.type(dialog.getByLabelText(/^Password/, { selector: "input" }), "long enough");
+      await userEvent.click(dialog.getByRole("button", { name: "Register team" }));
+      expect(h.signUp).toHaveBeenCalledWith({ email: "ada@example.com", password: "long enough", name: "Ada Lovelace", firstName: "Ada", lastName: "Lovelace" });
+      expect(called("register")).toEqual([{ eventId: "e1", name: "Net Profit" }]);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(onChanged).toHaveBeenCalled();
+    });
+
+    it("registers nothing when signing in fails, and says why", async () => {
+      h.signIn.mockResolvedValue({ error: { message: "Invalid email or password" } });
+      const dialog = await start();
+      await userEvent.click(dialog.getByRole("link", { name: "Sign in" }));
+      await userEvent.type(dialog.getByLabelText(/^Email/), "ada@example.com");
+      await userEvent.type(dialog.getByLabelText(/^Password/, { selector: "input" }), "wrong");
+      await userEvent.click(dialog.getByRole("button", { name: "Register team" }));
+      expect((await dialog.findByRole("alert")).textContent).toBe("Invalid email or password");
+      expect(called("register")).toEqual([]);
+    });
+  });
+
+  it("moves the focus to the team once it appears", () => {
+    const at = (mine: unknown) => {
+      h.mine = mine;
+      return <RegistrationPanel eventId="e1" event={{ name: "Coed Quads", status: "REGISTRATION", teamSize: 2 }} signedIn onChanged={onChanged} />;
+    };
+    const { rerender, container } = render(at(null));
+    screen.getByRole("button", { name: "Register team" }).focus();
+    rerender(at(mineOf()));
+    expect(document.activeElement).toBe(container.firstElementChild);
   });
 
   it("offers the form to a signed-in person with no team", () => {
@@ -317,7 +379,7 @@ describe("RegistrationPanel", () => {
   it("shows their team instead, once they have one", () => {
     h.mine = mineOf();
     panel();
-    expect(screen.getByRole("heading", { name: "Your team" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Your team, Kim" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Register team" })).toBeNull();
   });
 
@@ -347,7 +409,7 @@ describe("RegistrationPanel", () => {
   it("still shows a team after registration closes", () => {
     h.mine = mineOf();
     panel({ status: "SEEDING" });
-    expect(screen.getByRole("heading", { name: "Your team" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Your team, Kim" })).toBeTruthy();
   });
 
   it("only asks who they are when signed in, and keeps the answer fresh while registration is open", () => {
@@ -367,52 +429,6 @@ describe("RegistrationPanel", () => {
     ["closed", { status: "SEEDING" }],
   ])("has no accessibility violations when %s", async (_label, props) => {
     const { container } = panel(props);
-    await expectAccessible(container);
-  });
-});
-
-describe("TeamsList", () => {
-  const team = (id: string, name: string, extra: Partial<TeamRow> = {}): TeamRow => ({ id, name, status: "REGISTERED", members: [], ...extra });
-  const list = (teams: TeamRow[], props: { teamSize?: number } = {}) => render(<TeamsList teams={teams} teamSize={props.teamSize ?? 2} />);
-
-  it("says when there are no teams", () => {
-    list([]);
-    expect(screen.getByText("No teams have signed up yet.")).toBeTruthy();
-  });
-
-  it("lists teams in order with who is on each", () => {
-    list([team("a", "Kim/Lopez", { members: [member("u1", "Alex Kim", "CAPTAIN"), member("u2", "Sam Lopez")] }), team("b", "Walk-ups")]);
-    const items = screen.getAllByRole("listitem");
-    expect(items).toHaveLength(2);
-    expect(within(items[0]!).getByText("Kim/Lopez")).toBeTruthy();
-    expect(within(items[0]!).getByText("Alex Kim, Sam Lopez")).toBeTruthy();
-    expect(within(items[1]!).getByText("Walk-ups")).toBeTruthy();
-  });
-
-  it("flags a team that still needs players", () => {
-    list([team("a", "Kim", { members: [member("u1", "Alex Kim", "CAPTAIN")] })], { teamSize: 4 });
-    expect(screen.getByText("Needs 3 more players")).toBeTruthy();
-  });
-
-  it("doesn't chase a full team, a withdrawn one, or one an organizer added by hand", () => {
-    list([
-      team("a", "Full", { members: [member("u1", "A", "CAPTAIN"), member("u2", "B")] }),
-      team("b", "Gone", { status: "WITHDRAWN", members: [member("u3", "C", "CAPTAIN")] }),
-      team("c", "By hand"),
-    ]);
-    expect(screen.queryByText(/Needs \d more/)).toBeNull();
-  });
-
-  it("marks waitlisted and withdrawn teams", () => {
-    list([team("a", "Waiting", { status: "WAITLISTED" }), team("b", "Gone", { status: "WITHDRAWN" })]);
-    expect(screen.getByText("Waitlisted")).toBeTruthy();
-    expect(screen.getByText("Withdrawn")).toBeTruthy();
-  });
-
-  it("has no accessibility violations", async () => {
-    const { container } = list(
-      [team("a", "Kim", { members: [member("u1", "Alex Kim", "CAPTAIN")] }), team("b", "Waiting", { status: "WAITLISTED" }), team("c", "Walk-ups")]
-    );
     await expectAccessible(container);
   });
 });

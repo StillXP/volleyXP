@@ -197,11 +197,10 @@ describe.skipIf(!url)("team registration against a real database", () => {
       const { inviteCode } = await captain.api.registration.register({ eventId, name: "The Spikers" });
       const preview = await as(null).registration.getInvite({ code: inviteCode! });
       expect(preview).toMatchObject({
-        teamName: "The Spikers",
-        captain: "Alex Kim",
+        team: { name: "The Spikers", players: [{ name: "Alex Kim", captain: true }] },
         spotsLeft: 1,
         registrationOpen: true,
-        event: { id: eventId, name: "Doubles" },
+        event: { id: eventId, name: "Doubles", tournament: { venue: null, image: null } },
       });
       expect(JSON.stringify(preview)).not.toContain("@test.io");
       expect(JSON.stringify(preview)).not.toContain(inviteCode!);

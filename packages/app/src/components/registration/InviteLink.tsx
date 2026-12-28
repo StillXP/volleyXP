@@ -4,14 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Text } from "@squilp/react";
 import styles from "./registration.module.css";
 
-interface Props {
-  code: string;
-  rotating: boolean;
-  onRotate: () => void;
-}
-
-/** The captain's link for teammates, with a copy button and a way to replace it. */
-export function InviteLink({ code, rotating, onRotate }: Props) {
+/** The captain's link for teammates, ready to copy. */
+export function InviteLink({ code }: { code: string }) {
   // The full address needs the browser's origin, which the server doesn't have.
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
@@ -36,16 +30,15 @@ export function InviteLink({ code, rotating, onRotate }: Props) {
   };
 
   return (
-    <div role="group" aria-label="Invite link" className={styles.tight}>
-      <Text variant="label-md">Invite link</Text>
-      <Text variant="body-sm" color="muted">Anyone with this link can join your team while there’s room.</Text>
-      <div ref={link} className={styles.link}><Text variant="body-sm">{url}</Text></div>
-      <div className={styles.row}>
-        <Button size="sm" onPress={() => void copy()}>Copy link</Button>
-        <Button variant="secondary" size="sm" onPress={onRotate} loading={rotating}>Get a new link</Button>
-        {/* Always present, so screen readers hear the change when the text appears. */}
-        <span role="status"><Text as="span" variant="body-sm" color="muted">{copied ? "Link copied" : ""}</Text></span>
+    <div role="group" aria-label="Invite link" className={styles.invite}>
+      <div>
+        <Text variant="label-md">Invite your teammates</Text>
+        <Text variant="body-sm" color="muted">Anyone with this link can join while there’s room.</Text>
       </div>
+      <div ref={link} className={styles.link}><Text variant="body-sm">{url.replace(/^https?:\/\//, "")}</Text></div>
+      <Button onPress={() => void copy()}>{copied ? "Link copied" : "Copy link"}</Button>
+      {/* Always present, so screen readers hear the change when the text appears. */}
+      <span role="status" className={styles.spoken}>{copied ? "Link copied" : ""}</span>
     </div>
   );
 }

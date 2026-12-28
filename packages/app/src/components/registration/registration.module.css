@@ -26,6 +26,43 @@
   list-style: none;
 }
 
+/* Reads as a field, though it is only text to copy. */
 .link {
+  padding: var(--squilp-space-2) var(--squilp-space-3);
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-strong);
+  border-radius: var(--squilp-radius-control);
   overflow-wrap: anywhere;
+}
+
+/* The team's name, with its menu at the end. */
+.title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--squilp-space-inline-sm);
+  overflow-wrap: anywhere;
+}
+
+/* The link is one long word, so it must not set the width. */
+.invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--squilp-space-stack-sm);
+}
+
+.invite > button {
+  inline-size: 100%;
+}
+
+/* It takes the focus only so the keyboard goes on from it. */
+.panel:focus {
+  outline: none;
+}
+
+.spoken {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

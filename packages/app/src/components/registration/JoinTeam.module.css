@@ -1,0 +1,55 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: calc(100dvh - var(--squilp-space-16));
+  padding: var(--squilp-space-inset-md);
+  background-color: var(--squilp-color-background-page);
+  color: var(--squilp-color-text-default);
+}
+
+.card {
+  inline-size: 100%;
+  max-inline-size: 28rem;
+}
+
+.picture {
+  aspect-ratio: 2 / 1;
+  background-color: var(--squilp-color-background-subtle);
+}
+
+.picture > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-sm);
+}
+
+.actions {
+  display: grid;
+  gap: var(--squilp-space-stack-sm);
+}
+
+.actions > button {
+  inline-size: 100%;
+}
+
+@media (min-width: 40rem) {
+  .page {
+    padding: var(--squilp-space-inset-lg);
+  }
+}

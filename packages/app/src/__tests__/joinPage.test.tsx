@@ -1,26 +1,22 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const h = vi.hoisted(() => ({
   userId: null as string | null,
   invite: {} as { data?: unknown; isLoading: boolean },
+  mine: undefined as unknown,
   joinError: null as { message: string } | null,
-  joinMutate: vi.fn(),
+  join: vi.fn(),
+  signUp: vi.fn(),
   push: vi.fn(),
   inviteOptions: undefined as undefined | { retry?: boolean },
-  onSuccess: undefined as undefined | ((result: { eventId: string }) => void),
 }));
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ code: "CODE-abc_123" }), useRouter: () => ({ push: h.push }) }));
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
-    <a href={href} {...rest}>{children}</a>
-  ),
-}));
 vi.mock("../lib/auth-client", () => ({
-  authClient: { useSession: () => ({ data: h.userId ? { user: { id: h.userId } } : null }) },
+  authClient: { useSession: () => ({ data: h.userId ? { user: { id: h.userId } } : null }), signUp: { email: h.signUp } },
 }));
 vi.mock("../lib/trpc", () => ({
   trpc: {
@@ -31,12 +27,8 @@ vi.mock("../lib/trpc", () => ({
           return h.invite;
         },
       },
-      join: {
-        useMutation: (options: { onSuccess?: (result: { eventId: string }) => void }) => {
-          h.onSuccess = options.onSuccess;
-          return { mutate: h.joinMutate, isPending: false, error: h.joinError };
-        },
-      },
+      mine: { useQuery: (_input: unknown, { enabled }: { enabled: boolean }) => ({ data: enabled ? h.mine : undefined }) },
+      join: { useMutation: () => ({ mutateAsync: h.join, isPending: false, error: h.joinError }) },
     },
   },
 }));
@@ -45,11 +37,10 @@ import JoinPage from "../app/join/[code]/page";
 import { expectAccessible } from "./a11y";
 
 const preview = (overrides: Record<string, unknown> = {}) => ({
-  teamName: "Kim",
-  captain: "Alex Kim",
+  team: { id: "tm1", name: "Kim", players: [{ name: "Alex Kim", captain: true }, { name: "Sam Lopez", captain: false }] },
   spotsLeft: 1,
   registrationOpen: true,
-  event: { id: "e1", name: "Mixed Doubles", tournament: { id: "t1", name: "Summer Open" } },
+  event: { id: "e1", name: "Mixed Doubles", tournament: { name: "Summer Open", startDate: "2027-06-19", endDate: "2027-06-20", venue: "Ocean Beach Courts", image: "https://files.test/a.jpg" } },
   ...overrides,
 });
 
@@ -58,29 +49,29 @@ beforeEach(() => {
   h.userId = null;
   h.invite = { data: preview(), isLoading: false };
   h.joinError = null;
+  h.mine = null;
+  h.join.mockResolvedValue({ teamId: "tm1", eventId: "e1" });
+  h.signUp.mockResolvedValue({ error: null });
 });
 afterEach(cleanup);
 
 describe("join page", () => {
-  it("says who is inviting you, to what, and how many spots are left", () => {
-    render(<JoinPage />);
+  it("says who invited you, to what, when and where, and who is on the team", async () => {
+    const { container } = render(<JoinPage />);
     expect(screen.getByRole("heading", { level: 1, name: "Join Kim" })).toBeTruthy();
-    expect(screen.getByText(/Alex Kim is putting a team together/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Mixed Doubles" }).getAttribute("href")).toBe("/event/e1");
-    expect(screen.getByText(/in Summer Open/)).toBeTruthy();
-    expect(screen.getByText("1 spot left.")).toBeTruthy();
+    for (const text of ["Alex Kim invited you to play Mixed Doubles in Summer Open.", "Jun 19 to 20, 2027", "Ocean Beach Courts", "1 spot left", "1 open spot"]) expect(screen.getByText(text)).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "Players" })).getAllByRole("listitem")).toHaveLength(2);
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("https://files.test/a.jpg");
+    await userEvent.click(screen.getByRole("button", { name: "See the event" }));
+    expect(h.push).toHaveBeenCalledWith("/event/e1");
   });
 
-  it("pluralizes the spots", () => {
-    h.invite = { data: preview({ spotsLeft: 3 }), isLoading: false };
-    render(<JoinPage />);
-    expect(screen.getByText("3 spots left.")).toBeTruthy();
-  });
-
-  it("copes with a missing captain name", () => {
-    h.invite = { data: preview({ captain: null }), isLoading: false };
-    render(<JoinPage />);
-    expect(screen.getByText(/A team is forming/)).toBeTruthy();
+  it("copes with more spots, no captain, and a tournament with little filled in", () => {
+    h.invite = { data: preview({ spotsLeft: 3, team: { id: "tm1", name: "Kim", players: [] }, event: { id: "e1", name: "Mixed Doubles", tournament: { name: "Summer Open", startDate: null, endDate: null, venue: null, image: null } } }), isLoading: false };
+    const { container } = render(<JoinPage />);
+    expect(screen.getByText("3 spots left")).toBeTruthy();
+    expect(screen.getByText("You’re invited to play Mixed Doubles in Summer Open.")).toBeTruthy();
+    expect(container.querySelector("img")).toBeNull();
   });
 
   it("titles the tab after the team", () => {
@@ -94,11 +85,19 @@ describe("join page", () => {
   });
 
   describe("signed out", () => {
-    it("sends the person to sign in or sign up and back here afterwards", () => {
-      render(<JoinPage />);
-      expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/sign-in?next=%2Fjoin%2FCODE-abc_123");
-      expect(screen.getByRole("link", { name: "create an account" }).getAttribute("href")).toBe("/sign-up?next=%2Fjoin%2FCODE-abc_123");
-      expect(screen.queryByRole("button", { name: /Join/ })).toBeNull();
+    it("joins once there is an account, then opens the event", async () => {
+      const { container } = render(<JoinPage />);
+      await userEvent.click(screen.getByRole("button", { name: "Join Kim" }));
+      const dialog = within(screen.getByRole("dialog", { name: "Join Kim" }));
+      await expectAccessible(container);
+      expect(h.join).not.toHaveBeenCalled();
+      await userEvent.type(dialog.getByLabelText(/^First name/), "Ada");
+      await userEvent.type(dialog.getByLabelText(/^Last name/), "Lovelace");
+      await userEvent.type(dialog.getByLabelText(/^Email/), "ada@example.com");
+      await userEvent.type(dialog.getByLabelText(/^Password/, { selector: "input" }), "long enough{Enter}");
+      await waitFor(() => expect(h.push).toHaveBeenCalledWith("/event/e1"));
+      expect(h.signUp).toHaveBeenCalledTimes(1);
+      expect(h.join).toHaveBeenCalledWith({ code: "CODE-abc_123" });
     });
   });
 
@@ -108,9 +107,23 @@ describe("join page", () => {
     it("joins the team, then opens its event", async () => {
       render(<JoinPage />);
       await userEvent.click(screen.getByRole("button", { name: "Join Kim" }));
-      expect(h.joinMutate).toHaveBeenCalledWith({ code: "CODE-abc_123" });
-      h.onSuccess?.({ eventId: "e1" });
+      expect(h.join).toHaveBeenCalledWith({ code: "CODE-abc_123" });
       expect(h.push).toHaveBeenCalledWith("/event/e1");
+    });
+
+    it("says so when they are on another team in the event, and leads to it", async () => {
+      h.mine = { team: { id: "tm2", name: "Lopez/Reyes" } };
+      render(<JoinPage />);
+      expect(screen.getByText(/already on Lopez\/Reyes in this event/)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /^Join/ })).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "See your team" }));
+      expect(h.push).toHaveBeenCalledWith("/event/e1");
+    });
+
+    it("says so when they are on this one", () => {
+      h.mine = { team: { id: "tm1", name: "Kim" } };
+      render(<JoinPage />);
+      expect(screen.getByText("You’re on this team.")).toBeTruthy();
     });
 
     it("shows why joining failed", () => {
@@ -131,7 +144,6 @@ describe("join page", () => {
         const { unmount } = render(<JoinPage />);
         expect(screen.getByText(message)).toBeTruthy();
         expect(screen.queryByRole("button", { name: /Join/ })).toBeNull();
-        expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
         unmount();
       }
     });
@@ -139,16 +151,18 @@ describe("join page", () => {
     it("says a full team is full", () => {
       h.invite = { data: preview({ spotsLeft: 0 }), isLoading: false };
       render(<JoinPage />);
-      expect(screen.getByText("This team is full.")).toBeTruthy();
+      expect(screen.getByText("Team full")).toBeTruthy();
+      expect(screen.getByText(/Ask Alex Kim/)).toBeTruthy();
     });
   });
 
-  it("explains an invite link that is not valid", () => {
+  it("explains an invite link that is not valid", async () => {
     h.invite = { data: undefined, isLoading: false };
     render(<JoinPage />);
-    expect(screen.getByRole("heading", { level: 1, name: "This invite link isn't valid" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "This invite link isn’t valid" })).toBeTruthy();
     expect(screen.getByText(/withdrawn, or the captain made a new link/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Back to VolleyXP" }).getAttribute("href")).toBe("/");
+    await userEvent.click(screen.getByRole("button", { name: "See all tournaments" }));
+    expect(h.push).toHaveBeenCalledWith("/");
     expect(document.title).toBe("Invite link not valid · VolleyXP");
   });
 

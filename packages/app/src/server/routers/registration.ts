@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
+import { toDay } from "../../lib/days";
 import { defaultTeamName } from "../../lib/teamName";
+import { imageUrl } from "../imageStorage";
 import {
   assertCaptain,
   assertNotOnATeam,
@@ -30,19 +32,24 @@ export const registrationRouter = router({
     const team = await ctx.prisma.team.findUnique({
       where: { inviteCode: input.code },
       select: {
+        id: true,
         name: true,
         status: true,
         members: { orderBy: [{ role: "asc" }, { id: "asc" }], select: { role: true, user: { select: { name: true } } } },
-        event: { select: { id: true, name: true, teamSize: true, status: true, tournament: { select: { id: true, name: true } } } },
+        event: { select: { id: true, name: true, teamSize: true, status: true, tournament: { select: { name: true, startDate: true, endDate: true, imagePath: true, location: { select: { name: true } } } } } },
       },
     });
     if (!team || team.status === "WITHDRAWN") throw notFound("This invite link isn't valid any more");
+    const { tournament: t, ...event } = team.event;
     return {
-      teamName: team.name,
-      captain: team.members.find((m) => m.role === "CAPTAIN")?.user.name ?? null,
+      team: { id: team.id, name: team.name, players: team.members.map((m) => ({ name: m.user.name, captain: m.role === "CAPTAIN" })) },
       spotsLeft: Math.max(0, team.event.teamSize - team.members.length),
       registrationOpen: registrationOpen(team.event),
-      event: { id: team.event.id, name: team.event.name, tournament: team.event.tournament },
+      event: {
+        id: event.id,
+        name: event.name,
+        tournament: { name: t.name, startDate: t.startDate && toDay(t.startDate), endDate: t.endDate && toDay(t.endDate), venue: t.location?.name ?? null, image: imageUrl(t.imagePath) },
+      },
     };
   }),
 
