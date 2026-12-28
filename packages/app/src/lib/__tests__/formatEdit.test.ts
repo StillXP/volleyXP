@@ -62,6 +62,11 @@ describe("adding and connecting stages", () => {
     expect(targetsOf(alone.stages, "gold").map((s) => s.key)).toEqual(["silver"]);
   });
 
+  it("connects two stages once", () => {
+    const some = sendPlace(goldSilver, "pools", 2, null);
+    expect(connect(some, plans(some), "pools", "gold")).toEqual({ problem: "Pools already goes to Gold bracket. Change which teams go there in its settings." });
+  });
+
   it("changes one place, deletes a stage with its links, and starts from another", () => {
     const moved = saved(sendPlace(goldSilver, "pools", 4, null));
     expect(links(moved, "pools")).toEqual(["1>gold", "2>gold", "3>silver"]);

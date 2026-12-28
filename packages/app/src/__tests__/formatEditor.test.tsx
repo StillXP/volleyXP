@@ -190,6 +190,11 @@ describe("adding and connecting", () => {
     expect(items("After Gold bracket").map((i) => i.textContent)).toEqual(["Add round robin", "Add single elimination", "Add double elimination", "Connect to Silver bracket"]);
     await userEvent.click(items("After Gold bracket")[3]!);
     expect(say).toHaveBeenLastCalledWith("Winner and Runner-up from Gold bracket go to Silver bracket.");
+    // Once connected, it isn't offered again. Closing the settings leaves one menu of that name.
+    await userEvent.click(panel().getByRole("button", { name: /^Close/ }));
+    expect(items("After Gold bracket")).toHaveLength(3);
+    // Pools has places left for Silver, and already goes to Gold.
+    expect(items("After Pools").slice(3).map((i) => i.textContent)).toEqual(["Connect to Silver bracket"]);
     cleanup();
     show();
     await userEvent.click(items("After Pools")[0]!);

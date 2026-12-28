@@ -121,6 +121,7 @@ export function connect(f: EditedFormat, plans: Map<string, StagePlan>, from: st
   const [source, target] = [find(f, from), find(f, to)];
   const problem = blocked(f.stages, source, target);
   if (problem) return { problem };
+  if (source.next.some((l) => l.to === to)) return { problem: `${source.name} already goes to ${target.name}. Change which teams go there in its settings.` };
   const places = placesToSend(source, plans.get(from)!);
   if (places.length === 0) return { problem: allSent(source.name) };
   return { format: settle(replace(f, [from], (s) => send(s, places, to))), said: `${placeWords(source, places)} from ${source.name} go to ${target.name}.` };

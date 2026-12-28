@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, IconButton, Sheet } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
 import { courtsText } from "../../lib/courts";
-import { addStage, connect, courtsOf, newStageTypes, targetsOf, type EditedFormat, type EditResult } from "../../lib/formatEdit";
+import { addStage, connect, courtsOf, newStageTypes, type EditedFormat, type EditResult } from "../../lib/formatEdit";
 import { planFormat } from "../../lib/formatPlan";
 import { stageTypeNames } from "../../lib/formatText";
 import type { ScoringRules } from "../../lib/matchRules";
@@ -50,13 +50,14 @@ export function FormatEditor({ format, entrants, rules, days, progress, eventCou
     onChange(result.format, result.said);
     if (pick) setChosen([pick]);
   };
+  const canConnect = (from: string, to: string) => !("problem" in connect(format, plans, from, to));
   const items = (from: string | null) => [
     ...newStageTypes.map((type) => ({
       key: type,
       label: `Add ${stageTypeNames[type].toLowerCase()}`,
       onPress: () => { const key = crypto.randomUUID(); apply(addStage(format, plans, key, type, from), key); },
     })),
-    ...(from === null ? [] : targetsOf(format.stages, from).map((t) => ({ key: t.key, label: `Connect to ${t.name}`, onPress: () => apply(connect(format, plans, from, t.key), from) }))),
+    ...(from === null ? [] : format.stages.filter((t) => canConnect(from, t.key)).map((t) => ({ key: t.key, label: `Connect to ${t.name}`, onPress: () => apply(connect(format, plans, from, t.key), from) }))),
   ];
   const pick = (key: string, more: boolean) => {
     if (more && wide) return setChosen(picked.includes(key) ? picked.filter((k) => k !== key) : [...picked, key]);
@@ -101,7 +102,7 @@ export function FormatEditor({ format, entrants, rules, days, progress, eventCou
       }}>
       <div className={styles.main}>
         <FormatView stages={format.stages} entrants={entrants} rules={rules} progress={progress} days={days} courts={courts} canvas={wide}
-          edit={editable ? { picked, pick, clear: () => setChosen([]), items, connect: (from, to) => apply(connect(format, plans, from, to), from), canConnect: (from, to) => !("problem" in connect(format, plans, from, to)) } : undefined} />
+          edit={editable ? { picked, pick, clear: () => setChosen([]), items, connect: (from, to) => apply(connect(format, plans, from, to), from), canConnect } : undefined} />
       </div>
       <p aria-live="polite" className={styles.hidden}>{picked.length > 1 ? `${picked.map(nameOf).join(", ")} selected` : ""}</p>
       {wide ? (
