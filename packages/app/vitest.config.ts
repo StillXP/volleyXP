@@ -1,17 +1,10 @@
-import path from "path";
 import { defineConfig } from "vitest/config";
-
-const bracketSrc = path.resolve(__dirname, "../bracket/src");
 
 export default defineConfig({
   // Next compiles JSX itself; tests need the automatic runtime so files needn't import React.
   esbuild: { jsx: "automatic" },
   resolve: {
     dedupe: ["react", "react-dom"],
-    alias: {
-      // Resolved from source, like Next does (see next.config.ts).
-      "@volley/bracket": path.join(bracketSrc, "index.ts"),
-    },
   },
   test: {
     environment: "node",

@@ -86,7 +86,7 @@ export default function DashboardPage() {
                 {t.events.length} event{t.events.length !== 1 ? "s" : ""}
               </span>
               <span style={{ marginLeft: "auto", font: cssVars.typography.body.sm }}>
-                <Link as={NextLink} href={`/tournament/${t.id}/manage/home`} aria-label={`Try the new editor for ${t.name}`}>Try the new editor</Link>
+                <Link as={NextLink} href={`/tournament/${t.id}/manage/home`} aria-label={`Manage ${t.name}`}>Manage</Link>
               </span>
               <Tag tone={status.tone} size="sm">{status.label}</Tag>
               {t.events.length > 0 && (

@@ -5,13 +5,12 @@ import '@squilp/tokens/tokens.css'
 import '@squilp/react/styles.css'
 import '@volleyxp/react/styles.css'
 import './globals.css'
-import StyledComponentsRegistry from '../lib/StyledComponentsRegistry'
 import { TRPCProvider } from '../lib/TRPCProvider'
 import { AppHeader } from '../components/AppHeader'
 
 export const metadata: Metadata = {
   title: 'VolleyXP',
-  description: 'Tournament bracket generator',
+  description: 'Run volleyball tournaments with live brackets',
 }
 
 // Applies the saved color mode before first paint to avoid a theme flash. Lock In
@@ -25,14 +24,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: colorModeScript }} />
       </head>
       <body>
-        <StyledComponentsRegistry>
-          <TRPCProvider>
-            <a className="skip-link" href="#main-content">Skip to main content</a>
-            <AppHeader />
-            {/* The one main landmark for every page; the skip link jumps here. */}
-            <main id="main-content" tabIndex={-1}>{children}</main>
-          </TRPCProvider>
-        </StyledComponentsRegistry>
+        <TRPCProvider>
+          <a className="skip-link" href="#main-content">Skip to main content</a>
+          <AppHeader />
+          {/* The one main landmark for every page; the skip link jumps here. */}
+          <main id="main-content" tabIndex={-1}>{children}</main>
+        </TRPCProvider>
       </body>
     </html>
   )

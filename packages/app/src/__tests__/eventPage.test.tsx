@@ -11,12 +11,6 @@ const h = vi.hoisted(() => ({
     matches: unknown[];
     mine: unknown;
   },
-  generate: vi.fn(),
-  deleteStage: vi.fn(),
-  addTeam: vi.fn(),
-  removeTeam: vi.fn(),
-  recordGame: vi.fn(),
-  setRegistration: vi.fn(),
   registerTeam: vi.fn(),
   // The options the page passes when it asks for the event and its teams.
   eventOptions: undefined as undefined | { refetchInterval?: (query: { state: { data: unknown } }) => number | false },
@@ -49,8 +43,6 @@ vi.mock("../lib/trpc", () => {
             return query(h.state.event);
           },
         },
-        generateBracket: { useMutation: () => mutation(h.generate) },
-        setRegistration: { useMutation: () => mutation(h.setRegistration) },
       },
       registration: {
         mine: { useQuery: () => query(h.state.mine) },
@@ -67,8 +59,6 @@ vi.mock("../lib/trpc", () => {
             return query(h.state.teams);
           },
         },
-        create: { useMutation: () => mutation(h.addTeam) },
-        delete: { useMutation: () => mutation(h.removeTeam) },
       },
       match: {
         getByStage: {
@@ -77,11 +67,7 @@ vi.mock("../lib/trpc", () => {
             return query(h.state.matches);
           },
         },
-        recordGame: { useMutation: () => ({ mutateAsync: h.recordGame, isPending: false }) },
-        complete: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
-        reopen: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
       },
-      stage: { delete: { useMutation: () => mutation(h.deleteStage) } },
     },
   };
 });
@@ -105,7 +91,7 @@ const event = (stages: unknown[] = []) => ({
   courts: [],
 });
 
-/** Matches stored the way event.generateBracket stores them. */
+/** Matches as they are stored. */
 const stored = (n: number, format: "single" | "double", overrides: Record<string, object> = {}) => {
   const teams = Array.from({ length: n }, (_, i) => team(i + 1));
   const side = (s: { kind: string; teamId?: string }) => (s.kind === "team" ? teams.find((t) => t.id === s.teamId)! : null);
@@ -133,54 +119,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("event page before a bracket exists", () => {
-  it("lets the owner add teams, and won't generate with fewer than two", () => {
-    h.state.userId = OWNER;
-    h.state.teams = [team(1)];
-    render(<EventPage />);
-    expect(screen.getByRole("heading", { name: "Mixed Doubles" })).toBeTruthy();
-    expect(screen.getByLabelText("Add a team by hand")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Generate bracket" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("Add at least two teams first.")).toBeTruthy();
-  });
-
-  it("generates in the chosen format", async () => {
-    h.state.userId = OWNER;
-    h.state.teams = [team(1), team(2), team(3)];
-    render(<EventPage />);
-    const generate = screen.getByRole("button", { name: "Generate bracket" });
-    expect((generate as HTMLButtonElement).disabled).toBe(false);
-
-    await userEvent.click(generate);
-    expect(h.generate).toHaveBeenLastCalledWith({ eventId: "e1", format: "single" });
-
-    await userEvent.click(screen.getByRole("radio", { name: /Double Elimination/ }));
-    await userEvent.click(generate);
-    expect(h.generate).toHaveBeenLastCalledWith({ eventId: "e1", format: "double" });
-  });
-
-  it("adds a trimmed team name", async () => {
-    h.state.userId = OWNER;
-    render(<EventPage />);
-    await userEvent.type(screen.getByLabelText("Add a team by hand"), "  Spikers ");
-    await userEvent.click(screen.getByRole("button", { name: "Add team" }));
-    expect(h.addTeam).toHaveBeenCalledWith({ eventId: "e1", name: "Spikers" }, expect.anything());
-  });
-
-  it("shows visitors the teams but no controls", () => {
-    h.state.userId = "someone-else";
+  it.each([["a signed-out visitor", null], ["someone else", "someone-else"], ["the organizer", OWNER]])("shows %s the teams, and only the organizer where to manage it", (_who, userId) => {
+    h.state.userId = userId;
     h.state.teams = [team(1), team(2)];
     render(<EventPage />);
+    expect(screen.getByRole("heading", { name: "Mixed Doubles" })).toBeTruthy();
     expect(screen.getByText("Team 1")).toBeTruthy();
-    expect(screen.queryByLabelText("Add a team by hand")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Generate bracket" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
-    expect(screen.getByText("The bracket hasn't been generated yet.")).toBeTruthy();
-  });
-
-  it("shows a signed-out visitor the same", () => {
-    h.state.teams = [team(1)];
-    render(<EventPage />);
-    expect(screen.queryByRole("button", { name: "Generate bracket" })).toBeNull();
+    expect(screen.getByText("The bracket hasn't been made yet.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Manage this event" })?.getAttribute("href")).toBe(userId === OWNER ? "/event/e1/manage/format" : undefined);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("marks withdrawn teams and doesn't count them", () => {
@@ -217,7 +164,6 @@ describe("event page with a bracket", () => {
     expect(screen.getByRole("treeitem", { name: /^Semifinal - W1: .*Completed, 2 to 0 in sets, won by Team 1/ })).toBeTruthy();
     // Seed 1 won, so it shows in its first match and in the final it advanced to.
     expect(screen.getAllByText("Team 1").length).toBeGreaterThanOrEqual(2);
-    expect(screen.queryByText("Generate bracket")).toBeNull();
   });
 
   it("draws a double-elimination bracket with its grand final", () => {
@@ -233,87 +179,31 @@ describe("event page with a bracket", () => {
     expect(screen.getByRole("treeitem", { name: /^Semifinal - W1: .*Live, Net 2/ })).toBeTruthy();
   });
 
-  it("only offers the owner a way to delete it, after confirming", async () => {
-    withBracket("SINGLE_ELIM", stored(4, "single"));
-    const { unmount } = render(<EventPage />);
-    expect(screen.queryByRole("button", { name: "Delete bracket" })).toBeNull();
-    unmount();
-
-    h.state.userId = OWNER;
-    render(<EventPage />);
-    await userEvent.click(screen.getByRole("button", { name: "Delete bracket" }));
-    expect(h.deleteStage).not.toHaveBeenCalled();
-
-    const confirm = screen.getByRole("group", { name: "Confirm deleting the bracket" });
-    await userEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
-    expect(h.deleteStage).not.toHaveBeenCalled();
-
-    await userEvent.click(screen.getByRole("button", { name: "Delete bracket" }));
-    await userEvent.click(within(screen.getByRole("group", { name: "Confirm deleting the bracket" })).getByRole("button", { name: "Delete" }));
-    expect(h.deleteStage).toHaveBeenCalledWith({ id: "s1" });
-  });
-
   it("ignores pool-play stages when looking for the bracket", () => {
     h.state.event = event([{ id: "p", type: "POOL_PLAY" }]);
-    h.state.userId = OWNER;
     render(<EventPage />);
-    expect(screen.getByRole("button", { name: "Generate bracket" })).toBeTruthy();
+    expect(screen.getByText("The bracket hasn't been made yet.")).toBeTruthy();
   });
 });
 
-describe("event page scoring", () => {
+describe("event page match details", () => {
   /** Opens a match by its short id on the card, such as "W1". */
   const openMatch = (shortId: string) => userEvent.click(screen.getByRole("treeitem", { name: new RegExp(`- ${shortId}:`) }));
 
   beforeEach(() => {
     h.state.event = event([{ id: "s1", type: "SINGLE_ELIM" }]);
     h.state.matches = stored(4, "single");
-    h.recordGame.mockResolvedValue({});
-  });
-
-  it("gives the owner scoring controls in the match view", async () => {
-    h.state.userId = OWNER;
-    render(<EventPage />);
-    await openMatch("W1");
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("heading", { name: "Score this match" })).toBeTruthy();
-    expect(within(dialog).getByRole("button", { name: "Point for Team 1" })).toBeTruthy();
-  });
-
-  it("saves a point against the stored match that was opened", async () => {
-    h.state.userId = OWNER;
-    render(<EventPage />);
-    await openMatch("W2");
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Point for Team 2" }));
-    // r1-m2 is seed 2 against seed 3.
-    expect(h.recordGame).toHaveBeenCalledWith({ matchId: "stored-r1-m2", gameNumber: 1, team1Score: 1, team2Score: 0 });
-  });
-
-  it("scores a match to the rules it came with", async () => {
-    h.state.userId = OWNER;
-    h.state.matches = stored(4, "single", { "r1-m1": { rules: { bestOf: 1, pointsToWin: 21, pointsToWinLastGame: null } } });
-    render(<EventPage />);
-    await openMatch("W1");
-    expect(within(screen.getByRole("dialog")).getByText(/first to 21, win by 2/)).toBeTruthy();
-  });
-
-  it("waits for both teams in a match that isn't set yet", async () => {
-    h.state.userId = OWNER;
-    render(<EventPage />);
-    await openMatch("W3"); // the final, still waiting on the semifinals
-    expect(within(screen.getByRole("dialog")).getByText("Scoring opens once both teams are known.")).toBeTruthy();
   });
 
   it.each([
-    ["a visitor", "someone-else"],
+    ["the organizer", OWNER],
     ["a signed-out visitor", null],
-  ])("shows %s the match without scoring controls", async (_label, userId) => {
+  ])("shows %s the match, with nothing to change", async (_label, userId) => {
     h.state.userId = userId;
     render(<EventPage />);
     await openMatch("W1");
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Score this match" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Point for/ })).toBeNull();
+    expect(within(screen.getByRole("dialog")).getAllByText("Team 1").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /score|point/i })).toBeNull();
   });
 });
 
@@ -403,22 +293,13 @@ describe("event page accessibility", () => {
     await expectAccessible(container);
   });
 
-  it("has no violations with the owner's match view and scorer open", async () => {
+  it("has no violations with a match open", async () => {
     h.state.userId = OWNER;
     h.state.event = event([{ id: "s1", type: "SINGLE_ELIM" }]);
     h.state.matches = stored(4, "single");
     const { container } = render(<EventPage />);
     await userEvent.click(screen.getByRole("treeitem", { name: /- W1:/ }));
     expect(screen.getByRole("dialog")).toBeTruthy();
-    await expectAccessible(container);
-  });
-
-  it("has no violations while confirming deleting the bracket", async () => {
-    h.state.userId = OWNER;
-    h.state.event = event([{ id: "s1", type: "SINGLE_ELIM" }]);
-    h.state.matches = stored(4, "single");
-    const { container } = render(<EventPage />);
-    await userEvent.click(screen.getByRole("button", { name: "Delete bracket" }));
     await expectAccessible(container);
   });
 
@@ -434,34 +315,6 @@ describe("event page registration", () => {
   const member = (id: string, name: string, role = "PLAYER") => ({ role, user: { id, name } });
   const selfRegistered = (n: number, members: unknown[], status = "REGISTERED") => ({ ...team(n), name: `Kim ${n}`, status, members });
   const ownTeam = () => ({ role: "CAPTAIN", inviteCode: "abc", team: { id: "t1", name: "Kim", status: "REGISTERED", usesDefaultName: true, members: [member("u9", "Alex Kim", "CAPTAIN")] } });
-
-  describe("the organizer's controls", () => {
-    it.each([
-      ["DRAFT", "Open registration", true],
-      ["REGISTRATION", "Close registration", false],
-      ["SEEDING", "Reopen registration", true],
-    ])("on a %s event offers to %s", async (status, label, open) => {
-      h.state.userId = OWNER;
-      withStatus(status);
-      render(<EventPage />);
-      await userEvent.click(screen.getByRole("button", { name: label }));
-      expect(h.setRegistration).toHaveBeenCalledWith({ id: "e1", open });
-    });
-
-    it("is for the organizer only", () => {
-      h.state.userId = "someone-else";
-      render(<EventPage />);
-      expect(screen.queryByRole("button", { name: /registration/i })).toBeNull();
-    });
-
-    it("is gone once the bracket exists", () => {
-      h.state.userId = OWNER;
-      h.state.event = { ...event([{ id: "s1", type: "SINGLE_ELIM" }]), status: "IN_PROGRESS" };
-      h.state.matches = stored(4, "single");
-      render(<EventPage />);
-      expect(screen.queryByRole("button", { name: /registration/i })).toBeNull();
-    });
-  });
 
   describe("what visitors see", () => {
     it("tells everyone when registration is open or closed", () => {
@@ -510,38 +363,6 @@ describe("event page registration", () => {
       expect(screen.getAllByText("Needs 1 more player")).toHaveLength(1);
     });
 
-    it("warns the organizer about incomplete rosters before generating, but still allows it", () => {
-      h.state.userId = OWNER;
-      h.state.teams = [
-        selfRegistered(1, [member("u1", "Alex Kim", "CAPTAIN")]),
-        selfRegistered(2, [member("u2", "Sam Lopez", "CAPTAIN")]),
-        selfRegistered(3, [member("a", "A", "CAPTAIN"), member("b", "B")]),
-      ];
-      render(<EventPage />);
-      expect(screen.getByText(/2 teams don't have a full roster yet \(Kim 1, Kim 2\)\. You can still generate the bracket\./)).toBeTruthy();
-      expect((screen.getByRole("button", { name: "Generate bracket" }) as HTMLButtonElement).disabled).toBe(false);
-    });
-
-    it("says it in the singular for one team", () => {
-      h.state.userId = OWNER;
-      h.state.teams = [selfRegistered(1, [member("u1", "Alex Kim", "CAPTAIN")]), selfRegistered(2, [member("a", "A", "CAPTAIN"), member("b", "B")])];
-      render(<EventPage />);
-      expect(screen.getByText(/1 team doesn't have a full roster yet \(Kim 1\)/)).toBeTruthy();
-    });
-
-    it("says nothing when rosters are full, or the teams were added by hand", () => {
-      h.state.userId = OWNER;
-      h.state.teams = [selfRegistered(1, [member("a", "A", "CAPTAIN"), member("b", "B")]), team(2), team(3)];
-      render(<EventPage />);
-      expect(screen.queryByText(/full roster/)).toBeNull();
-    });
-
-    it("doesn't count a waitlisted team's missing players", () => {
-      h.state.userId = OWNER;
-      h.state.teams = [selfRegistered(1, [member("a", "A", "CAPTAIN"), member("b", "B")]), selfRegistered(2, [member("u2", "Sam", "CAPTAIN")], "WAITLISTED"), team(3)];
-      render(<EventPage />);
-      expect(screen.queryByText(/full roster/)).toBeNull();
-    });
   });
 
   describe("keeping up while people sign up", () => {

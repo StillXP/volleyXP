@@ -22,7 +22,6 @@
     "@trpc/client": "^11.16.0",
     "@trpc/react-query": "^11.16.0",
     "@trpc/server": "^11.16.0",
-    "@volley/bracket": "workspace:*",
     "@volleyxp/core": "workspace:*",
     "@volleyxp/react": "workspace:*",
     "better-auth": "^1.7.14",
@@ -31,7 +30,6 @@
     "prisma": "^7.7.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "styled-components": "^6.3.12",
     "zod": "^4.3.6"
   },
   "devDependencies": {

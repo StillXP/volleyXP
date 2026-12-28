@@ -99,9 +99,9 @@ describe.skipIf(!url)("against a real database", () => {
     const t1 = await me.team.create({ eventId, name: "Spikers" });
     const t2 = await me.team.create({ eventId, name: "Setters" });
     const t3 = await me.team.create({ eventId, name: "Diggers" });
-    const pool = await me.pool.create({ stageId: pools!.id, name: "Pool A" });
-    await me.pool.assignTeam({ poolId: pool.id, teamId: t1.id, seed: 1 });
-    await me.pool.assignTeam({ poolId: pool.id, teamId: t2.id, seed: 2 });
+    const pool = await prisma.pool.create({
+      data: { stageId: pools!.id, name: "Pool A", teams: { create: [{ teamId: t1.id, seed: 1 }, { teamId: t2.id, seed: 2 }] } },
+    });
     const net = (await prisma.court.findFirstOrThrow({ where: { eventId, name: "Net 1" } })).id;
     const unallocated = (await prisma.court.findFirstOrThrow({ where: { name: "Court 2" } })).id;
 
@@ -114,10 +114,6 @@ describe.skipIf(!url)("against a real database", () => {
 
     const match = await me.match.create({ stageId: pools!.id, poolId: pool.id, team1Id: t1.id, team2Id: t2.id, courtId: net });
     expect(match.court?.id).toBe(net);
-
-    // A team plays one pool per stage.
-    const second = await me.pool.create({ stageId: pools!.id, name: "Pool B" });
-    await expect(me.pool.assignTeam({ poolId: second.id, teamId: t1.id })).rejects.toMatchObject({ code: "CONFLICT" });
 
     // Recorded games protect the event and stage from deletion.
     await me.match.recordGame({ matchId: match.id, gameNumber: 1, team1Score: 25, team2Score: 20 });
@@ -152,35 +148,32 @@ describe.skipIf(!url)("against a real database", () => {
       expect((await me.event.getById({ id })).payouts).toEqual([]);
       expect(await prisma.$queryRaw`SELECT "payouts" IS NULL AS empty FROM "Event" WHERE "id" = ${id}`).toEqual([{ empty: true }]);
     });
-
-    it("saves the prizes of an event made with its bracket", async () => {
-      const { eventId: id } = await me.event.createWithBracket({
-        tournamentName: "Prize Bracket",
-        event: { name: "Doubles", payouts },
-        teams: ["Spikers", "Setters"],
-        format: "single",
-      });
-      expect((await me.event.getById({ id })).payouts).toEqual(payouts);
-    });
   });
 
-  describe("event.createWithBracket", () => {
-    const stored = (stageId: string) => prisma.match.findMany({ where: { stageId } });
+  /** An event with teams seeded in order and a bracket stage that still has to be filled. */
+  const bracketEvent = async (name: string, teams: number, format: "single" | "double" = "single", bestOf = 3) => {
+    const tournament = await me.tournament.create({ name: `${name} ${run}` });
+    const { id } = await me.event.create({ tournamentId: tournament.id, name, teamSize: 2, bestOf });
+    for (let n = 1; n <= teams; n++) await me.team.create({ eventId: id, name: `Team ${n}`, seed: n });
+    const stage = await me.stage.create({ eventId: id, name: "Bracket", type: format === "double" ? "DOUBLE_ELIM" : "SINGLE_ELIM" });
+    return { eventId: id, stageId: stage.id };
+  };
+  /** Confirms the teams the stage is about to get. */
+  const fill = async (stageId: string) => {
+    const { teams } = await me.stage.incoming({ stageId });
+    await me.stage.fill({ stageId, teamIds: teams.map((t) => t.teamId) });
+  };
 
+  describe("a bracket stage, once filled", () => {
     it.each([
       ["single", 8, 7],
       ["single", 7, 6],
       ["double", 8, 14],
       ["double", 5, 8],
-    ] as const)("saves a connected %s bracket for %i teams (%i matches)", async (format, count, matches) => {
-      const result = await me.event.createWithBracket({
-        tournamentName: `Bracket ${format} ${count}`,
-        event: { name: "Open" },
-        teams: Array.from({ length: count }, (_, i) => `Team ${i + 1}`),
-        format,
-        nets: 2,
-      });
-      const rows = await stored(result.stageId);
+    ] as const)("has a connected %s bracket for %i teams (%i matches)", async (format, count, matches) => {
+      const { stageId } = await bracketEvent(`Bracket ${format} ${count}`, count, format);
+      await fill(stageId);
+      const rows = await prisma.match.findMany({ where: { stageId } });
       expect(rows).toHaveLength(matches);
 
       // Every link lands on a match in the same stage, on a side that was left empty.
@@ -193,107 +186,52 @@ describe.skipIf(!url)("against a real database", () => {
           expect(slot === 1 ? target.team1Id : target.team2Id).toBeNull();
         }
       }
-      // Seed 1 plays in the bracket, and the nets exist and are allocated to the event.
-      const seeded = await prisma.team.findMany({ where: { eventId: result.eventId }, orderBy: { seed: "asc" } });
-      expect(seeded.map((t) => t.name)[0]).toBe("Team 1");
-      expect(await prisma.eventCourt.count({ where: { eventId: result.eventId } })).toBe(2);
     });
 
-    it("adds to an existing tournament", async () => {
-      const tournament = await me.tournament.create({ name: "Existing" });
-      const result = await me.event.createWithBracket({
-        tournamentId: tournament.id,
-        event: { name: "Second Event", bestOf: 5 },
-        teams: ["A", "B", "C", "D"],
-        format: "single",
-      });
-      expect(result.tournamentId).toBe(tournament.id);
-      expect((await prisma.event.findUniqueOrThrow({ where: { id: result.eventId } })).bestOf).toBe(5);
+    it("rejects a bracket key reused within it, and a link without its slot", async () => {
+      const { stageId } = await bracketEvent("Constraints", 4);
+      await fill(stageId);
+      await expect(prisma.match.create({ data: { stageId, bracketKey: "r1-m1" } })).rejects.toThrow();
+      await expect(prisma.match.create({ data: { stageId, nextWinnerMatchId: "x" } })).rejects.toThrow();
+      await expect(prisma.match.create({ data: { stageId, nextWinnerMatchId: "x", nextWinnerSlot: 3 } })).rejects.toThrow();
     });
 
-    it("saves nothing if a write fails partway through", async () => {
-      const name = `Rolled back ${run}`;
-      // Postgres rejects NUL in text, after the tournament and event rows have been written.
-      await expect(
-        me.event.createWithBracket({ tournamentName: name, event: { name: "Open" }, teams: ["A", "B "], format: "single" })
-      ).rejects.toThrow();
-      expect(await prisma.tournament.count({ where: { name } })).toBe(0);
-      expect(await prisma.event.count({ where: { name: "Open", tournament: { name } } })).toBe(0);
-    });
-
-    it("rejects a bracket key reused within a stage, and a link without its slot", async () => {
-      const result = await me.event.createWithBracket({ tournamentName: `Constraints ${run}`, event: { name: "Open" }, teams: ["A", "B", "C", "D"], format: "single" });
-      await expect(prisma.match.create({ data: { stageId: result.stageId, bracketKey: "r1-m1" } })).rejects.toThrow();
-      await expect(prisma.match.create({ data: { stageId: result.stageId, nextWinnerMatchId: "x" } })).rejects.toThrow();
-      await expect(prisma.match.create({ data: { stageId: result.stageId, nextWinnerMatchId: "x", nextWinnerSlot: 3 } })).rejects.toThrow();
-    });
-  });
-  describe("event.generateBracket", () => {
-    const newEvent = async (name: string) => {
-      const tournament = await me.tournament.create({ name: `Generate ${name} ${run}` });
-      return (await me.event.create({ tournamentId: tournament.id, name, teamSize: 2 })).id;
-    };
-
-    it("seeds the event's teams in order, leaves out withdrawn ones, and links the matches", async () => {
-      const id = await newEvent("Seeding");
+    it("seeds the event's teams in order and leaves out withdrawn ones", async () => {
+      const { eventId: id, stageId } = await bracketEvent("Seeding", 0);
       const late = await me.team.create({ eventId: id, name: "Late unseeded" });
       const second = await me.team.create({ eventId: id, name: "Seed five", seed: 5 });
       const first = await me.team.create({ eventId: id, name: "Seed two", seed: 2 });
       const early = await me.team.create({ eventId: id, name: "Early unseeded" });
       const out = await me.team.create({ eventId: id, name: "Withdrawn" });
       await me.team.update({ id: out.id, status: "WITHDRAWN" });
+      await fill(stageId);
 
-      const { stageId } = await me.event.generateBracket({ eventId: id, format: "single" });
-
-      const teams = await prisma.team.findMany({ where: { eventId: id }, orderBy: { name: "asc" } });
-      const seedOf = Object.fromEntries(teams.map((t) => [t.name, t.seed]));
+      const teams = await prisma.team.findMany({ where: { eventId: id } });
       // Seeds 2 and 5 come first, then the unseeded teams oldest first. Withdrawn is untouched.
-      expect(seedOf).toEqual({ "Seed two": 1, "Seed five": 2, "Late unseeded": 3, "Early unseeded": 4, Withdrawn: null });
-      expect([first.id, second.id, late.id, early.id]).toHaveLength(4);
+      expect(Object.fromEntries(teams.map((t) => [t.name, t.seed]))).toEqual({ "Seed two": 1, "Seed five": 2, "Late unseeded": 3, "Early unseeded": 4, Withdrawn: null });
 
       const matches = await prisma.match.findMany({ where: { stageId } });
       expect(matches).toHaveLength(3); // 4 teams, single elimination
-      const placed = matches.flatMap((m) => [m.team1Id, m.team2Id]).filter(Boolean);
-      expect(placed).not.toContain(out.id);
-      expect(new Set(placed)).toEqual(new Set([first.id, second.id, late.id, early.id]));
+      expect(new Set(matches.flatMap((m) => [m.team1Id, m.team2Id]).filter(Boolean))).toEqual(new Set([first.id, second.id, late.id, early.id]));
     });
 
-    it("refuses a second bracket, and allows regenerating once the first is deleted", async () => {
-      const id = await newEvent("Regenerate");
-      await me.team.create({ eventId: id, name: "A" });
-      await me.team.create({ eventId: id, name: "B" });
-      const { stageId } = await me.event.generateBracket({ eventId: id, format: "single" });
-      await expect(me.event.generateBracket({ eventId: id, format: "double" })).rejects.toMatchObject({ code: "CONFLICT" });
-
-      // Its matches were made from these teams, so no more can join until it is gone.
+    it("takes no more teams until it is cleared", async () => {
+      const { eventId: id, stageId } = await bracketEvent("Refill", 2);
+      await fill(stageId);
+      await expect(fill(stageId)).rejects.toMatchObject({ code: "CONFLICT" });
       await expect(me.team.create({ eventId: id, name: "C" })).rejects.toMatchObject({ code: "CONFLICT" });
-      await me.stage.delete({ id: stageId });
-      await me.team.create({ eventId: id, name: "C" });
+      await me.stage.clear({ stageId });
       expect(await prisma.match.count({ where: { stageId } })).toBe(0);
-
-      const again = await me.event.generateBracket({ eventId: id, format: "double" });
-      expect(await prisma.match.count({ where: { stageId: again.stageId } })).toBe(4); // 3 teams, double elimination
+      await me.team.create({ eventId: id, name: "C" });
+      await fill(stageId);
+      expect(await prisma.match.count({ where: { stageId } })).toBe(2); // 3 teams, single elimination
     });
 
-    it("needs at least two teams and leaves nothing behind when it refuses", async () => {
-      const id = await newEvent("Too few");
-      await me.team.create({ eventId: id, name: "Only" });
-      await expect(me.event.generateBracket({ eventId: id, format: "single" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
-      expect(await prisma.stage.count({ where: { eventId: id } })).toBe(0);
-    });
-
-    it("puts the bracket after existing pool-play stages", async () => {
-      const id = await newEvent("After pools");
-      await me.stage.create({ eventId: id, name: "Pools", type: "POOL_PLAY" });
-      await me.team.create({ eventId: id, name: "A" });
-      await me.team.create({ eventId: id, name: "B" });
-      const { stageId } = await me.event.generateBracket({ eventId: id, format: "single" });
-      expect((await prisma.stage.findUniqueOrThrow({ where: { id: stageId } })).order).toBe(2);
-    });
-
-    it("won't let another user generate it", async () => {
-      const id = await newEvent("Not yours");
-      await expect(as(otherUserId).event.generateBracket({ eventId: id, format: "single" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    it.each([0, 1, 65])("can't be made for %i teams", async (count) => {
+      const { eventId: id, stageId } = await bracketEvent(`Wrong size ${count}`, 0);
+      await prisma.team.createMany({ data: Array.from({ length: count }, (_, i) => ({ eventId: id, name: `Team ${i + 1}` })) });
+      await expect(fill(stageId)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      expect(await prisma.match.count({ where: { stageId } })).toBe(0);
     });
   });
   describe("tournament.listPublic", () => {
@@ -349,13 +287,9 @@ describe.skipIf(!url)("against a real database", () => {
     type Side = 1 | 2;
 
     const startBracket = async (teams: number, format: "single" | "double", bestOf = 3) => {
-      const result = await me.event.createWithBracket({
-        tournamentName: `Scoring ${run} ${counter++}`,
-        event: { name: "Scored", bestOf },
-        teams: Array.from({ length: teams }, (_, i) => `Team ${i + 1}`),
-        format,
-      });
-      return result.stageId;
+      const { stageId } = await bracketEvent(`Scored ${counter++}`, teams, format, bestOf);
+      await fill(stageId);
+      return stageId;
     };
     const load = (stageId: string) => prisma.match.findMany({ where: { stageId }, include: { games: true } });
     const byKey = async (stageId: string) => new Map((await load(stageId)).map((m) => [m.bracketKey!, m]));
