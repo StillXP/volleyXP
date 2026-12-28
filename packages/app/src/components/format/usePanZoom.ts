@@ -33,11 +33,10 @@ export function usePanZoom(bounds: Box) {
     if (!frame.current || !world.current) return;
     world.current.toggleAttribute("data-smooth", smooth);
     world.current.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
-    frame.current.style.backgroundPosition = `${x}px ${y}px`;
     setPercent(Math.round(zoom * 100));
   }, []);
 
-  /** Shows everything, no larger than a little over full size. */
+  /** Shows everything, no larger than full size. */
   const fit = useCallback(() => {
     const { clientWidth: width, clientHeight: height } = frame.current ?? { clientWidth: 0, clientHeight: 0 };
     if (width < 50) return;
@@ -45,7 +44,7 @@ export function usePanZoom(bounds: Box) {
     const { left, top, right, bottom } = box.current;
     const [w, h] = [Math.max(1, (right - left) * u), Math.max(1, (bottom - top) * u)];
     // The buttons along the bottom keep a strip to themselves.
-    const zoom = clamp(Math.min(1.1, (width - 64) / w, (height - 170) / h), least, most);
+    const zoom = clamp(Math.min(1, (width - 64) / w, (height - 170) / h), least, most);
     view.current = { zoom, x: (width - w * zoom) / 2 - left * u * zoom, y: (height - 60 - h * zoom) / 2 - top * u * zoom };
     moved.current = false;
     place(true);

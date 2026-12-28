@@ -100,7 +100,7 @@ export function StageSettings({ format, plans, picked, rules, days, eventCourts,
       <div className={styles.three}>
         <Choice label="Length" value={sets && String(sets)} options={lengths} disabled={disabled} onChange={(v) => set({ sets: Number(v) as SetFormat["sets"] })} />
         <Points label="Points to win" value={same(values.map((v) => v.pointsToWin))} disabled={disabled} onChange={(pointsToWin) => set({ pointsToWin })} />
-        <Points label="Last set" value={short ? null : same(values.map((v) => v.pointsToWinLastGame ?? v.pointsToWin))} disabled={disabled || short} onChange={(pointsToWinLastGame) => set({ pointsToWinLastGame })} />
+        <Points label="Last set" value={short ? 15 : same(values.map((v) => v.pointsToWinLastGame ?? v.pointsToWin))} disabled={disabled || short} onChange={(pointsToWinLastGame) => set({ pointsToWinLastGame })} />
       </div>
     );
   };
@@ -137,8 +137,8 @@ export function StageSettings({ format, plans, picked, rules, days, eventCourts,
       <div className={pools > 0 ? styles.two : undefined}>
         <Choice label="Format" value={same(stages.map(type))} options={newStageTypes.map((t) => ({ value: t, label: stageTypeNames[t] }))} onChange={(v) => onChange(setType(format, keys, v as NewStageType))} />
         {pools > 0 ? (
-          <Choice label="Most in a pool" value={allPools ? String(same(stages.map((s) => s.poolSize)) ?? "") || null : null} disabled={!allPools}
-            options={poolSizes.map((n) => ({ value: String(n), label: `${n} teams` }))} onChange={(n) => onChange(setPoolSize(format, keys, Number(n)))} />
+          <Choice label="Max teams per pool" value={allPools ? String(same(stages.map((s) => s.poolSize)) ?? "") || null : null} disabled={!allPools}
+            options={poolSizes.map((n) => ({ value: String(n), label: String(n) }))} onChange={(n) => onChange(setPoolSize(format, keys, Number(n)))} />
         ) : null}
       </div>
       {allPools ? <div className={muted}>{stages.map((s) => <p key={s.key}>{one ? poolNote(s) : `${s.name}: ${poolNote(s)}`}</p>)}</div> : null}
@@ -160,7 +160,7 @@ export function StageSettings({ format, plans, picked, rules, days, eventCourts,
       <Divider />
       {heading("Matches")}
       {matches(keys.map((key) => ({ key, part: "main" })), allPools)}
-      {allPools && stages.some((s) => formatOf(s, rules).sets === 2) ? <p className={muted}>With 2 sets, both are always played, so a match can end 1–1.</p> : null}
+      {allPools && stages.some((s) => formatOf(s, rules).sets === 2) ? <p className={muted}>Both sets are always played, so a match can end 1–1.</p> : null}
       {stages.some((s) => s.type === "DOUBLE_ELIM") ? (() => {
         const own = stages.filter((s) => s.matchFormat?.losers).length;
         return (
@@ -248,7 +248,7 @@ function Courts({ format, stages, eventCourts, courtsLink, onChange }: Pick<Prop
           </p>
         ) : null}
       </div>
-      <p className={muted}>To add more courts, go to {courtsLink}.</p>
+      <p className={muted}>Every stage needs at least one. To add more, go to {courtsLink}.</p>
     </fieldset>
   );
 }
@@ -277,6 +277,7 @@ function Teams({ format, stage, plan, heading, nextItems, onChange, onFeed }: {
             options={[{ value: "registration", label: "Registration" }, ...stages.filter((s) => !leadsTo(stages, stage.key, s.key)).map((s) => ({ value: s.key, label: s.name }))]}
             onValueChange={(v) => (v === "registration" ? onChange(makeFirst(format, stage.key), `${stage.name} is now the first stage, so its teams come from registration.`) : onFeed(v))} />
         )}
+      <Divider />
       {heading("Where teams go next", isPools(stage.type) ? "By their place in the pool." : "By how they finish.")}
       {targets.length > 0 ? (
         <div className={styles.two}>

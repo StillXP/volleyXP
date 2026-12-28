@@ -28,15 +28,14 @@
   display: flex;
   gap: var(--squilp-space-inline-xs);
   margin: 0;
-  padding: var(--squilp-space-inset-sm);
+  padding: var(--squilp-space-inset-sm) var(--squilp-space-3);
   list-style: none;
 }
 
 .phoneSection {
   display: flex;
   align-items: center;
-  min-block-size: var(--squilp-size-target-min);
-  padding-inline: var(--squilp-space-inset-md);
+  padding: var(--squilp-space-inset-sm) var(--squilp-space-3);
   border: 0;
   border-radius: var(--squilp-radius-control);
   background: none;
@@ -62,10 +61,7 @@
   padding: var(--squilp-space-inset-md);
 }
 
-.phoneStatus {
-  display: flex;
-  align-items: center;
-  gap: var(--squilp-space-inline-sm);
+.phoneStatus p:not(:empty) {
   margin-block-end: var(--squilp-space-stack-md);
 }
 

@@ -7,7 +7,7 @@ import styles from "./AppHeader.module.css";
 
 // Only pages that exist (0158). Leagues and Live join when they are built.
 const places = [{ key: "tournaments", label: "Tournaments", href: "/" }];
-const inTournaments = (pathname: string) => pathname === "/" || ["/tournament", "/event", "/dashboard", "/preview"].some((p) => pathname.startsWith(p));
+const inTournaments = (pathname: string) => pathname === "/" || ["/tournament", "/event", "/dashboard"].some((p) => pathname.startsWith(p));
 
 /** The site's header, with who is signed in and the app's own routing. */
 export function AppHeader() {

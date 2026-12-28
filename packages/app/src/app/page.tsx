@@ -19,12 +19,12 @@ export default function HomePage() {
         updating for everyone watching.
       </p>
 
-      <section style={section} aria-labelledby="preview-heading">
-        <h2 id="preview-heading" style={heading}>In progress: the event editor</h2>
+      <section style={section} aria-labelledby="run-heading">
+        <h2 id="run-heading" style={heading}>Run a tournament</h2>
         <p style={muted}>
-          Pools, brackets and moving teams from one stage to the next. Click through a sample event to see how far it has come.
+          Lay out pools and brackets, sign teams up, give out courts and enter scores, all in one place.
         </p>
-        <div><Link as={NextLink} href="/preview" variant="standalone">Open the preview</Link></div>
+        <div><Link as={NextLink} href="/dashboard" variant="standalone">Go to your tournaments</Link></div>
       </section>
 
       <section style={section} aria-labelledby="tournaments-heading">

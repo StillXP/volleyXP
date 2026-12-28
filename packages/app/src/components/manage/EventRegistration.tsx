@@ -157,7 +157,7 @@ export function EventRegistration() {
 
       <div className={styles.fields}>
         <div>
-          <h3 ref={titles.teams} tabIndex={-1} className={textStyles["heading-xs"]}>Teams</h3>
+          <h3 ref={titles.teams} tabIndex={-1} className={textStyles["label-lg"]}>Teams</h3>
           <Text color="muted" variant="body-sm">{teams ? (e.entryCap === null ? `${signed} signed up.` : `${signed} of ${e.entryCap} signed up.`) : "Loading teams…"}</Text>
         </div>
         {teams && signed === 0 ? (
@@ -186,7 +186,7 @@ export function EventRegistration() {
         <div className={styles.fields}>
           <div className={styles.titleRow}>
             <div>
-              <h3 ref={titles.waitlist} tabIndex={-1} className={textStyles["heading-xs"]}>Waitlist</h3>
+              <h3 ref={titles.waitlist} tabIndex={-1} className={textStyles["label-lg"]}>Waitlist</h3>
               <Text color="muted" variant="body-sm">
                 {lists.waitlist.length === 0 ? "The event is full. New teams join the waitlist."
                   : `${lists.waitlist.length} ${lists.waitlist.length === 1 ? "team is" : "teams are"} waiting. The first in line moves up when a spot opens or you raise the limit.`}

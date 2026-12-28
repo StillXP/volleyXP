@@ -24,7 +24,7 @@ describe("days", () => {
   });
 });
 
-const event = (over: Partial<EventSummary> = {}): EventSummary => ({ name: "Coed Quads", teamSize: 4, entryCap: 16, status: "DRAFT", firstDay: 1, stages: [], teams: 0, winner: null, ...over });
+const event = (over: Partial<EventSummary> = {}): EventSummary => ({ name: "Coed Quads", teamSize: 4, entryCap: 16, status: "DRAFT", firstDay: 1, stages: [], teams: 0, winner: null, now: null, ...over });
 const pools = { type: "POOL_PLAY" as const, matches: 24, done: 24 };
 const bracket = { type: "DOUBLE_ELIM" as const, matches: 14, done: 14 };
 
@@ -48,6 +48,7 @@ describe("an event's summary", () => {
     ["Registration open", { status: "REGISTRATION", teams: 1, entryCap: null }, "1 team signed up"],
     ["Registration closed", { status: "SEEDING", teams: 16 }, "16 of 16 teams signed up"],
     ["Live", { status: "IN_PROGRESS", teams: 16, stages: [pools, { ...bracket, done: 12 }] }, "16 teams · 36 of 38 matches played"],
+    ["Live", { status: "IN_PROGRESS", teams: 16, now: "Losers final", stages: [pools, { ...bracket, done: 12 }] }, "16 teams · 36 of 38 matches played · Losers final now"],
     ["Live", { status: "IN_PROGRESS", teams: 16, stages: [pools, { ...bracket, matches: 0, done: 0 }] }, "16 teams · 24 of 24 matches played"],
     ["Finished", { status: "IN_PROGRESS", teams: 16, winner: "Net Gains", stages: [pools, bracket] }, "16 teams · Won by Net Gains"],
   ])("%s: %j", (label, over, progress) => {

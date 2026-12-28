@@ -86,7 +86,7 @@ export function TournamentHomeForm() {
         <DatePicker label="Last day" value={last} onValueChange={saveLast} onBlur={() => setLeft({ ...left, last: true })} min={t.startDate ?? undefined}
           disabled={!t.startDate} error={left.last && !last && t.endDate ? "Enter a date." : undefined} />
       </div>
-      <FormattedTextField label="About" value={about} onValueChange={setAbout} onBlur={saveAbout} />
+      <FormattedTextField label="About" rows={5} value={about} onValueChange={setAbout} onBlur={saveAbout} />
 
       <Divider />
 

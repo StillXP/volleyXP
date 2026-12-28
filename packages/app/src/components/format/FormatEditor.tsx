@@ -80,7 +80,7 @@ export function FormatEditor({ format, entrants, rules, days, progress, eventCou
     return editable ? (
       <div className={styles.empty}>
         <div className={styles.first}>
-          <h3 className={textStyles["heading-xs"]}>Choose the first stage</h3>
+          <h3 className={textStyles["label-lg"]}>Choose the first stage</h3>
           <p className={`${styles.muted} ${textStyles["body-sm"]}`}>Add as many as you like, in any order.</p>
           {items(null).map((i) => <Button key={i.key} variant="secondary" fullWidth onPress={i.onPress}>{i.label.replace(/^Add (.)/, (_, c: string) => c.toUpperCase())}</Button>)}
           {onTemplates ? <Button variant="tertiary" fullWidth onPress={onTemplates}>Use a template</Button> : null}
@@ -114,7 +114,7 @@ export function FormatEditor({ format, entrants, rules, days, progress, eventCou
         settings ? (
           <aside className={styles.panel} aria-label="Stage settings">
             <div className={styles.panelHead}>
-              <h3 ref={title} tabIndex={-1} className={textStyles["heading-xs"]}>{heading}</h3>
+              <h3 ref={title} tabIndex={-1} className={textStyles["heading-sm"]}>{heading}</h3>
               <IconButton icon="close" size="sm" label="Close settings" onPress={close} />
             </div>
             {settings}

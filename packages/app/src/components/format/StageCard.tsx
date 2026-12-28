@@ -21,7 +21,7 @@ export interface StageView {
   rules: ScoringRules;
   /** The courts it is played on, when it doesn't use all of the event's. */
   courts?: string;
-  /** Opens its own page, from a button on the open card. */
+  /** Opens its own page, from a button on an open card, and on every card with its teams. */
   onManage?: () => void;
 }
 
@@ -34,14 +34,16 @@ const EDGE = 34; // a card's border and padding, both sides
 const HEAD = 24;
 const LINE = 24; // a line of text and the gap over it
 const INNER = 12; // between the head and what an open card shows
-const MANAGE = 52; // the button under what an open card shows, and the gap over it
+const MANAGE = 36; // the button under a closed card's lines, and the gap over it
 const bracketWidth = (live: boolean) => (live ? 236 : 190);
 
-const rowsOf = ({ stage, plan, progress, rules, courts }: StageView): [string, string][] => {
+const rowsOf = ({ stage, plan, progress, rules, courts }: StageView): [string, React.ReactNode][] => {
   const where: [string, string][] = courts ? [["Courts", courts]] : [];
   if (!progress) return [...stageRows(stage, plan, rules, bracketRounds(plan.teams.length, stage.type === "DOUBLE_ELIM")), ...where];
-  const rows: [string, string][] = [["Format", stageTypeNames[stage.type]], ["Matches", `${progress.played} of ${progress.matches} played`]];
+  const rows: [string, React.ReactNode][] = [["Format", stageTypeNames[stage.type]], ["Matches", `${progress.played} of ${progress.matches} played`]];
   if (progress.winner) rows.push(["Winner", progress.winner]);
+  const { current } = progress;
+  current?.teams.forEach((name, side) => rows.push([name, current.sets.length === 0 ? "–" : <span key={name} className={styles.sets}>{current.sets.map((set, i) => <span key={i}>{set[side]}</span>)}</span>]));
   return rows;
 };
 const compactText = ({ stage, plan, progress }: StageView) =>
@@ -65,20 +67,18 @@ export const canOpen = (view: StageView) => (view.progress ? true : view.plan.wa
 export function cardSize(view: StageView, open: boolean, compact: boolean): { width: number; height: number } {
   const warning = view.plan.warning && !view.progress ? LINE + 4 : 0;
   if (open && canOpen(view)) {
-    const manage = view.onManage ? MANAGE : 0;
     if (isPools(view.stage.type)) {
       const pools = poolsOf(view);
       const columns = poolColumns(pools.length);
       const rows = Math.ceil(pools.length / columns);
       const tallest = Math.max(0, ...pools.map((p) => p.teams.length));
-      return { width: EDGE + columns * (view.progress ? 300 : 230) + (columns - 1) * INNER, height: EDGE + HEAD + INNER + rows * (26 + 20 + tallest * LINE) + (rows - 1) * INNER + manage };
+      return { width: EDGE + columns * (view.progress ? 300 : 230) + (columns - 1) * INNER, height: EDGE + HEAD + INNER + rows * (26 + 20 + tallest * LINE) + (rows - 1) * INNER };
     }
     const drawing = drawingOf(view);
-    return { width: Math.max(560, drawing.width + EDGE + 12), height: EDGE + HEAD + INNER + drawing.height + manage };
+    return { width: Math.max(560, drawing.width + EDGE + 12), height: EDGE + HEAD + INNER + drawing.height };
   }
   if (compact) return { width: 268, height: EDGE + HEAD + LINE + warning };
-  const { current } = view.progress ?? {};
-  return { width: 268, height: EDGE + HEAD + rowsOf(view).length * LINE + warning + (current ? INNER + 9 + 20 + 2 * LINE : 0) };
+  return { width: 268, height: EDGE + HEAD + rowsOf(view).length * LINE + warning + (view.progress?.current ? LINE : 0) + (view.progress && view.onManage ? MANAGE : 0) };
 }
 
 /** One stage: how it is played or how far it has got, and when open, its pools or matches. */
@@ -105,6 +105,7 @@ export function StageCard({ view, open, compact = false, onToggle, arrivals, sty
   const badge = progress?.state === "finished" ? <Badge size="sm" tone="success" showIcon={false}>Finished</Badge>
     : progress ? <Badge size="sm" tone="live" variant="solid">Live</Badge>
     : running ? <Badge size="sm" tone="neutral">Next</Badge> : null;
+  const manage = view.onManage && (opened || progress) ? <Button variant="secondary" size="sm" fullWidth={!opened && !compact} onPress={view.onManage}>Manage</Button> : null;
   return (
     <article
       className={cx(styles.card, pick && styles.pickable, (pick?.picked || over) && styles.picked, off && styles.off)} style={style} aria-label={stage.name} data-stage={stage.key}
@@ -115,6 +116,7 @@ export function StageCard({ view, open, compact = false, onToggle, arrivals, sty
         <h3 className={cx(styles.name, textStyles["label-lg"])}>{pick ? <button type="button" data-pick aria-pressed={pick.picked}>{stage.name}</button> : stage.name}</h3>
         {opened ? <span className={cx(styles.muted, styles.settings, textStyles["body-sm"])}>{`${stageTypeNames[stage.type]} · ${stageSetsText(stage.matchFormat, rules)}`}</span> : null}
         {badge}
+        {manage && (opened || compact) ? <span className={opened ? styles.manage : styles.compactManage}>{manage}</span> : null}
         {canOpen(view) ? (
           <span className={cx(styles.toggle, opened && styles.opened)}>
             <IconButton icon="expand" size="sm" label={`${opened ? "Hide" : "Show"} ${inside} in ${stage.name}`} onPress={onToggle} />
@@ -123,22 +125,16 @@ export function StageCard({ view, open, compact = false, onToggle, arrivals, sty
       </div>
       {arrivals ? <p className={styles.hidden}>{arrivals}</p> : null}
       {opened ? (
-        <div className={styles.inside}>{isPools(stage.type) ? <Pools view={view} /> : <Matches view={view} />}
-          {view.onManage ? <div className={styles.manage}><Button variant="secondary" onPress={view.onManage}>Manage</Button></div> : null}
-        </div>
+        <div className={styles.inside}>{isPools(stage.type) ? <Pools view={view} /> : <Matches view={view} />}</div>
       ) : compact ? (
         <p className={cx(styles.row, textStyles["body-sm"])}>{compactText(view)}</p>
       ) : (
         <>
+          {progress?.current ? <p className={cx(styles.row, textStyles["body-sm"])}><span className={styles.now}>{`${progress.current.title} ${progress.current.live ? "now" : "next"}`}</span></p> : null}
           <dl className={cx(styles.rows, textStyles["body-sm"])}>
             {rowsOf(view).map(([label, value]) => <div key={label} className={styles.row}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
-          {progress?.current ? (
-            <div className={cx(styles.current, textStyles["body-sm"])}>
-              <p className={styles.muted}>{`${progress.current.title} ${progress.current.live ? "now" : "next"}`}</p>
-              {progress.current.teams.map((name, side) => <Side key={name} label={name} known sets={progress.current!.sets} side={side as 0 | 1} />)}
-            </div>
-          ) : null}
+          {manage ? <div className={styles.manage}>{manage}</div> : null}
         </>
       )}
       {plan.warning && !progress ? <p className={cx(styles.warning, textStyles["body-sm"])}><Icon name="warning" size="sm" /> {plan.warning}</p> : null}

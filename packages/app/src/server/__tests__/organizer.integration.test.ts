@@ -399,6 +399,7 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       await fill(first);
       const [match] = await me.match.getByStage({ stageId: first });
       await me.match.recordGame({ matchId: match!.id, gameNumber: 1, team1Score: 12, team2Score: 9 });
+      expect((await me.tournament.getManaged({ id: tournamentId })).events.find((e) => e.id === eventId)!.now).toBe("Pool A");
       const started = (await me.event.getProgress({ eventId }))[first]!;
       expect(started).toMatchObject({ state: "live", matches: 12, played: 0, bracket: null, winner: null, current: { title: "Pool A", live: true, sets: [[12, 9]] } });
       expect(started.pools.map((p) => [p.name, p.teams.map((t) => t.name).join(" ")])).toEqual([["Pool A", "T1 T4 T5 T8"], ["Pool B", "T2 T3 T6 T7"]]);

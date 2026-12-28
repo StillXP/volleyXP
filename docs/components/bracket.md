@@ -34,7 +34,7 @@ import { Bracket } from '@volleyxp/react'; // or '@volleyxp/react-native'
 - **format:** `single` (default) or `double`.
 - **Match status:** upcoming (`color.text.info`), live (`color.text.live`) or completed (`color.text.success`), always written out.
 - **Bracket paths:** gray before the match; once it is over, green for the winner's and red for the loser's, each named for its team, such as "Lopez/Reyes advance to".
-- **Phones:** below the medium size class of its own width, Bracket shows one round at a time, with Previous round and Next round buttons and the round's name between them.
+- **Phones:** below the medium size class of its own width, Bracket shows one round at a time, with Previous round and Next round buttons and the round's name, with its `roundNote`, between them.
 
 ## Platform notes
 
@@ -63,6 +63,7 @@ import { Bracket } from '@volleyxp/react'; // or '@volleyxp/react-native'
 | `matches` | `BracketMatchData[]` | `[]` | Results and schedule by match id: `r1-m1`, `lb-r1-m1`, `gf-m1` |
 | `format` | `single`, `double` | `single` | |
 | `label` | string | `Bracket` | Its name for screen readers |
+| `roundNote` | `(matchId) => string` | none | A line under each round's name, such as "Best of 3 to 21", asked for with the id of the round's first match |
 | `renderMatchActions` | `(matchId) => ReactNode` | none | Content in an open match's details, under the score, such as scoring controls |
 
 MatchCard and MatchView are exported too. MatchCard takes `title` (the event and round above the teams, for lists that mix them; left out with `scoreOnly` or `centered`), `highlightedTeamId`, `scoreOnly` and `centered` (room above the teams as tall as the status line, so a bracket's lines meet the middle of the teams), and on the web `onTeamHover` and `onTeamLeave`. MatchView takes `match` (from `bracketView`), `open`, `onClose`, `onNavigate`, `shareUrl` and `children`.

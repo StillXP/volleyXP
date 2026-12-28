@@ -65,7 +65,7 @@ function Connectors({ round, even, fed }: { round: BracketRound; even: boolean; 
 // round at a time, with buttons to move between rounds; wider, it draws every
 // round in columns joined by dashed lines, scrolling sideways, with the grand
 // final at the end of the winners' row. Each match opens its details in MatchView.
-export function Bracket({ teams, matches, format = 'single', label = matchWords.bracket, renderMatchActions }: BracketProps) {
+export function Bracket({ teams, matches, format = 'single', label = matchWords.bracket, roundNote, renderMatchActions }: BracketProps) {
   const view = useMemo(() => bracketView(teams, matches, format), [teams, matches, format]);
   const colors = useColors();
   const [width, setWidth] = useState<number>();
@@ -82,9 +82,15 @@ export function Bracket({ teams, matches, format = 'single', label = matchWords.
 
   const item = (id: string): ReactNode => (view.matches[id] ? <MatchItem match={view.matches[id]} onOpen={() => setOpen(id)} fixed={!compact} /> : null);
 
-  const roundName = (name: string) => (
+  const noteFor = (slots: readonly (string | null)[]) => {
+    const id = slots.find((slot): slot is string => slot !== null);
+    return id === undefined ? undefined : roundNote?.(id);
+  };
+
+  const roundName = (name: string, note: string | undefined) => (
     <View style={{ paddingBottom: theme.space.stack.xs, borderBottomWidth: theme.border.width.thin, borderBottomColor: colors.borderDefault }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <NativeText style={[theme.text.label.md, { color: colors.textMuted, textTransform: 'uppercase' }]}>{name}</NativeText>
+      {note ? <NativeText style={[theme.text.body.sm, { color: colors.textMuted }]}>{note}</NativeText> : null}
     </View>
   );
 
@@ -97,6 +103,11 @@ export function Bracket({ teams, matches, format = 'single', label = matchWords.
             <IconButton icon="previous" label={matchWords.previousRound} disabled={shown <= 0} onPress={() => setShown(shown - 1)} />
             <View aria-live="polite">
               <Text variant="label-lg">{shownRound.name}</Text>
+              {noteFor(shownRound.slots) ? (
+                <Text variant="body-sm" color="muted">
+                  {noteFor(shownRound.slots)}
+                </Text>
+              ) : null}
             </View>
             <IconButton icon="next" label={matchWords.nextRound} disabled={shown >= view.rounds.length - 1} onPress={() => setShown(shown + 1)} />
           </Stack>
@@ -120,7 +131,7 @@ export function Bracket({ teams, matches, format = 'single', label = matchWords.
                 <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 2 * theme.space.inset.lg }}>
                   {rounds.map((round, roundIndex) => (
                     <View key={round.key} style={{ gap: theme.space.stack.sm }}>
-                      {roundName(round.name)}
+                      {roundName(round.name, noteFor(round.slots))}
                       <View style={{ flex: 1 }}>
                         {round.slots.map((id, index) => (
                           <View key={id ?? `bye-${index}`} style={{ flex: 1, justifyContent: 'center', paddingVertical: theme.space.stack.sm }}>

@@ -85,7 +85,7 @@ function MatchItem({ match, tabbable, register, onFocus, onOpen, highlightedTeam
 // tree that arrow keys move through as drawn, and each match opens its details
 // in MatchView. Below the medium size class of its own width it shows one round
 // at a time, with buttons to move between rounds.
-export function Bracket({ teams, matches, format = 'single', label = matchWords.bracket, renderMatchActions }: BracketProps) {
+export function Bracket({ teams, matches, format = 'single', label = matchWords.bracket, roundNote, renderMatchActions }: BracketProps) {
   const view = useMemo(() => bracketView(teams, matches, format), [teams, matches, format]);
   const first = view.rounds[0]?.slots.find((slot): slot is string => slot !== null);
   const [active, setActive] = useState(first);
@@ -149,6 +149,11 @@ export function Bracket({ teams, matches, format = 'single', label = matchWords.
   };
 
   const shownRound = view.rounds[shown] ?? view.rounds[0];
+  const noteFor = (round: typeof shownRound) => {
+    const id = round?.slots.find((slot): slot is string => slot !== null);
+    return id === undefined ? undefined : roundNote?.(id);
+  };
+  const shownNote = noteFor(shownRound);
   // The dialog stays mounted once opened, so it closes before focus moves back.
   const [last, setLast] = useState<string>();
   if (open && open !== last) setLast(open);
@@ -161,6 +166,13 @@ export function Bracket({ teams, matches, format = 'single', label = matchWords.
           <Text variant="label-lg" as="span">
             {shownRound?.name}
           </Text>
+          {shownNote && (
+            <span className={styles.pagerNote}>
+              <Text variant="body-sm" color="muted" as="span">
+                {shownNote}
+              </Text>
+            </span>
+          )}
         </span>
         <IconButton icon="next" label={matchWords.nextRound} disabled={shown >= view.rounds.length - 1} onPress={() => showRound(shown + 1)} />
       </div>
@@ -172,6 +184,7 @@ export function Bracket({ teams, matches, format = 'single', label = matchWords.
                 <div key={round.key} className={cx(styles.round, round === shownRound && styles.shown)}>
                   <div className={cx(textStyles['label-md'], styles.roundName)} aria-hidden="true">
                     {round.name}
+                    {roundNote && <div className={cx(textStyles['body-sm'], styles.roundNote)}>{noteFor(round)}</div>}
                   </div>
                   <div className={cx(styles.slots, styles[round.joins], index > 0 && styles.fed)}>
                     {round.slots.map((id, slot) => (

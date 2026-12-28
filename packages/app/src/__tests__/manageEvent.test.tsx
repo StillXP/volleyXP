@@ -140,6 +140,17 @@ describe("the event's frame", () => {
     expect(undo().disabled).toBe(true);
   });
 
+  it("keeps Start event in the menu until registration has closed", () => {
+    merge({ stages: [{ id: "s1", name: "Pools", type: "POOL_PLAY", matches: 0, done: 0 }] });
+    show("registration");
+    expect(screen.queryByRole("button", { name: "Start event" })).toBeNull();
+    expect(screen.getAllByRole("menuitem", { name: "Start event", hidden: true }).length).toBeGreaterThan(0);
+    cleanup();
+    merge({ status: "SEEDING" });
+    show("registration");
+    expect(screen.getByRole("button", { name: "Start event" })).toBeTruthy();
+  });
+
   it("has no registration button once matches are made", () => {
     merge({ locked: true, status: "IN_PROGRESS", stages: [{ type: "SINGLE_ELIM", matches: 3, done: 0 }] });
     show("registration");

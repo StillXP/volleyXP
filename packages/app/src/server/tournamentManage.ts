@@ -4,6 +4,7 @@ import type { Prisma } from "../generated/prisma/client";
 import { formattedTextMaxLength } from "@volleyxp/core";
 import { byName } from "../lib/courts";
 import { daysBetween, fromDay, toDay } from "../lib/days";
+import { matchTitle } from "../lib/stageProgress";
 
 type Tx = Prisma.TransactionClient;
 
@@ -100,6 +101,17 @@ export async function loadManaged(db: Tx, id: string) {
     }),
     db.match.count({ where: venueMatches(id) }),
   ]);
+  // The stages with a match on, to name one for each event.
+  const live = await db.stage.findMany({
+    where: { event: { tournamentId: id }, matches: { some: { status: "IN_PROGRESS" } } },
+    orderBy: { order: "asc" },
+    select: { eventId: true, type: true, pools: { select: { id: true, name: true } }, matches: { orderBy: { bracketPosition: "asc" }, select: { status: true, bracketKey: true, poolId: true, team1Id: true, team2Id: true } } },
+  });
+  const nowIn = (eventId: string) => {
+    const stage = live.find((s) => s.eventId === eventId);
+    const match = stage?.matches.find((m) => m.status === "IN_PROGRESS");
+    return stage && match ? matchTitle(stage.type, match, stage.matches, stage.pools) : null;
+  };
   const tally = (stageId: string, over: boolean) =>
     counts
       .filter((c) => c.stageId === stageId && (!over || c.status === "COMPLETED" || c.status === "CANCELLED"))
@@ -125,6 +137,7 @@ export async function loadManaged(db: Tx, id: string) {
       teams: _count.teams,
       stages: stages.map((s) => ({ type: s.type, matches: tally(s.id, false), done: tally(s.id, true) })),
       winner: finals.find((f) => f.stage.eventId === event.id)?.winner?.name ?? null,
+      now: nowIn(event.id),
     })),
   };
 }

@@ -97,6 +97,8 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  /* The search field keeps this much under it. */
+  margin-block-end: var(--squilp-space-1);
   gap: var(--squilp-space-inline-sm);
 }
 
