@@ -1,6 +1,6 @@
 import { Avatar } from '@squilp/react';
 import textStyles from '@squilp/tokens/text-styles.module.css';
-import type { TeamIdentityProps as SharedTeamIdentityProps, TeamIdentitySize } from '@volleyxp/core';
+import { crestWords, type TeamIdentityProps as SharedTeamIdentityProps, type TeamIdentitySize } from '@volleyxp/core';
 import styles from './TeamIdentity.module.css';
 
 export type TeamIdentityProps = SharedTeamIdentityProps;
@@ -16,7 +16,7 @@ const detailStyle: Record<TeamIdentitySize, string> = { sm: 'caption', md: 'body
 export function TeamIdentity({ name, crest, detail, size = 'md', href, onPress }: TeamIdentityProps) {
   const content = (
     <>
-      <Avatar name={name} src={crest} size={size} shape="square" decorative />
+      <Avatar name={crestWords(name)} src={crest} size={size} shape="square" decorative />
       <span className={styles.words}>
         <span className={cx(styles.name, textStyles[nameStyle[size]])}>{name}</span>
         {detail && <span className={cx(styles.detail, textStyles[detailStyle[size]])}>{detail}</span>}

@@ -36,6 +36,10 @@ export const Button: Story = {
 
 export const LongName: Story = {
   args: { name: 'Zielinski/Castellanos-Whitfield', detail: undefined },
+  play: async ({ canvas }) => {
+    // Both players' names give the crest its initials.
+    await expect(canvas.getByText('ZC')).toBeVisible();
+  },
   decorators: [(Story) => <div style={{ inlineSize: '10rem' }}>{Story()}</div>],
 };
 
