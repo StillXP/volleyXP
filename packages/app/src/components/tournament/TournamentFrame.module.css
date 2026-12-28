@@ -1,0 +1,37 @@
+/* Phone first: a Top app bar over the page. From the expanded size class (64rem) the sidebar takes its place. */
+.frame {
+  min-block-size: 100dvh;
+  background-color: var(--squilp-color-background-page);
+  color: var(--squilp-color-text-default);
+}
+
+.sidebar {
+  display: none;
+}
+
+.content {
+  min-inline-size: 0;
+  padding: var(--squilp-space-inset-md);
+}
+
+@media (min-width: 64rem) {
+  .frame {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 1fr);
+    min-block-size: calc(100dvh - var(--squilp-space-16));
+  }
+
+  .phoneBar {
+    display: none;
+  }
+
+  .sidebar {
+    display: block;
+    border-inline-end: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+    background-color: var(--squilp-color-background-raised);
+  }
+
+  .content {
+    padding: var(--squilp-space-inset-md) var(--squilp-space-inset-lg);
+  }
+}

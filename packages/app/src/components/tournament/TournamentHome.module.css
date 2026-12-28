@@ -1,0 +1,145 @@
+.page,
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-lg);
+  min-inline-size: 0;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-sm);
+}
+
+.facts,
+.matches,
+.places,
+.links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xs) var(--squilp-space-3);
+}
+
+.fact {
+  display: flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-xs);
+}
+
+.share {
+  display: flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+}
+
+.wideHeader {
+  display: none;
+}
+
+.section,
+.panel,
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+}
+
+.event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--squilp-space-stack-md);
+}
+
+.eventText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xs);
+  min-inline-size: 0;
+}
+
+.event > .eventText {
+  flex: 1 1 18rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--squilp-space-inline-sm);
+}
+
+/* The short ids sit on the cards' edges, so the list leaves them room at its start. */
+.matches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--squilp-space-stack-lg) var(--squilp-space-8);
+  padding-inline-start: var(--squilp-space-3);
+}
+
+.places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: var(--squilp-space-stack-md);
+}
+
+/* As tall as the winner's badge, so the teams line up. */
+.placeLabel {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--squilp-size-control-sm);
+  margin-block-end: var(--squilp-space-stack-sm);
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+}
+
+@media (max-width: 39.99rem) {
+  .wideOnly {
+    display: none;
+  }
+}
+
+@media (min-width: 40rem) {
+  .phoneOnly {
+    display: none;
+  }
+
+  .facts {
+    flex-flow: row wrap;
+  }
+}
+
+@media (min-width: 64rem) {
+  .wideHeader {
+    display: block;
+  }
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  align-items: start;
+  gap: var(--squilp-space-stack-lg);
+}
+
+.columns > :only-child {
+  grid-column: 1 / -1;
+}

@@ -1,9 +1,8 @@
 import { useSyncExternalStore } from "react";
 
-const query = "(min-width: 64rem)"; // the expanded size class, where the sidebar shows
-
-/** Whether the screen is wide enough for the sidebar and the canvas. */
-export function useWide() {
+/** Whether the screen is at least this wide: by default, enough for the sidebar and the canvas. */
+export function useWide(from = "64rem") {
+  const query = `(min-width: ${from})`;
   return useSyncExternalStore(
     (changed) => {
       const media = window.matchMedia(query);

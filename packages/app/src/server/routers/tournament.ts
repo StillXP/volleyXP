@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertLocationOwner, assertTournamentOwner } from "../ownership";
 import { formattedTextMaxLength } from "@volleyxp/core";
-import { readPayouts } from "../../lib/payouts";
+import { loadHome } from "../tournamentHome";
 import { assertDates, day, loadManaged, tournamentName, updateInput, updateTournament } from "../tournamentManage";
 import { fromDay } from "../../lib/days";
 import { addCourts, addCourtsInput, courtPlanInput, lockTournament, moveToVenue, saveCourtPlan } from "../tournamentCourts";
@@ -65,30 +65,8 @@ export const tournamentRouter = router({
     })
   ),
 
-  // A narrow select, like event.getById: just what a tournament page shows, with team
-  // counts rather than every team, and only the owner's id and name.
-  getById: publicProcedure
-    .input(z.object({ id: z.string() }))
-    .query(async ({ ctx, input }) => {
-      const tournament = await ctx.prisma.tournament.findUniqueOrThrow({
-        where: { id: input.id },
-        select: {
-          id: true,
-          name: true,
-          description: true,
-          status: true,
-          startDate: true,
-          endDate: true,
-          owner: publicOwner,
-          location: { select: { id: true, name: true, address: true } },
-          events: {
-            orderBy: { createdAt: "asc" },
-            select: { id: true, name: true, teamSize: true, bestOf: true, entryCap: true, status: true, payouts: true, _count: { select: { teams: true } } },
-          },
-        },
-      });
-      return { ...tournament, events: tournament.events.map((e) => ({ ...e, payouts: readPayouts(e.payouts) })) };
-    }),
+  // What a tournament's page shows anyone.
+  getById: publicProcedure.input(z.object({ id: z.string() })).query(({ ctx, input }) => loadHome(ctx.prisma, input.id)),
 
   // What the organizer's own pages show, which nobody else can open.
   getManaged: protectedProcedure

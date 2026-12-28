@@ -275,6 +275,29 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       expect(await managed()).toMatchObject({ status: "IN_PROGRESS", venueLocked: true, events: [{ stages: [{ matches: 3, done: 3 }], winner: "T1" }] });
     });
 
+    it("shows visitors what is on, what is next, and the results", async () => {
+      await addTeams(4, 1);
+      const { stages } = await me.event.saveFormat({ eventId, stages: [{ key: "a", name: "Bracket", type: "SINGLE_ELIM" }] });
+      const stageId = stages[0]!.id;
+      const home = () => as(null).tournament.getById({ id: tournamentId });
+      expect(await home()).toMatchObject({ live: [], next: [], events: [{ state: "draft", teams: 4, waiting: 1 }] });
+      await fill(stageId);
+      const semi = (await me.match.getByStage({ stageId })).find((m) => m.bracketKey === "r1-m1");
+      await me.match.recordGame({ matchId: semi!.id, gameNumber: 1, team1Score: 12, team2Score: 9 });
+      const live = await home();
+      expect(live).toMatchObject({ state: "live", events: [{ state: "live", now: "Bracket · Semifinal" }] });
+      expect(live.live.map((m) => [m.id, m.title, m.card.team1.setScores])).toEqual([[semi!.id, "Quads · Semifinal", [12]]]);
+      expect(live.next.map((m) => [m.teams, m.round])).toEqual([[expect.stringMatching(/^T\d vs T\d$/), "Semifinal"], ["Winner of W1 vs Winner of W2", "Final"]]);
+      for (let round = 0; round < 2; round++) {
+        const open = (await me.match.getByStage({ stageId })).filter((m) => m.status !== "COMPLETED" && m.team1Id && m.team2Id);
+        for (const m of open) await me.match.complete({ id: m.id, winnerId: m.team1Id! });
+      }
+      const over = await home();
+      expect(over).toMatchObject({ state: "completed", live: [], next: [] });
+      expect(over.events[0]!.places.map((p) => p.place)).toEqual([1, 2, 3, 3]);
+      expect(JSON.stringify(over)).not.toContain("@test.io");
+    });
+
     describe("and its courts", () => {
       let venueId: string;
       const names = (courts: { name: string }[]) => courts.map((c) => c.name).join(", ");
