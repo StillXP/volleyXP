@@ -43,9 +43,15 @@
   overflow-wrap: anywhere;
 }
 
+/* The link is one long word, so it must not set the width. */
 .invite {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--squilp-space-stack-sm);
+}
+
+.invite > button {
+  inline-size: 100%;
 }
 
 /* It takes the focus only so the keyboard goes on from it. */

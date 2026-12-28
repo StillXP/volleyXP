@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Badge, Button, Card, Dialog, Heading, IconButton, Menu, Text, TextField } from "@squilp/react";
+import { Alert, Badge, Button, Card, Dialog, Heading, IconButton, Text, TextField } from "@squilp/react";
 import { trpc } from "../../lib/trpc";
 import { needsMore, spotsLeft, teamNameProblem, teamStatusTag } from "../../lib/teamStatus";
+import { StageMenu } from "../format/StageMenu";
 import { InviteLink } from "./InviteLink";
 import { Players } from "./Players";
 import styles from "./registration.module.css";
@@ -88,7 +89,7 @@ export function MyTeamPanel({ mine, teamSize, eventStatus, onChanged }: Props) {
           <div className={styles.tight}>
             <div className={styles.title}>
               <Heading level={2} size="sm">{team.name}</Heading>
-              {items.length > 0 ? <Menu label="Manage your team" trigger={<IconButton icon="more" label="Manage your team" variant="tertiary" size="sm" />} items={items} /> : null}
+              {items.length > 0 ? <StageMenu label="Manage your team" trigger={<IconButton icon="more" label="Manage your team" variant="tertiary" size="sm" />} items={items} /> : null}
             </div>
             <div className={styles.row}>
               <Badge tone={status.tone} size="sm">{status.label}</Badge>
