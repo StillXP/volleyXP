@@ -10,7 +10,7 @@ import { addDays, shortDay } from "../../lib/days";
 import type { StageFormat } from "../../lib/eventFormat";
 import { linkLabel, planFormat } from "../../lib/formatPlan";
 import { setsText, stageSetsText, stageTypeNames } from "../../lib/formatText";
-import { bracketPlace, rulesFor } from "../../lib/matchFormat";
+import { bracketPlace, rulesFor, stageSets } from "../../lib/matchFormat";
 import type { ScoringRules } from "../../lib/matchRules";
 import { poolFinished, poolStandings } from "../../lib/poolStandings";
 import type { EnteredScore } from "../../lib/scoreSheet";
@@ -228,7 +228,7 @@ function Pools({ stage, stages, rules, data, cards, scoreButton }: Playing & { s
   const wanted = query.trim().toLowerCase();
   const shown = data.pools.filter((p) => p.teams.some((t) => t.name.toLowerCase().includes(wanted)));
   // Only matches of two sets can be drawn, so only they have a third number.
-  const draws = (stage.matchFormat?.sets ?? rules.bestOf) === 2;
+  const draws = stageSets(stage.matchFormat, rules) === 2;
   const finished = poolFinished(data.matches);
   const destination = (rank: number) => {
     const to = stages.find((s) => s.key === stage.next.find((l) => l.place === rank)?.to);

@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, InputField } from "@lockin/react";
-import { cssVars } from "@lockin/tokens";
-import { muted } from "../PageShell";
+import { Button, Text } from "@squilp/react";
+import styles from "./registration.module.css";
 
 interface Props {
   code: string;
@@ -19,39 +18,33 @@ export function InviteLink({ code, rotating, onRotate }: Props) {
   const url = `${origin}/join/${code}`;
 
   const [copied, setCopied] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const link = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => setCopied(false), 2500);
     } catch {
       // No clipboard access: select the link so it can be copied by hand.
-      inputRef.current?.select();
+      if (link.current) window.getSelection()?.selectAllChildren(link.current);
     }
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: cssVars.space.xs }}>
-      <InputField
-        ref={inputRef}
-        label="Invite link"
-        hint="Anyone with this link can join your team while there's room."
-        readOnly
-        value={url}
-        onFocus={(e) => e.currentTarget.select()}
-      />
-      <div style={{ display: "flex", alignItems: "center", gap: cssVars.space.sm, flexWrap: "wrap" }}>
-        <Button size="sm" onClick={copy}>Copy link</Button>
-        <Button variant="secondary" size="sm" onClick={onRotate} loading={rotating} loadingLabel="Making a new link">
-          Get a new link
-        </Button>
+    <div role="group" aria-label="Invite link" className={styles.tight}>
+      <Text variant="label-md">Invite link</Text>
+      <Text variant="body-sm" color="muted">Anyone with this link can join your team while there’s room.</Text>
+      <div ref={link} className={styles.link}><Text variant="body-sm">{url}</Text></div>
+      <div className={styles.row}>
+        <Button size="sm" onPress={() => void copy()}>Copy link</Button>
+        <Button variant="secondary" size="sm" onPress={onRotate} loading={rotating}>Get a new link</Button>
         {/* Always present, so screen readers hear the change when the text appears. */}
-        <span role="status" style={muted}>{copied ? "Link copied" : ""}</span>
+        <span role="status"><Text as="span" variant="body-sm" color="muted">{copied ? "Link copied" : ""}</Text></span>
       </div>
     </div>
   );

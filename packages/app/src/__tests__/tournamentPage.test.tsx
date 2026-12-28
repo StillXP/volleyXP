@@ -15,7 +15,7 @@ import TournamentPage from "../app/tournament/[id]/page";
 import { expectAccessible } from "./a11y";
 
 const event = (n: number, more: Partial<HomeEvent> = {}): HomeEvent => ({
-  id: `e${n}`, name: `Event ${n}`, teamSize: 2, entryCap: 16, payouts: [], state: "open", stages: [{ type: "DOUBLE_ELIM" }], sets: 3, teams: 5, waiting: 0, starts: "2027-06-20", now: null, places: [], ...more,
+  id: `e${n}`, name: `Event ${n}`, teamSize: 2, entryCap: 16, payouts: [], state: "open", stages: [{ type: "DOUBLE_ELIM" }], sets: 3, teams: 5, waiting: 0, starts: "2027-06-20", now: null, places: [], pages: [], ...more,
 });
 const show = (more: Partial<HomeTournament> = {}) => {
   h.tournament = {
@@ -125,6 +125,14 @@ describe("around the page", () => {
     await userEvent.click(screen.getAllByRole("button", { name: "Events" })[0]!);
     await userEvent.click(screen.getAllByRole("link", { name: "Event 2" })[0]!);
     expect(h.push).toHaveBeenCalledWith("/event/e2");
+  });
+
+  it("opens an event with stages to its overview and a page for each", async () => {
+    show({ events: [event(1, { pages: [{ id: "s1", name: "Pools" }] })] });
+    await userEvent.click(screen.getAllByRole("button", { name: "Events" })[0]!);
+    await userEvent.click(screen.getAllByRole("button", { name: "Event 1" })[0]!);
+    await userEvent.click(screen.getAllByRole("link", { name: "Pools" })[0]!);
+    expect(h.push).toHaveBeenCalledWith("/event/e1/stage/s1");
   });
 
   it("has a way to manage it for its owner alone", async () => {

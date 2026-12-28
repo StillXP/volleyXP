@@ -52,7 +52,7 @@ export interface PoolSheetProps {
 }
 
 /** What a cell says about the row team's match against the column team. */
-export type PoolSheetOutcome = 'won' | 'lost' | 'live' | 'upcoming' | 'unscheduled' | 'self';
+export type PoolSheetOutcome = 'won' | 'lost' | 'drawn' | 'live' | 'upcoming' | 'unscheduled' | 'self';
 
 /** One cell: the row team's match against one opponent. */
 export interface PoolSheetCell {
@@ -80,6 +80,7 @@ export const poolSheetWords = {
   notScheduled: 'Not scheduled',
   won: (team: string, opponent: string) => `${team} won against ${opponent}`,
   lost: (team: string, opponent: string) => `${team} lost to ${opponent}`,
+  drew: (team: string, opponent: string) => `${team} drew with ${opponent}`,
   against: (team: string, opponent: string) => `${team} against ${opponent}`,
   byForfeit: 'by forfeit',
   points: (mine: number, theirs: number) => `${mine} to ${theirs}`,
@@ -117,7 +118,9 @@ function cell(team: PoolSheetTeam, opponent: PoolSheetTeam, match: PoolSheetMatc
     return { ...base, outcome: won ? 'won' : 'lost', text: poolSheetWords.forfeit, label: `${said} ${poolSheetWords.byForfeit}` };
   }
   const shown = score(sets, side);
-  if (!sets.length || shown.mine === shown.theirs) {
+  // Two sets that are both always played can end level.
+  if (sets.length && shown.mine === shown.theirs) return { ...base, outcome: 'drawn', text: shown.text, label: `${poolSheetWords.drew(team.name, opponent.name)}, ${shown.said}` };
+  if (!sets.length) {
     return { ...base, outcome: 'upcoming', text: poolSheetWords.final, label: `${poolSheetWords.against(team.name, opponent.name)}, ${poolSheetWords.final.toLowerCase()}` };
   }
   const won = shown.mine > shown.theirs;
@@ -138,7 +141,7 @@ export function poolSheetRows(teams: readonly PoolSheetTeam[], matches: readonly
   return rows.map(({ destination, ...row }) => (final && destination ? { ...row, destination } : row));
 }
 
-/** Whether the pool is final: every match between its teams has a winner. */
+/** Whether the pool is final: every match between its teams has a result. */
 export function poolSheetFinal(rows: readonly PoolSheetRow[]): boolean {
-  return rows.every((row) => row.cells.every((cell) => cell.outcome === 'self' || cell.outcome === 'won' || cell.outcome === 'lost'));
+  return rows.every((row) => row.cells.every((cell) => cell.outcome === 'self' || cell.outcome === 'won' || cell.outcome === 'lost' || cell.outcome === 'drawn'));
 }

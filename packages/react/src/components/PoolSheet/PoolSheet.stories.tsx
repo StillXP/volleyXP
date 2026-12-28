@@ -188,6 +188,18 @@ export const FinalOnPhone: Story = {
   },
 };
 
+// Two sets that are both always played can end level, and the pool is still final.
+export const Drawn: Story = {
+  args: { teams: placed, hideCaption: true, matches: [played('m1', 'dig', 'sand', [21, 15], [18, 21]), ...meta.args.matches.slice(1)] },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getAllByText(/Dig Deep drew with Sandstorm, 1 set to 1/)).toHaveLength(1);
+    await expect(canvas.getByRole('link', { name: 'Net Gains advances to Gold bracket' })).toBeVisible();
+    // A hidden caption leaves no empty strip over the header.
+    const top = (selector: string) => canvasElement.querySelector(selector)!.getBoundingClientRect().top;
+    await expect(top('thead') - top('table')).toBeLessThan(2);
+  },
+};
+
 export const NotFinalYet: Story = {
   args: { ...InProgress.args, teams: placed },
   play: async ({ canvas }) => {

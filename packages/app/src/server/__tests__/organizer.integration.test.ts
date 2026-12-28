@@ -310,6 +310,33 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       expect(await list()).toMatchObject({ events: [], matches: [] });
     });
 
+    it("shows visitors an event with every stage, and a draft to its organizer alone", async () => {
+      await addTeams(4, 1);
+      const { stages } = await me.event.saveFormat({ eventId, stages: [
+        { key: "p", name: "Pools", type: "ROUND_ROBIN", poolSize: 4, matchFormat: { sets: 1, pointsToWin: 21 }, next: [{ place: 1, to: "g" }, { place: 2, to: "g" }] },
+        { key: "g", name: "Final", type: "SINGLE_ELIM", day: 2 },
+      ] });
+      const id = (key: string) => stages.find((s) => s.key === key)!.id;
+      const page = (who = as(null)) => who.event.getPage({ id: eventId });
+      await expect(page()).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(page(other)).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect(await page(me)).toMatchObject({ status: "DRAFT", tournament: { events: [{ id: eventId, pages: [] }] } });
+      await me.event.setPublished({ id: eventId, published: true });
+      const before = await page();
+      expect(before).toMatchObject({ state: "published", entryCap: 8, tournament: { events: [{ id: eventId, pages: [] }] } });
+      expect(before.teams.map((t) => [t.name, t.waiting])).toEqual([["T1", false], ["T2", false], ["T3", false], ["T4", false], ["T5", true]]);
+      expect(before.stages.map((s) => [s.name, s.format.next.map((l) => l.to), s.data.matches.length])).toEqual([["Pools", [id("g"), id("g")], 0], ["Final", [], 0]]);
+      await fill(id("p"));
+      const during = await page();
+      expect(during).toMatchObject({ state: "live", tournament: { events: [{ id: eventId, pages: [{ id: id("p"), name: "Pools" }] }] } });
+      expect(during.stages[0]!.data).toMatchObject({ pools: [{ name: "Pool A" }] });
+      expect(during.stages[0]!.data.matches).toHaveLength(6);
+      // Its place in the navigation is the same from the tournament's pages.
+      expect((await as(null).tournament.getById({ id: tournamentId })).events[0]!.pages).toEqual([{ id: id("p"), name: "Pools" }]);
+      expect((await as(null).tournament.getMatches({ id: tournamentId })).events[0]!.pages).toEqual([{ id: id("p"), name: "Pools" }]);
+      expect(JSON.stringify(during)).not.toMatch(/@test\.io|inviteCode/);
+    });
+
     describe("and its courts", () => {
       let venueId: string;
       const names = (courts: { name: string }[]) => courts.map((c) => c.name).join(", ");

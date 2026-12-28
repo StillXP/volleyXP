@@ -1,20 +1,15 @@
 "use client";
 
-import type { ComponentProps } from "react";
 import { useRouter } from "next/navigation";
-import { Badge, Breadcrumbs, Button, Card, Heading, Icon, Link, List, Text } from "@squilp/react";
-import { FormattedText, TeamIdentity } from "@volleyxp/react";
-import { ordinal } from "@volleyxp/core";
+import { Badge, Breadcrumbs, Button, Card, Heading, Link, List, Text } from "@squilp/react";
+import { FormattedText } from "@volleyxp/react";
 import { dayRange } from "../../lib/days";
-import { directionsLink, eventBadge, eventShape, eventStanding, isFull, nextText, placeDetail, prizesText, resultShape, stateBadge, type HomeEvent, type HomeTournament } from "../../lib/tournamentText";
+import { directionsLink, eventBadge, eventShape, eventStanding, isFull, nextText, prizesText, resultShape, stateBadge, type HomeEvent, type HomeTournament } from "../../lib/tournamentText";
 import { useWide } from "../../lib/useWide";
+import { Fact, Panel, Places } from "./parts";
 import { PlayingNow } from "./PlayingNow";
 import { ShareButton } from "./ShareButton";
 import styles from "./TournamentHome.module.css";
-
-const Fact = ({ icon, children }: { icon: ComponentProps<typeof Icon>["name"]; children: string }) => (
-  <li className={styles.fact}><Icon name={icon} size="sm" /><Text variant="body-sm" color="muted">{children}</Text></li>
-);
 
 function EventCard({ event: e, tournament }: { event: HomeEvent; tournament: HomeTournament }) {
   const router = useRouter();
@@ -48,11 +43,6 @@ function EventCard({ event: e, tournament }: { event: HomeEvent; tournament: Hom
 
 function ResultCard({ event: e }: { event: HomeEvent }) {
   const router = useRouter();
-  const label = (p: HomeEvent["places"][number]) => {
-    const won = `${e.teamSize === 1 ? "Champion" : "Champions"}`;
-    if (p.pool) return <Badge tone="success">{`${p.pool} winner`}</Badge>;
-    return p.place === 1 ? <Badge tone="success">{won}</Badge> : <Text variant="label-md" color="muted">{`${ordinal(p.place)} place`}</Text>;
-  };
   return (
     <article aria-labelledby={`event-${e.id}`}>
       <Card>
@@ -61,34 +51,11 @@ function ResultCard({ event: e }: { event: HomeEvent }) {
             <div id={`event-${e.id}`}><Heading level={3} size="sm">{e.name}</Heading></div>
             <Text variant="body-sm" color="muted">{resultShape(e)}</Text>
           </div>
-          {e.places.length > 0 ? (
-            <ul className={styles.places}>
-              {e.places.map((p) => (
-                <li key={`${p.pool ?? p.place} ${p.name}`}>
-                  <div className={styles.placeLabel}>{label(p)}</div>
-                  <TeamIdentity name={p.name} detail={placeDetail(p, e.payouts)} />
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          {e.places.length > 0 ? <Places places={e.places} payouts={e.payouts} teamSize={e.teamSize} /> : null}
           <div className={styles.buttons}><Button size="sm" variant="secondary" onPress={() => router.push(`/event/${e.id}`)}>View event</Button></div>
         </div>
       </Card>
     </article>
-  );
-}
-
-/** A titled card, such as About or Venue. */
-function Panel({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={`${id}-heading`}>
-      <Card>
-        <div className={styles.panel}>
-          <div id={`${id}-heading`}><Heading level={2} size="sm">{title}</Heading></div>
-          {children}
-        </div>
-      </Card>
-    </section>
   );
 }
 

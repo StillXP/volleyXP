@@ -1,0 +1,49 @@
+.facts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--squilp-space-stack-xs) var(--squilp-space-inline-md);
+  margin: 0;
+}
+
+.facts > div {
+  display: contents;
+}
+
+.facts dd {
+  margin: 0;
+  text-align: end;
+}
+
+/* Reads down one column, then the next. */
+.teams {
+  columns: 14rem;
+  column-gap: var(--squilp-space-inline-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.teams li {
+  break-inside: avoid;
+  padding-block: var(--squilp-space-stack-xs);
+}
+
+/* Further apart than a pool's own tables, so each pair reads as one pool. */
+.pools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xl);
+}
+
+.pool {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+  min-inline-size: 0;
+}
+
+/* As wide as "2nd", so the teams line up. */
+.rank {
+  display: inline-block;
+  min-inline-size: var(--squilp-space-8);
+}
