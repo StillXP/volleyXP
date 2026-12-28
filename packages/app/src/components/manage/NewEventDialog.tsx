@@ -104,7 +104,7 @@ export function NewEventDialog({ tournament, open, onOpenChange }: { tournament:
             description={templateSummary(template)} />
         ) : null}
         <div className={styles.pair}>
-          <Select label="Players per team" value={form.teamSize} onValueChange={(teamSize) => set({ teamSize })} options={teamSizeOptions(Number(form.teamSize))} />
+          <Select label="Team size" value={form.teamSize} onValueChange={(teamSize) => set({ teamSize })} options={teamSizeOptions(Number(form.teamSize))} />
           <TextField label="Most teams" type="number" value={form.limit} onValueChange={(limit) => set({ limit })} error={checked && entryCap === null ? `Enter a whole number from 2 to ${maxTeams}.` : undefined} />
         </div>
         {days ? (

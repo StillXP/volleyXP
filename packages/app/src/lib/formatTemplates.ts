@@ -67,7 +67,7 @@ export function applyTemplate(
   const said = [
     `${template.name} applied.`,
     now.stages.length > 0 && "Undo brings back the old format.",
-    teamSize !== template.teamSize && `Players per team stayed at ${teamSize}, since teams have signed up.`,
+    teamSize !== template.teamSize && `The event stayed ${teamSizeName(teamSize).toLowerCase()}, since teams have signed up.`,
     entryCap > template.entryCap ? `The limit is ${entryCap} teams, since that many have signed up.`
       : signed + waiting > 0 ? entryCap !== now.entryCap && `The limit is now ${entryCap} teams.`
       : (entryCap !== now.entryCap || teamSize !== now.teamSize) && `The event is now ${teamSizeName(teamSize).toLowerCase()}, with up to ${entryCap} teams.`,

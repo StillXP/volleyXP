@@ -31,7 +31,7 @@ export function TemplatesDialog({ open, onOpenChange, ...props }: Props & { open
   return (
     <Dialog
       title="Format templates"
-      description="A template keeps the stages, match formats, days, team limit and players per team. Teams and prizes stay with the event."
+      description="A template keeps the stages, match formats, days, team limit and team size. Teams and prizes stay with the event."
       open={open}
       onOpenChange={onOpenChange}
       actions={<Button variant="secondary" onPress={() => onOpenChange(false)}>Done</Button>}

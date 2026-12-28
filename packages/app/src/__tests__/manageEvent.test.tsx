@@ -332,7 +332,7 @@ describe("Format templates", () => {
     show("format");
     await press("Templates");
     await pressIn("Apply");
-    await said("Small applied. Undo brings back the old format. Players per team stayed at 2, since teams have signed up. The limit is 3 teams, since that many have signed up.");
+    await said("Small applied. Undo brings back the old format. The event stayed doubles, since teams have signed up. The limit is 3 teams, since that many have signed up.");
     expect(h.saveFormat.mock.lastCall![0]).toMatchObject({ teamSize: 2, entryCap: 3 });
     await press("Add stage");
     await userEvent.click(screen.getAllByRole("menuitem", { name: "Add single elimination", hidden: true })[0]!);
