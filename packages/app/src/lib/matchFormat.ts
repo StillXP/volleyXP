@@ -69,3 +69,6 @@ export function rulesFor(format: MatchFormat | null, event: ScoringRules, place:
   const used: SetFormat = round ?? (place?.side === "losers" ? format.losers : undefined) ?? format;
   return { bestOf: used.sets, pointsToWin: used.pointsToWin, pointsToWinLastGame: used.pointsToWinLastGame ?? null };
 }
+
+/** How many sets a stage's matches usually have. */
+export const stageSets = (format: MatchFormat | null, event: ScoringRules) => format?.sets ?? event.bestOf;

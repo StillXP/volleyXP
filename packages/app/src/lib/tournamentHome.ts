@@ -9,6 +9,13 @@ import { LIVE_POLL_MS, REGISTRATION_POLL_MS } from "./pollInterval";
 export type EventState = "published" | "open" | "closed" | "live" | "completed";
 export type HomeState = "open" | "upcoming" | "live" | "completed" | "cancelled";
 
+/** An event as the navigation lists it, with a page for each stage that has matches. */
+export interface EventPlace {
+  id: string;
+  name: string;
+  pages: { id: string; name: string }[];
+}
+
 /** A stage with its matches, and the event it belongs to. */
 export interface HomeStage {
   id: string;
@@ -79,8 +86,8 @@ const best = (...seeds: (number | null | undefined)[]) => {
   return known.length > 0 ? Math.min(...known) : null;
 };
 
-/** Every match being played, in the order of the events and stages. */
-export const liveMatches = (stages: HomeStage[]): LiveMatch[] =>
+/** Every match being played, in the order of the events and stages. An event's own page leaves its name out of the titles. */
+export const liveMatches = (stages: HomeStage[], named = true): LiveMatch[] =>
   stages.flatMap((stage) => {
     const { type, event, data } = stage;
     const playing = data.matches.filter((m) => m.status === "IN_PROGRESS");
@@ -88,7 +95,7 @@ export const liveMatches = (stages: HomeStage[]): LiveMatch[] =>
     const cards = matchCards(type, data);
     return playing.flatMap((m) => {
       const card = cards.get(m.id);
-      return card ? [{ id: m.id, eventId: event.id, title: `${event.name} · ${roundOf(stage, m)}`, card, seed: best(m.team1?.seed, m.team2?.seed) }] : [];
+      return card ? [{ id: m.id, eventId: event.id, title: [named && event.name, roundOf(stage, m)].filter(Boolean).join(" · "), card, seed: best(m.team1?.seed, m.team2?.seed) }] : [];
     });
   });
 

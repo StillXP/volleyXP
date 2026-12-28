@@ -4,6 +4,7 @@ import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertEventOwner, assertTournamentOwner } from "../ownership";
 import { stagesInput } from "../../lib/eventFormat";
 import { loadManagedEvent } from "../eventManage";
+import { loadEventPage } from "../eventPage";
 import { loadProgress } from "../eventProgress";
 import { assertNothingFilled } from "../teamAdmin";
 import { loadFormat, saveFormat, saveFormatInput } from "../formatSave";
@@ -71,6 +72,9 @@ export const eventRouter = router({
       if (event.status === "DRAFT" && event.tournament.ownerId !== ctx.userId) throw notFound("Event not found");
       return { ...event, payouts: readPayouts(event.payouts) };
     }),
+
+  // Everything its public pages show: the overview and a page for each stage.
+  getPage: publicProcedure.input(z.object({ id: z.string() })).query(({ ctx, input }) => loadEventPage(ctx.prisma, input.id, ctx.userId)),
 
   create: protectedProcedure
     // Its stages can come with it, from a template or a simple format.

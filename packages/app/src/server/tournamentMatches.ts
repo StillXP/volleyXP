@@ -36,7 +36,7 @@ export async function loadMatches(db: Prisma.TransactionClient, id: string) {
     });
   return {
     ...tournament,
-    events: events.map((e) => ({ id: e.id, name: e.name })),
+    events: events.map((e) => ({ id: e.id, name: e.name, pages: e.stages.filter((s) => data.get(s.id)?.matches.length).map(({ id, name }) => ({ id, name })) })),
     // Nothing more will change.
     over: status === "COMPLETED" || status === "CANCELLED" || (events.length > 0 && events.every(finished)),
     matches: listMatches(stages),

@@ -92,6 +92,7 @@ export async function loadHome(db: Db, id: string) {
         payouts: readPayouts(event.payouts),
         state,
         stages: stages.map(({ type }) => ({ type })),
+        pages: stages.filter((s) => s.matches > 0).map(({ id, name }) => ({ id, name })),
         // How long its matches are, when every stage plays the same.
         sets: sets.size === 1 ? [...sets][0]! : null,
         teams: teamsWith(event.id, "REGISTERED", "CHECKED_IN"),

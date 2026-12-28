@@ -22,6 +22,14 @@ test('shows a longer match by sets won', () => {
   assert.equal(cellOf(rows, 'block', 'sand').label, 'Block Party lost to Sandstorm, 1 set to 2');
 });
 
+test('shows a drawn match by its sets, and lets the pool be final', () => {
+  const pair = [{ ...teams[0], destination: { label: 'Gold bracket' } }, teams[1]];
+  const rows = poolSheetRows(pair, [{ matchId: 'm1', team1Id: 'dig', team2Id: 'sand', status: 'completed', sets: [[21, 15], [18, 21]] }]);
+  assert.deepEqual(cellOf(rows, 'dig', 'sand'), { opponentId: 'sand', matchId: 'm1', outcome: 'drawn', text: '1–1', label: 'Dig Deep drew with Sandstorm, 1 set to 1' });
+  assert.equal(poolSheetFinal(rows), true);
+  assert.equal(rows[0].destination.label, 'Gold bracket');
+});
+
 test('says a forfeit in words', () => {
   const rows = poolSheetRows(teams, [{ matchId: 'm3', team1Id: 'dig', team2Id: 'block', status: 'completed', forfeitWinnerId: 'block' }]);
   assert.deepEqual([cellOf(rows, 'dig', 'block').outcome, cellOf(rows, 'dig', 'block').text], ['lost', 'Forfeit']);
@@ -65,7 +73,7 @@ test('lays out pools of 2 to 8 teams, every team against every other', () => {
   }
 });
 
-test('shows destinations only once every match has a winner', () => {
+test('shows destinations only once every match has a result', () => {
   const placed = [
     { ...teams[0], destination: { label: 'Silver bracket', tone: 'info', href: '/brackets/silver' } },
     { ...teams[1], destination: { label: 'Gold bracket', tone: 'success', href: '/brackets/gold' } },

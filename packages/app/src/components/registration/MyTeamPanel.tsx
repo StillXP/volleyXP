@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Button, InputField, Tag } from "@lockin/react";
-import { cssVars } from "@lockin/tokens";
+import { Badge, Button, Text, TextField } from "@squilp/react";
 import { trpc } from "../../lib/trpc";
-import { needsMore, spotsLeft, teamStatusTag } from "../../lib/teamStatus";
-import { errorText, muted } from "../PageShell";
+import { needsMore, spotsLeft, teamNameProblem, teamStatusTag } from "../../lib/teamStatus";
 import { ConfirmAction } from "./ConfirmAction";
 import { InviteLink } from "./InviteLink";
+import styles from "./registration.module.css";
 
 export interface MyTeam {
   role: "CAPTAIN" | "PLAYER";
@@ -48,26 +47,25 @@ export function MyTeamPanel({ mine, teamSize, eventStatus, onChanged }: Props) {
   // A generated name shows as a placeholder, so saving a blank box keeps it generated.
   const [name, setName] = useState(team.usesDefaultName ? "" : team.name);
 
+  const problem = teamNameProblem(name);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: cssVars.space.md }}>
-      <div style={{ display: "flex", alignItems: "center", gap: cssVars.space.sm, flexWrap: "wrap" }}>
-        <strong style={{ font: cssVars.typography.label.lg, color: cssVars.color.text.primary }}>{team.name}</strong>
-        <Tag tone={status.tone} size="sm">{status.label}</Tag>
+    <div className={styles.stack}>
+      <div className={styles.row}>
+        <Text variant="label-lg">{team.name}</Text>
+        <Badge tone={status.tone} size="sm">{status.label}</Badge>
       </div>
 
-      {team.status === "WAITLISTED" ? (
-        <p style={muted}>The event is full, so your team is on the waitlist. It moves up if a place opens.</p>
-      ) : null}
+      {team.status === "WAITLISTED" ? <Text variant="body-sm">The event is full, so your team is on the waitlist. It moves up if a place opens.</Text> : null}
 
-      <ul aria-label="Players" style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: cssVars.space["2xs"] }}>
+      <ul aria-label="Players" className={styles.players}>
         {team.members.map((m) => (
-          <li key={m.user.id} style={{ display: "flex", alignItems: "center", gap: cssVars.space.xs, font: cssVars.typography.body.md, color: cssVars.color.text.primary }}>
-            {m.user.name}
-            {m.role === "CAPTAIN" ? <Tag tone="neutral" size="sm">Captain</Tag> : null}
+          <li key={m.user.id} className={styles.row}>
+            <Text as="span">{m.user.name}</Text>
+            {m.role === "CAPTAIN" ? <Badge size="sm">Captain</Badge> : null}
           </li>
         ))}
       </ul>
-      <p style={muted}>{missing > 0 ? `${needsMore(missing)}.` : "Your team is full."}</p>
+      <Text variant="body-sm" color="muted">{missing > 0 ? `${needsMore(missing)}.` : "Your team is full."}</Text>
 
       {captain && open && missing > 0 && inviteCode ? (
         <InviteLink code={inviteCode} rotating={rotate.isPending} onRotate={() => rotate.mutate({ teamId: team.id })} />
@@ -75,60 +73,39 @@ export function MyTeamPanel({ mine, teamSize, eventStatus, onChanged }: Props) {
 
       {captain && beforeBracket && team.status !== "WITHDRAWN" ? (
         <form
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             const trimmed = name.trim();
-            if (trimmed) rename.mutate({ teamId: team.id, name: trimmed });
+            if (trimmed && !problem) rename.mutate({ teamId: team.id, name: trimmed });
           }}
-          style={{ display: "flex", flexDirection: "column", gap: cssVars.space.xs }}
+          className={styles.stack}
         >
-          <InputField
+          <TextField
             label="Team name"
-            hint={team.usesDefaultName ? "Named after your last names for now. Type a name to change it." : undefined}
+            description={team.usesDefaultName ? "Named after your last names for now. Type a name to change it." : undefined}
             placeholder={team.usesDefaultName ? team.name : undefined}
-            maxLength={60}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onValueChange={setName}
+            error={problem}
           />
-          <div style={{ display: "flex", gap: cssVars.space.xs, flexWrap: "wrap" }}>
-            <Button type="submit" variant="secondary" size="sm" loading={rename.isPending} loadingLabel="Saving name" disabled={!name.trim()}>
-              Save name
-            </Button>
+          <div className={styles.row}>
+            <Button type="submit" variant="secondary" size="sm" loading={rename.isPending} disabled={!name.trim()}>Save name</Button>
             {!team.usesDefaultName ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => rename.mutate({ teamId: team.id }, { onSuccess: () => setName("") })}
-              >
-                Use the generated name
-              </Button>
+              <Button variant="secondary" size="sm" onPress={() => rename.mutate({ teamId: team.id }, { onSuccess: () => setName("") })}>Use the generated name</Button>
             ) : null}
           </div>
         </form>
       ) : null}
 
       {captain && beforeBracket && team.status !== "WITHDRAWN" ? (
-        <ConfirmAction
-          label="Withdraw team"
-          prompt="Withdraw this team? Everyone on it can register again."
-          confirmLabel="Withdraw"
-          pending={withdraw.isPending}
-          pendingLabel="Withdrawing team"
-          onConfirm={() => withdraw.mutate({ teamId: team.id })}
-        />
+        <ConfirmAction label="Withdraw team" prompt="Withdraw this team? Everyone on it can register again." confirmLabel="Withdraw" pending={withdraw.isPending} onConfirm={() => withdraw.mutate({ teamId: team.id })} />
       ) : null}
       {!captain && open ? (
-        <ConfirmAction
-          label="Leave team"
-          prompt="Leave this team? You can join another or register your own."
-          confirmLabel="Leave"
-          pending={leave.isPending}
-          pendingLabel="Leaving team"
-          onConfirm={() => leave.mutate({ teamId: team.id })}
-        />
+        <ConfirmAction label="Leave team" prompt="Leave this team? You can join another or register your own." confirmLabel="Leave" pending={leave.isPending} onConfirm={() => leave.mutate({ teamId: team.id })} />
       ) : null}
 
-      {error ? <p role="alert" style={errorText}>{error.message}</p> : null}
+      {error ? <div role="alert"><Text variant="body-sm" color="danger">{error.message}</Text></div> : null}
     </div>
   );
 }

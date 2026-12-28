@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Button, InputField } from "@lockin/react";
-import { cssVars } from "@lockin/tokens";
+import { Button, Text, TextField } from "@squilp/react";
 import { trpc } from "../../lib/trpc";
-import { errorText } from "../PageShell";
+import { teamNameProblem } from "../../lib/teamStatus";
+import styles from "./registration.module.css";
 
 interface Props {
   eventId: string;
@@ -21,27 +21,21 @@ export function RegisterTeamForm({ eventId, onChanged }: Props) {
       await onChanged();
     },
   });
+  const problem = teamNameProblem(name);
 
   return (
     <form
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
         const trimmed = name.trim();
-        register.mutate({ eventId, ...(trimmed && { name: trimmed }) });
+        if (!problem && !register.isPending) register.mutate({ eventId, ...(trimmed && { name: trimmed }) });
       }}
-      style={{ display: "flex", flexDirection: "column", gap: cssVars.space.sm }}
+      className={styles.stack}
     >
-      <InputField
-        label="Team name (optional)"
-        hint="Leave it blank and your team is named after your last names, like Kim/Lopez."
-        maxLength={60}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
-      {register.error ? <p role="alert" style={errorText}>{register.error.message}</p> : null}
-      <div>
-        <Button type="submit" loading={register.isPending} loadingLabel="Registering team">Register team</Button>
-      </div>
+      <TextField label="Team name (optional)" description="Leave it blank and your team is named after your last names, like Kim/Lopez." value={name} onValueChange={setName} error={problem} />
+      {register.error ? <div role="alert"><Text variant="body-sm" color="danger">{register.error.message}</Text></div> : null}
+      <div><Button type="submit" loading={register.isPending}>Register team</Button></div>
     </form>
   );
 }
