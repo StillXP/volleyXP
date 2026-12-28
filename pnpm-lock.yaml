@@ -400,6 +400,9 @@ importers:
 
   packages/app:
     dependencies:
+      '@fontsource-variable/inter':
+        specifier: 5.3.1
+        version: 5.3.1
       '@prisma/adapter-pg':
         specifier: ^7.7.0
         version: 7.7.0
