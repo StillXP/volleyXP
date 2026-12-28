@@ -12,7 +12,7 @@ import { linkLabel, planFormat } from "../../lib/formatPlan";
 import { stageSetsText, stageTypeNames } from "../../lib/formatText";
 import type { ScoringRules } from "../../lib/matchRules";
 import { poolFinished, poolStandings } from "../../lib/poolStandings";
-import type { SetScore } from "../../lib/scoreSheet";
+import type { EnteredScore } from "../../lib/scoreSheet";
 import { isPools } from "../../lib/stageFlow";
 import type { StageProgress } from "../../lib/stageProgress";
 import { canScore, finalPlaces, matchCards, matchName, nowAndNext, type StageData, type StageMatch } from "../../lib/stageView";
@@ -58,7 +58,7 @@ interface Props {
   /** Both resolve to whether it was saved. */
   onConfirm: (teamIds: string[]) => Promise<boolean>;
   onClear: () => Promise<boolean>;
-  onScore: (match: StageMatch, sets: SetScore[], said: string) => Promise<string | null>;
+  onScore: (match: StageMatch, score: EnteredScore, said: string) => Promise<string | null>;
   /** More to do with a stage that is being played, such as playing it by itself in the preview. */
   children?: React.ReactNode;
 }

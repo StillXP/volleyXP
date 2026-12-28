@@ -7,7 +7,7 @@ import { addDays } from "../../lib/days";
 import { courtsOf } from "../../lib/formatEdit";
 import { usualTeams } from "../../lib/formatPlan";
 import { matchPollInterval, WAITING_POLL_MS } from "../../lib/pollInterval";
-import type { SetScore } from "../../lib/scoreSheet";
+import type { EnteredScore } from "../../lib/scoreSheet";
 import { wonByForfeit, type StageMatch } from "../../lib/stageView";
 import { trpc } from "../../lib/trpc";
 import { StageDetailsDialog, type StageDetails } from "../stage/StageDetailsDialog";
@@ -15,7 +15,10 @@ import { StagePage, type Arrival } from "../stage/StagePage";
 import { useManagedEvent } from "./ManageEvent";
 import styles from "./manage.module.css";
 
-const scoresOf = (match: StageMatch): SetScore[] => match.games.map(({ team1Score, team2Score }) => ({ team1Score, team2Score }));
+const scoreOf = (match: StageMatch): EnteredScore => ({
+  sets: match.games.map(({ team1Score, team2Score }) => ({ team1Score, team2Score })),
+  forfeitWinnerId: wonByForfeit(match) ? match.winnerId : null,
+});
 
 // Each stage is its own page, so this says how the next one was reached.
 let arriving: Arrival | null = null;
@@ -36,7 +39,6 @@ export function EventStage({ stageId }: { stageId: string }) {
   const fill = trpc.stage.fill.useMutation();
   const clear = trpc.stage.clear.useMutation();
   const setScore = trpc.match.setScore.useMutation();
-  const forfeit = trpc.match.complete.useMutation();
   const saveDetails = trpc.stage.saveDetails.useMutation();
 
   const formatHref = `/event/${e.id}/manage/format`;
@@ -53,24 +55,21 @@ export function EventStage({ stageId }: { stageId: string }) {
   const confirm = (teamIds: string[]) =>
     save({ what: "the teams", save: () => fill.mutateAsync({ stageId, teamIds }), undo: () => clear.mutateAsync({ stageId }), said: `${teamIds.length} teams are in ${name}.` });
   const takeOut = () => save({ what: "the teams", save: () => clear.mutateAsync({ stageId }), said: `${name} has no teams now. Confirm them again when you’re ready.` });
-  const score = async (match: StageMatch, sets: SetScore[], said: string) => {
+  const score = async (match: StageMatch, next: EnteredScore, said: string) => {
     let problem: string | null = null;
-    const was = scoresOf(match);
+    const was = scoreOf(match);
     await save({
       what: "the score",
       said,
       save: async () => {
         try {
-          await setScore.mutateAsync({ matchId: match.id, sets, from: was });
+          await setScore.mutateAsync({ matchId: match.id, ...next, from: was.sets, fromWinnerId: match.winnerId });
         } catch (error) {
           problem = error instanceof Error && error.message ? error.message : "Check your connection and try again.";
           throw error;
         }
       },
-      undo: async () => {
-        await setScore.mutateAsync({ matchId: match.id, sets: was, from: sets });
-        if (wonByForfeit(match)) await forfeit.mutateAsync({ id: match.id, winnerId: match.winnerId! });
-      },
+      undo: () => setScore.mutateAsync({ matchId: match.id, ...was, from: next.sets }),
     });
     return problem;
   };

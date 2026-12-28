@@ -111,8 +111,8 @@ export function SampleEventPreview() {
               arrival={open!.arrival} onStage={openStage} onBack={() => { go("format"); setFocus("format"); }} onRegistration={() => { go("registration"); setFocus("teams"); }} onSettings={() => setEditing(true)}
               onConfirm={async (ids) => { change(fillSample(event, stage.id), `${ids.length} teams are in ${stage.name}`); return true; }}
               onClear={async () => { change(clearSample(event, stage.id), `${stage.name} has no teams now`); return true; }}
-              onScore={async (match, sets, words) => {
-                const next = setSampleScore(event, stage.id, match.id, sets);
+              onScore={async (match, score, words) => {
+                const next = setSampleScore(event, stage.id, match.id, score);
                 if ("problem" in next) return next.problem;
                 change(next, words);
                 return null;

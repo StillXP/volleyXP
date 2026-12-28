@@ -14,7 +14,7 @@ describe("a stage's page", () => {
   it("puts live matches first, then the next that is ready", () => {
     const data = sampleStageData(stage(gold, "gold"));
     expect(nowAndNext(data.matches)).toMatchObject({ now: [], next: { bracketKey: "r1-m1" } });
-    const scored = setSampleScore(gold, "gold", "r1-m2", [{ team1Score: 3, team2Score: 1 }]) as SampleEvent;
+    const scored = setSampleScore(gold, "gold", "r1-m2", { sets: [{ team1Score: 3, team2Score: 1 }], forfeitWinnerId: null }) as SampleEvent;
     expect(nowAndNext(sampleStageData(stage(scored, "gold")).matches)).toMatchObject({ now: [{ bracketKey: "r1-m2" }], next: { bracketKey: "r1-m1" } });
   });
 

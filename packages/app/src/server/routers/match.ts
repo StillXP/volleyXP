@@ -155,9 +155,9 @@ export const matchRouter = router({
       return ctx.prisma.match.findUniqueOrThrow({ where: { id: input.matchId }, include: matchInclude });
     }),
 
-  // Replaces the whole score at once, or clears it with no sets.
+  // Replaces the whole score at once, with a forfeit if there is one, or clears it with neither.
   setScore: protectedProcedure
-    .input(z.object({ matchId: z.string(), sets: setScores, from: setScores }))
+    .input(z.object({ matchId: z.string(), sets: setScores, from: setScores, forfeitWinnerId: z.string().nullish(), fromWinnerId: z.string().nullish() }))
     .mutation(async ({ ctx, input }) => {
       await assertMatchOwner(ctx.prisma, ctx.userId, input.matchId);
       await ctx.prisma.$transaction((tx) => saveScore(tx, input));

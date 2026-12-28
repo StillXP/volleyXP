@@ -1,7 +1,7 @@
 import type { StoredMatch } from "./bracketView";
 import { bracketPlace, rulesFor, type MatchFormat } from "./matchFormat";
 import { matchOutcome, targetFor, type GameScore, type ScoringRules } from "./matchRules";
-import { judgeSets, type SetScore } from "./scoreSheet";
+import { decidedText, judgeSets, type EnteredScore } from "./scoreSheet";
 import { playOrder, type StageData } from "./stageView";
 import { bracketPlacings, incomingTeams, isPools, type FlowMatch, type FlowStage, type IncomingTeam } from "./stageFlow";
 import { poolFinished } from "./poolStandings";
@@ -190,13 +190,15 @@ const rulesOf = (stage: SampleStage, bracketKey: string | null) =>
   rulesFor(stage.format, sampleRules, bracketPlace(bracketKey, stage.matches.map((m) => m.bracketKey)));
 
 /** Gives a match a whole score, and moves its teams on or takes them back. */
-function setMatch(matches: Map<string, SampleMatch>, key: string, sets: SetScore[], rules: ScoringRules): string | null {
+function setMatch(matches: Map<string, SampleMatch>, key: string, { sets, forfeitWinnerId }: EnteredScore, rules: ScoringRules): string | null {
   const judged = judgeSets(sets, rules);
   if ("problem" in judged) return judged.problem;
   const match = matches.get(key)!;
   const { team1Id, team2Id } = match;
   const team = (side: 1 | 2 | null) => (side === 1 ? team1Id : side === 2 ? team2Id : null);
-  const { winner, drawn } = judged.outcome;
+  const { drawn } = judged.outcome;
+  if (forfeitWinnerId && (judged.outcome.winner || drawn)) return decidedText;
+  const winner = forfeitWinnerId ? (forfeitWinnerId === team1Id ? 1 : 2) : judged.outcome.winner;
   if (team(winner) !== match.winnerId) {
     const fed = [match.winnerTo, match.loserTo].flatMap((to) => (to ? [matches.get(to.key)!] : []));
     if (match.winnerId && fed.some((m) => m.status !== "SCHEDULED")) return "A match that depends on this result has already started, so it can't be changed";
@@ -218,12 +220,12 @@ const withMatches = (event: SampleEvent, id: string, change: (stage: SampleStage
 });
 
 /** Saves a score as a real event does, or says why it can't. */
-export function setSampleScore(event: SampleEvent, id: string, key: string, sets: SetScore[]): SampleEvent | { problem: string } {
+export function setSampleScore(event: SampleEvent, id: string, key: string, score: EnteredScore): SampleEvent | { problem: string } {
   const stage = stageOf(event, id);
   const matches = new Map(stage.matches.map((m) => [m.key, m]));
   const moved = event.stages.find((s) => sampleFilled(s) && stage.links.some((l) => l.to === s.id));
   if (moved && matches.get(key)!.status === "COMPLETED") return { problem: `Teams have already moved on to ${moved.name}. Clear it before changing results here.` };
-  const problem = setMatch(matches, key, sets, rulesOf(stage, matches.get(key)!.bracketKey));
+  const problem = setMatch(matches, key, score, rulesOf(stage, matches.get(key)!.bracketKey));
   return problem ? { problem } : withMatches(event, id, () => ({ matches: [...matches.values()] }));
 }
 
@@ -273,7 +275,7 @@ export function playSampleRound(event: SampleEvent, id: string): SampleEvent {
       const lost = Math.min(target - 2, Math.floor(target * (0.5 + roll("score") * 0.5)));
       games.push(roll("winner") < edge ? { gameNumber, team1Score: target, team2Score: lost } : { gameNumber, team1Score: lost, team2Score: target });
     }
-    setMatch(matches, key, games.map(({ team1Score, team2Score }) => ({ team1Score, team2Score })), rules);
+    setMatch(matches, key, { sets: games.map(({ team1Score, team2Score }) => ({ team1Score, team2Score })), forfeitWinnerId: null }, rules);
   }
   return withMatches(event, id, () => ({ matches: [...matches.values()] }));
 }

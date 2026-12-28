@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, Dialog, Text, TextField } from "@squilp/react";
+import { Button, Dialog, Select, Text, TextField } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
 import { setsText } from "../../lib/formatText";
-import { readSets, scoreText, type SetScore } from "../../lib/scoreSheet";
+import { decidedText, readSets, scoreText, type EnteredScore, type JudgedScore } from "../../lib/scoreSheet";
 import { wonByForfeit, type StageMatch } from "../../lib/stageView";
 import styles from "./stage.module.css";
 
@@ -16,19 +16,22 @@ interface Props {
   stageName: string;
   onClose: () => void;
   /** Resolves to why it couldn't be saved, or null once it is. */
-  onSave: (match: StageMatch, sets: SetScore[], said: string) => Promise<string | null>;
+  onSave: (match: StageMatch, score: EnteredScore, said: string) => Promise<string | null>;
 }
 
-/** Enters or corrects a match's score, a field for each team in each set. */
+/** Enters or corrects a match's score, a field for each team in each set, or records that a team forfeited. */
 export function ScoreDialog({ match, title, stageName, onClose, onSave }: Props) {
   const [opened, setOpened] = useState<StageMatch | null>(null);
   const [typed, setTyped] = useState<[string, string][]>([]);
+  /** Which team forfeits, as the dropdown's value: "1", "2" or "none". */
+  const [forfeit, setForfeit] = useState("none");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"save" | "clear" | null>(null);
   const fields = useRef<HTMLFormElement>(null);
   if (match !== opened) {
     setOpened(match);
     setError("");
+    setForfeit(!match || !wonByForfeit(match) ? "none" : match.winnerId === match.team1Id ? "2" : "1");
     setTyped(match ? Array.from({ length: match.rules.bestOf }, (_, i) => [String(match.games[i]?.team1Score ?? ""), String(match.games[i]?.team2Score ?? "")]) : []);
   }
 
@@ -42,17 +45,21 @@ export function ScoreDialog({ match, title, stageName, onClose, onSave }: Props)
 
   const names: [string, string] = [match?.team1?.name ?? "", match?.team2?.name ?? ""];
   const read = match ? readSets(typed, match.rules) : { problem: "" };
-  const finish = async (kind: "save" | "clear", sets: SetScore[], said: string) => {
+  const forfeitWinner = forfeit === "1" ? match?.team2 : forfeit === "2" ? match?.team1 : null;
+  const summary = (score: JudgedScore) => (forfeitWinner && !score.outcome.winner && !score.outcome.drawn ? `${forfeitWinner.name} won by forfeit` : scoreText(names, score));
+  const finish = async (kind: "save" | "clear", score: EnteredScore, said: string) => {
     if (busy) return;
     setBusy(kind);
-    const problem = await onSave(match!, sets, said);
+    const problem = await onSave(match!, score, said);
     setBusy(null);
     if (problem) setError(problem);
     else onClose();
   };
   const submit = () => {
     if ("problem" in read) return setError(read.problem);
-    void finish("save", read.scores, read.scores.length > 0 ? `${title}: ${scoreText(names, read)}.` : "Score cleared.");
+    if (forfeitWinner && (read.outcome.winner || read.outcome.drawn)) return setError(decidedText);
+    const said = summary(read);
+    void finish("save", { sets: read.scores, forfeitWinnerId: forfeitWinner?.id ?? null }, said === "No score yet" ? "Score cleared." : `${title}: ${said}.`);
   };
   const change = (set: number, side: 0 | 1, value: string) => {
     setError("");
@@ -68,14 +75,13 @@ export function ScoreDialog({ match, title, stageName, onClose, onSave }: Props)
       onOpenChange={(open) => { if (!open) onClose(); }}
       actions={
         <>
-          {match && (match.games.length > 0 || match.status === "COMPLETED") ? <Button variant="tertiary" loading={busy === "clear"} onPress={() => void finish("clear", [], "Score cleared. Undo brings it back.")}>Clear score</Button> : null}
+          {match && (match.games.length > 0 || match.status === "COMPLETED") ? <Button variant="tertiary" loading={busy === "clear"} onPress={() => void finish("clear", { sets: [], forfeitWinnerId: null }, "Score cleared. Undo brings it back.")}>Clear score</Button> : null}
           <Button variant="secondary" onPress={onClose}>Cancel</Button>
           <Button loading={busy === "save"} onPress={submit}>Save score</Button>
         </>
       }
     >
       <form ref={fields} className={styles.score} noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        {match && wonByForfeit(match) ? <Text color="muted" variant="body-sm">{`${match.winnerId === match.team1Id ? names[0] : names[1]} won by forfeit. A score replaces that.`}</Text> : null}
         {([0, 1] as const).map((side) => (
           <fieldset key={side} className={styles.team}>
             <legend className={textStyles["label-lg"]}>{names[side]}</legend>
@@ -84,7 +90,9 @@ export function ScoreDialog({ match, title, stageName, onClose, onSave }: Props)
             </div>
           </fieldset>
         ))}
-        <div role="status"><Text color="muted" variant="body-sm">{error || "problem" in read ? "" : `${scoreText(names, read)}.`}</Text></div>
+        <Select label="Forfeit" value={forfeit} onValueChange={(value) => { setError(""); setForfeit(value); }}
+          options={[{ value: "none", label: "No forfeit" }, { value: "1", label: `By ${names[0]}` }, { value: "2", label: `By ${names[1]}` }]} />
+        <div role="status"><Text color="muted" variant="body-sm">{error || "problem" in read ? "" : `${summary(read)}.`}</Text></div>
         <div role="alert">{error ? <Text color="danger" variant="body-sm">{error}</Text> : null}</div>
         <button type="submit" hidden />
       </form>

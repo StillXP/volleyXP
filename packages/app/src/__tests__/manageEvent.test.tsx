@@ -74,6 +74,7 @@ import { EventStage } from "../components/manage/EventStage";
 import { ManageEvent } from "../components/manage/ManageEvent";
 import type { IncomingTeams } from "../components/stage/StagePage";
 import { fillSample, sampleFormats, sampleStageData, setSampleScore, startSample, type SampleEvent } from "../lib/sampleEvent";
+import type { EnteredScore } from "../lib/scoreSheet";
 import type { StageData } from "../lib/stageView";
 import { expectAccessible } from "./a11y";
 
@@ -554,8 +555,8 @@ describe("a stage's page", () => {
     h.stage.incoming = { waitingFor: [], problem: null, teams: sample.teams.map((teamId) => ({ teamId, name: `Team ${teamId}`, from: "Registration" })) };
     h.fill.mockImplementation(async () => { sample = fillSample(sample, "pools"); draw(); merge({ locked: true, status: "IN_PROGRESS" }); });
     h.clearStage.mockImplementation(async () => { sample = startSample(); draw(); merge({ locked: false, status: "SEEDING" }); });
-    h.setScore.mockImplementation(async ({ matchId, sets }: { matchId: string; sets: { team1Score: number; team2Score: number }[] }) => {
-      const next = setSampleScore(sample, "pools", matchId, sets);
+    h.setScore.mockImplementation(async ({ matchId, sets, forfeitWinnerId }: { matchId: string } & EnteredScore) => {
+      const next = setSampleScore(sample, "pools", matchId, { sets, forfeitWinnerId });
       if ("problem" in next) throw new Error(next.problem);
       sample = next;
       draw();
@@ -594,9 +595,40 @@ describe("a stage's page", () => {
     await userEvent.click(dialog.getByRole("button", { name: "Save score" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pool A" })).toBeNull());
     const set = { team1Score: 21, team2Score: 15 };
-    expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [set], from: [] });
+    expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [set], forfeitWinnerId: null, from: [], fromWinnerId: null });
     await userEvent.click(undo());
-    expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [], from: [set] });
+    expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [], forfeitWinnerId: null, from: [set] });
+  });
+
+  it("records a forfeit with the sets so far, shows it again, and Undo takes it back", async () => {
+    sample = fillSample(sample, "pools");
+    draw();
+    const [first] = h.stage.data!.matches;
+    const { container } = open();
+    const dialog = () => within(screen.getByRole("dialog", { name: "Pool A" }));
+    const forfeit = () => dialog().getByLabelText("Forfeit");
+    await userEvent.click(screen.getAllByRole("button", { name: "Enter score" })[0]!);
+    await userEvent.selectOptions(forfeit(), `By ${first!.team2!.name}`);
+    expect(dialog().getByText(`${first!.team1!.name} won by forfeit.`)).toBeTruthy();
+    await expectAccessible(container);
+    // Sets that decide the match leave nothing to forfeit.
+    for (const [i, score] of ["21", "21"].entries()) {
+      await userEvent.type(dialog().getAllByLabelText(`Set ${i + 1}`)[0]!, score);
+      await userEvent.type(dialog().getAllByLabelText(`Set ${i + 1}`)[1]!, "15");
+    }
+    await userEvent.click(dialog().getByRole("button", { name: "Save score" }));
+    expect(dialog().getByRole("alert").textContent).toMatch(/can’t be a forfeit/);
+    for (const field of dialog().getAllByLabelText("Set 2")) await userEvent.clear(field);
+    await userEvent.click(dialog().getByRole("button", { name: "Save score" }));
+    await said(`Pool A: ${first!.team1!.name} won by forfeit.`);
+    const set = { team1Score: 21, team2Score: 15 };
+    expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [set], forfeitWinnerId: first!.team1Id, from: [], fromWinnerId: null });
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Update score" })[0]!);
+    expect((forfeit() as HTMLSelectElement).value).toBe("2");
+    await userEvent.click(dialog().getByRole("button", { name: "Clear score" }));
+    await userEvent.click(undo());
+    expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [set], forfeitWinnerId: first!.team1Id, from: [] });
   });
 
   it("goes back to the format, and says when the stage is gone", async () => {

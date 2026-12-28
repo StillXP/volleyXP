@@ -6,6 +6,15 @@ export interface SetScore {
   team2Score: number;
 }
 
+/** A match's score as an organizer saves it. */
+export interface EnteredScore {
+  sets: SetScore[];
+  /** The team that won because the other one forfeited. */
+  forfeitWinnerId: string | null;
+}
+
+export const decidedText = "The sets already decide this match, so it can’t be a forfeit.";
+
 export interface JudgedScore {
   /** Who won each set, or null for one still being played. */
   sets: (Side | null)[];

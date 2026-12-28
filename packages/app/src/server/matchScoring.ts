@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import type { Prisma } from "../generated/prisma/client";
 import { gameWinner, matchOutcome, targetFor, type ScoringRules, type Side } from "../lib/matchRules";
-import { judgeSets, type SetScore } from "../lib/scoreSheet";
+import { decidedText, judgeSets, type SetScore } from "../lib/scoreSheet";
 import { assertNotMovedOn } from "./stageFill";
 import { bracketPlace, readMatchFormat, rulesFor } from "../lib/matchFormat";
 
@@ -175,18 +175,23 @@ export async function recordGameScore(tx: Tx, input: { matchId: string; gameNumb
 /**
  * Replaces a match's whole score, as an organizer enters it, with the same rules about what
  * can still change as scoring a game at a time. No sets clears it. `from` is the score they
- * were looking at, so one that came in since from the court isn't written over.
+ * were looking at, so one that came in since from the court isn't written over. A forfeit
+ * gives the match to a team whatever its sets so far, as long as they don't decide it.
  */
-export async function saveScore(tx: Tx, input: { matchId: string; sets: SetScore[]; from: SetScore[] }) {
+export async function saveScore(tx: Tx, input: { matchId: string; sets: SetScore[]; from: SetScore[]; forfeitWinnerId?: string | null; fromWinnerId?: string | null }) {
   const match = await lockAndLoad(tx, input.matchId);
   requireTeams(match);
   const plain = (sets: SetScore[]) => JSON.stringify(sets.map((s) => [s.team1Score, s.team2Score]));
-  if (plain(match.games) !== plain(input.from)) throw conflict("This score changed while you were editing it. Close it and look again.");
+  if (plain(match.games) !== plain(input.from) || (input.fromWinnerId !== undefined && input.fromWinnerId !== match.winnerId)) throw conflict("This score changed while you were editing it. Close it and look again.");
   if (match.status === "COMPLETED") await assertNotMovedOn(tx, match.stageId);
   const judged = judgeSets(input.sets, await loadRules(tx, match));
   if ("problem" in judged) throw badRequest(judged.problem);
 
-  const { winner, drawn } = judged.outcome;
+  const { forfeitWinnerId } = input;
+  if (forfeitWinnerId && forfeitWinnerId !== match.team1Id && forfeitWinnerId !== match.team2Id) throw badRequest("Winner must be one of the match's teams");
+  const { drawn } = judged.outcome;
+  if (forfeitWinnerId && (judged.outcome.winner || drawn)) throw badRequest(decidedText);
+  const winner: Side | null = forfeitWinnerId ? (forfeitWinnerId === match.team1Id ? 1 : 2) : judged.outcome.winner;
   const winnerId = winner ? winnerTeam(match, winner) : null;
   const resultChanged = winnerId !== match.winnerId;
   if (resultChanged && match.winnerId) {

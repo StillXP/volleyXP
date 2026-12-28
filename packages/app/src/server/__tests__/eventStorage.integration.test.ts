@@ -357,6 +357,18 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
       await expect(me.match.setScore({ matchId: semi.id, sets: win, from: sets([1, 25], [1, 25]) })).rejects.toMatchObject({ code: "CONFLICT", message: expect.stringContaining("already started") });
       // The same winner can still have its score put right.
       await me.match.setScore({ matchId: semi.id, sets: sets([10, 25], [1, 25]), from: sets([1, 25], [1, 25]) });
+
+      // A forfeit keeps the sets so far, moves the other team on, and can be taken back.
+      const later = (await byKey("lb-r1-m1"))!;
+      const forfeit = (forfeitWinnerId: string | null, s = sets([25, 20]), from = sets()) => me.match.setScore({ matchId: later.id, sets: s, from, forfeitWinnerId });
+      await expect(forfeit(semi.team2Id)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      await expect(forfeit(later.team2Id, win)).rejects.toMatchObject({ code: "BAD_REQUEST", message: expect.stringContaining("forfeit") });
+      await forfeit(later.team2Id);
+      expect(await byKey("lb-r1-m1")).toMatchObject({ status: "COMPLETED", winnerId: later.team2Id, games: [{ winnerId: later.team1Id }] });
+      expect((await prisma.match.findMany({ where: { stageId: gold, OR: [{ team1Id: later.team2Id }, { team2Id: later.team2Id }] } })).map((m) => m.bracketKey)).toContain("lb-r2-m1");
+      await expect(me.match.setScore({ matchId: later.id, sets: [], from: sets([25, 20]), fromWinnerId: null })).rejects.toMatchObject({ code: "CONFLICT" });
+      await me.match.setScore({ matchId: later.id, sets: [], from: sets([25, 20]), fromWinnerId: later.team2Id });
+      expect(await byKey("lb-r1-m1")).toMatchObject({ status: "SCHEDULED", winnerId: null, games: [] });
     });
 
     it("lists a stage's matches in the order they are played", async () => {

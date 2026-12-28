@@ -48,7 +48,8 @@ describe("the sample event", () => {
   it("scores one match at a time, moving its teams on and taking them back", () => {
     let e = finish(fillSample(startSample(), "pools"), "pools").e;
     e = fillSample(e, "gold");
-    const score = (key: string, ...sets: [number, number][]) => setSampleScore(e, "gold", key, sets.map(([team1Score, team2Score]) => ({ team1Score, team2Score })));
+    const score = (key: string, ...sets: [number, number][]) => setSampleScore(e, "gold", key, { sets: sets.map(([team1Score, team2Score]) => ({ team1Score, team2Score })), forfeitWinnerId: null });
+    const none = { sets: [], forfeitWinnerId: null };
     const match = (key: string) => stage(e, "gold").matches.find((m) => m.key === key)!;
     const saved = (next: ReturnType<typeof score>) => { if ("problem" in next) throw new Error(next.problem); e = next; };
 
@@ -66,8 +67,8 @@ describe("the sample event", () => {
     expect(score("r1-m1")).toEqual({ problem: expect.stringContaining("depends on this result") });
     // A pool result its teams moved on from.
     const pool = stage(e, "pools").matches[0]!;
-    expect(setSampleScore(e, "pools", pool.key, [])).toEqual({ problem: expect.stringContaining("moved on to Gold bracket") });
-    expect("problem" in setSampleScore(clearSample(e, "gold"), "pools", pool.key, [])).toBe(false);
+    expect(setSampleScore(e, "pools", pool.key, none)).toEqual({ problem: expect.stringContaining("moved on to Gold bracket") });
+    expect("problem" in setSampleScore(clearSample(e, "gold"), "pools", pool.key, none)).toBe(false);
     // Playing on finishes what was started.
     expect(finish(e, "gold").rounds).toBeGreaterThan(1);
   });
