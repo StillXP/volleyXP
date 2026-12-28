@@ -74,7 +74,8 @@ export function EventRegistration() {
   const state = e.locked ? { label: "Closed", tone: "neutral" as const, note: "Matches have been made, so sign-up is closed." }
     : open && full ? { label: "Full", tone: "neutral" as const, note: "The event is full, so new teams join the waitlist." }
     : open ? { label: "Open", tone: "success" as const, note: "Teams can sign up now." }
-    : e.status === "DRAFT" ? { label: "Not open yet", tone: "neutral" as const, note: "Teams can sign up once you open registration." }
+    : e.status === "DRAFT" ? { label: "Not open yet", tone: "neutral" as const, note: "Only you can see this event. Publish it first, then open registration when you’re ready." }
+    : e.status === "PUBLISHED" ? { label: "Not open yet", tone: "neutral" as const, note: "People can see this event. Teams can sign up once you open registration." }
     : { label: "Closed", tone: "neutral" as const, note: "Teams can’t sign up now." };
 
   const limitError = limit.trim() === "" && e.entryCap === null ? undefined

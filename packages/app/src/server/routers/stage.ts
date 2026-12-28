@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
-import { assertEventOwner, assertStageOwner } from "../ownership";
+import { assertEventOwner, assertStageOwner, visibleEvent } from "../ownership";
 import { clearStage, fillStage, loadIncoming } from "../stageFill";
 import { loadStage, saveStageDetails } from "../stageManage";
 import { StageType } from "../../generated/prisma/client";
@@ -15,7 +15,7 @@ export const stageRouter = router({
     .input(z.object({ eventId: z.string() }))
     .query(({ ctx, input }) =>
       ctx.prisma.stage.findMany({
-        where: { eventId: input.eventId },
+        where: { eventId: input.eventId, event: visibleEvent(ctx.userId) },
         include: { pools: { include: { teams: { include: { team: { omit: { inviteCode: true } } } } } } },
         orderBy: { order: "asc" },
       })

@@ -33,6 +33,9 @@ export default function EventPage() {
     { stageId: bracketStage?.id ?? "" },
     { enabled: !!bracketStage, refetchInterval: (query) => matchPollInterval(query.state.data) }
   );
+  // An event has its stages before anyone signs up, so what matters is whether the bracket has matches.
+  const started = event?.status === "IN_PROGRESS" || event?.status === "COMPLETED";
+  const showBracket = !!bracketStage && (matchesQuery.data ? matchesQuery.data.length > 0 : started);
   const anyLive = !!matchesQuery.data?.some((m) => m.status === "IN_PROGRESS");
   const view = useMemo(() => toBracketView(matchesQuery.data ?? []), [matchesQuery.data]);
   const refresh = () =>
@@ -55,7 +58,7 @@ export default function EventPage() {
   const bracketFormat = bracketStage?.type === "DOUBLE_ELIM" ? "double" : "single";
 
   return (
-    <Page wide={!!bracketStage}>
+    <Page wide={showBracket}>
       <p style={{ font: cssVars.typography.body.sm, color: cssVars.color.text.secondary }}>
         {isOwner ? <Link as={NextLink} href="/dashboard">Dashboard</Link> : null}
         {isOwner ? " / " : null}
@@ -68,11 +71,13 @@ export default function EventPage() {
         <Tag tone="neutral" size="sm">{event.teamSize} per team</Tag>
         <Tag tone="neutral" size="sm">{playing.length} team{playing.length === 1 ? "" : "s"}</Tag>
         {bracketStage ? <Tag tone="brand" size="sm">{bracketFormat === "double" ? "Double" : "Single"} elimination</Tag> : null}
-        {!bracketStage && event.status === "REGISTRATION" ? <Tag tone="info" size="sm">Registration open</Tag> : null}
-        {!bracketStage && event.status === "SEEDING" ? <Tag tone="neutral" size="sm">Registration closed</Tag> : null}
+        {event.status === "REGISTRATION" ? <Tag tone="info" size="sm">Registration open</Tag> : null}
+        {event.status === "SEEDING" ? <Tag tone="neutral" size="sm">Registration closed</Tag> : null}
       </div>
 
-      {bracketStage ? (
+      {event.status === "DRAFT" ? <p style={{ ...muted, marginTop: cssVars.space.sm }}>Only you can see this page until you publish the event.</p> : null}
+
+      {showBracket ? (
         <section style={section} aria-labelledby="bracket-heading">
           <h2 id="bracket-heading" style={heading}>Bracket</h2>
           {anyLive ? (

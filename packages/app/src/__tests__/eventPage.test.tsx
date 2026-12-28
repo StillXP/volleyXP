@@ -119,6 +119,26 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("event page before a bracket exists", () => {
+  it("takes sign-ups for an event whose bracket is planned but not made", () => {
+    h.state.event = { ...event([{ id: "s1", name: "Bracket", type: "DOUBLE_ELIM", order: 0 }]), status: "REGISTRATION" };
+    h.state.teams = [team(1)];
+    render(<EventPage />);
+    expect(screen.getByRole("heading", { name: "Teams" })).toBeTruthy();
+    expect(screen.getByText("Registration open")).toBeTruthy();
+    expect(screen.getByText("The bracket hasn't been made yet.")).toBeTruthy();
+  });
+
+  it("tells the organizer when nobody else can see it", () => {
+    const note = "Only you can see this page until you publish the event.";
+    h.state.userId = OWNER;
+    const draft = render(<EventPage />);
+    expect(screen.getByText(note)).toBeTruthy();
+    draft.unmount();
+    h.state.event = { ...event(), status: "PUBLISHED" };
+    render(<EventPage />);
+    expect(screen.queryByText(note)).toBeNull();
+  });
+
   it.each([["a signed-out visitor", null], ["someone else", "someone-else"], ["the organizer", OWNER]])("shows %s the teams, and only the organizer where to manage it", (_who, userId) => {
     h.state.userId = userId;
     h.state.teams = [team(1), team(2)];

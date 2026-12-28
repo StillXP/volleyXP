@@ -333,6 +333,7 @@ describe("RegistrationPanel", () => {
 
   it.each([
     ["DRAFT", "Registration hasn't opened yet."],
+    ["PUBLISHED", "Registration hasn't opened yet."],
     ["SEEDING", "Registration is closed."],
   ])("says so when the event is %s", (status, message) => {
     panel({ status });

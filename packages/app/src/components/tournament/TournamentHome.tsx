@@ -100,7 +100,7 @@ export function TournamentHome({ tournament: t, isOwner }: { tournament: HomeTou
   const done = t.state === "completed";
   // Results are for what is over. An event that never opened stays listed under them.
   const over = done ? t.events.filter((e) => e.state === "completed") : [];
-  const events = done ? t.events.filter((e) => e.state !== "completed" && e.state !== "draft") : t.events;
+  const events = done ? t.events.filter((e) => e.state !== "completed" && e.state !== "published") : t.events;
 
   const live = t.live.length > 0 ? <PlayingNow key="live" matches={t.live} /> : null;
   const next = t.next.length > 0 ? (
@@ -122,7 +122,7 @@ export function TournamentHome({ tournament: t, isOwner }: { tournament: HomeTou
   const list = events.length > 0 || t.events.length === 0 ? (
     <section key="events" className={styles.section} aria-labelledby="events-heading">
       <div id="events-heading"><Heading level={2} size="md">Events</Heading></div>
-      {events.length === 0 ? <Text color="muted">No events have been added yet.</Text> : events.map((e) => <EventCard key={e.id} event={e} tournament={t} />)}
+      {events.length === 0 ? <Text color="muted">No events have been published yet.</Text> : events.map((e) => <EventCard key={e.id} event={e} tournament={t} />)}
     </section>
   ) : null;
   const about = t.description ? <Panel key="about" id="about" title="About"><FormattedText>{t.description}</FormattedText></Panel> : null;

@@ -33,7 +33,7 @@ export function eventBadge(e: HomeEvent, tournament: HomeState): Badge {
   if (e.state === "completed") return { label: "Completed", tone: "success" };
   if (tournament === "cancelled") return { label: "Cancelled", tone: "danger" };
   if (tournament === "live" || tournament === "completed") return { label: "Upcoming", tone: "neutral" };
-  if (e.state === "draft") return { label: "Not open yet", tone: "neutral" };
+  if (e.state === "published") return { label: "Not open yet", tone: "neutral" };
   if (e.state === "closed") return { label: "Registration closed", tone: "neutral" };
   if (e.entryCap === null) return { label: "Open", tone: "success" };
   return isFull(e) ? { label: "Full", tone: "neutral" } : { label: `${plural(e.entryCap - e.teams, "spot")} left`, tone: "success" };

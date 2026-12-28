@@ -21,7 +21,7 @@ export function matchPollInterval(matches: { status: string }[] | undefined): nu
 
 /** How often to check an event's registration while people sign up. */
 export const REGISTRATION_POLL_MS = 15_000;
-/** How often to check once registration has closed, in case the organizer reopens it. */
+/** How often to check while registration is closed, in case the organizer opens it. */
 export const CLOSED_POLL_MS = 30_000;
 
 /**
@@ -32,6 +32,6 @@ export const CLOSED_POLL_MS = 30_000;
  */
 export function registrationPollInterval(eventStatus: string | undefined): number | false {
   if (eventStatus === "REGISTRATION") return REGISTRATION_POLL_MS;
-  if (eventStatus === "SEEDING") return CLOSED_POLL_MS;
+  if (eventStatus === "SEEDING" || eventStatus === "PUBLISHED") return CLOSED_POLL_MS;
   return false;
 }

@@ -280,7 +280,9 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       const { stages } = await me.event.saveFormat({ eventId, stages: [{ key: "a", name: "Bracket", type: "SINGLE_ELIM" }] });
       const stageId = stages[0]!.id;
       const home = () => as(null).tournament.getById({ id: tournamentId });
-      expect(await home()).toMatchObject({ live: [], next: [], events: [{ state: "draft", teams: 4, waiting: 1 }] });
+      expect((await home()).events).toEqual([]);
+      await me.event.setPublished({ id: eventId, published: true });
+      expect(await home()).toMatchObject({ live: [], next: [], events: [{ state: "published", teams: 4, waiting: 1 }] });
       await fill(stageId);
       const semi = (await me.match.getByStage({ stageId })).find((m) => m.bracketKey === "r1-m1");
       await me.match.recordGame({ matchId: semi!.id, gameNumber: 1, team1Score: 12, team2Score: 9 });

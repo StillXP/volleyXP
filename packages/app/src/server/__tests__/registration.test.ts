@@ -471,6 +471,54 @@ describe.skipIf(!url)("team registration against a real database", () => {
     const tournamentStatus = async (id: string) => (await prisma.tournament.findUniqueOrThrow({ where: { id } })).status;
     const isListed = async (id: string) => (await as(null).tournament.listPublic()).some((t) => t.id === id);
 
+    it("shows a published event to everyone while registration stays closed, and hides it again", async () => {
+      const { tournamentId, eventId } = await tournamentWithEvent();
+      await organizer.api.team.create({ eventId, name: "Early Birds" });
+      const stage = await prisma.stage.create({ data: { eventId, name: "Bracket", type: "SINGLE_ELIM", order: 0 } });
+      const seen = async (api: typeof organizer.api) => ({
+        page: await api.event.getById({ id: eventId }).then(() => true, (e: { code: string }) => e.code),
+        teams: (await api.team.getByEvent({ eventId })).length,
+        stages: (await api.stage.getByEvent({ eventId })).map((s) => s.id),
+        onHome: (await api.tournament.getById({ id: tournamentId })).events.length,
+      });
+      const captain = await person("Alex", "Kim");
+      const hidden = { page: "NOT_FOUND", teams: 0, stages: [], onHome: 0 };
+      const shown = { page: true, teams: 1, stages: [stage.id], onHome: 1 };
+      for (const api of [as(null), captain.api]) expect(await seen(api)).toEqual(hidden);
+      // The organizer can look at it before anyone else can.
+      expect(await seen(organizer.api)).toEqual({ ...shown, onHome: 0 });
+
+      await organizer.api.event.setPublished({ id: eventId, published: true });
+      for (const api of [as(null), captain.api]) expect(await seen(api)).toEqual(shown);
+      expect(await tournamentStatus(tournamentId)).toBe("PUBLISHED");
+      expect(await isListed(tournamentId)).toBe(true);
+      await expect(captain.api.registration.register({ eventId })).rejects.toMatchObject({ code: "CONFLICT" });
+
+      await organizer.api.event.setPublished({ id: eventId, published: false });
+      expect(await seen(as(null))).toEqual(hidden);
+      expect(await isListed(tournamentId)).toBe(false);
+    });
+
+    it("keeps the tournament public while another of its events is published", async () => {
+      const { tournamentId, eventId } = await tournamentWithEvent();
+      const second = await organizer.api.event.create({ tournamentId, name: "Open", teamSize: 4 });
+      for (const id of [eventId, second.id]) await organizer.api.event.setPublished({ id, published: true });
+      await organizer.api.event.setPublished({ id: second.id, published: false });
+      expect(await tournamentStatus(tournamentId)).toBe("PUBLISHED");
+    });
+
+    it("can't be unpublished once registration has opened, or by anyone but its organizer", async () => {
+      const { tournamentId, eventId } = await tournamentWithEvent();
+      const stranger = await person("Sam", "Stranger");
+      await expect(stranger.api.event.setPublished({ id: eventId, published: true })).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await organizer.api.event.setPublished({ id: eventId, published: true });
+      await organizer.api.event.setRegistration({ id: eventId, open: true });
+      expect(await tournamentStatus(tournamentId)).toBe("REGISTRATION");
+      await expect(organizer.api.event.setPublished({ id: eventId, published: false })).rejects.toMatchObject({ code: "CONFLICT" });
+      // Publishing again changes nothing.
+      expect(await organizer.api.event.setPublished({ id: eventId, published: true })).toMatchObject({ status: "REGISTRATION" });
+    });
+
     it("keeps a draft tournament off the home page until one of its events opens registration", async () => {
       const { tournamentId, eventId } = await tournamentWithEvent();
       expect(await tournamentStatus(tournamentId)).toBe("DRAFT");

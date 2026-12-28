@@ -57,6 +57,7 @@ export function ManageEvent({ id, children }: { id: string; children: React.Reac
       utils.stage.incoming.invalidate(),
     ])
   );
+  const setPublished = trpc.event.setPublished.useMutation();
   const setRegistration = trpc.event.setRegistration.useMutation();
   // A stage's page is part of Format: /manage/format/its-id
   const [part, stageId] = pathname.split("/manage/")[1]?.split("/") ?? [];
@@ -69,7 +70,10 @@ export function ManageEvent({ id, children }: { id: string; children: React.Reac
   const events = `/tournament/${event.tournament.id}/manage/events`;
   const open = event.status === "REGISTRATION";
   const first = event.stages[0];
-  const canOpen = !event.locked && (open || event.status === "DRAFT" || event.status === "SEEDING");
+  const canOpen = !event.locked && (open || event.status === "PUBLISHED" || event.status === "SEEDING");
+  // Neither publishing nor registration joins Undo: each has its own way back.
+  const publish = (published: boolean) =>
+    void edits.save({ what: "the event", save: () => setPublished.mutateAsync({ id, published }), said: published ? "Published. Anyone can see it now." : "Unpublished. Only you can see it." });
   /** Opens registration once the format could be played, or says what is missing. */
   const openRegistration = async () => {
     const problem = await utils.event.getFormat.fetch({ eventId: id }, { staleTime: 0 }).then(({ stages, entryCap }) => {
@@ -101,9 +105,10 @@ export function ManageEvent({ id, children }: { id: string; children: React.Reac
         actions={[
           { key: "undo", label: "Undo", onPress: () => void edits.undo(), disabled: !edits.canUndo || edits.state === "saving" },
           ...(first && !event.locked && stageId !== first.id ? [{ key: "start", label: "Start event", more: event.status !== "SEEDING", onPress: () => router.push(`${href("format")}/${first.id}`) }] : []),
+          ...(event.status === "PUBLISHED" ? [{ key: "unpublish", label: "Unpublish", more: true, disabled: edits.state === "saving", onPress: () => publish(false) }] : []),
           { key: "page", label: "View event page", more: true, onPress: () => router.push(`/event/${id}`) },
         ]}
-        primaryAction={canOpen ? {
+        primaryAction={event.status === "DRAFT" ? { key: "publish", label: "Publish", disabled: edits.state === "saving", onPress: () => publish(true) } : canOpen ? {
           key: "registration",
           label: open ? "Close registration" : "Open registration",
           disabled: edits.state === "saving",

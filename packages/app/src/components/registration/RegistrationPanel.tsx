@@ -34,7 +34,7 @@ export function RegistrationPanel({ eventId, event, signedIn, onChanged }: Props
   } else if (mine.data) {
     body = <MyTeamPanel mine={mine.data} teamSize={event.teamSize} eventStatus={event.status} onChanged={onChanged} />;
   } else if (!open) {
-    body = <p style={muted}>{event.status === "DRAFT" ? "Registration hasn't opened yet." : "Registration is closed."}</p>;
+    body = <p style={muted}>{event.status === "DRAFT" || event.status === "PUBLISHED" ? "Registration hasn't opened yet." : "Registration is closed."}</p>;
   } else if (!signedIn) {
     body = (
       <p style={muted}>
