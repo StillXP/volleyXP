@@ -21,6 +21,11 @@
   gap: var(--squilp-space-inline-md);
 }
 
+/* One over the other and as wide as a phone. */
+.actions > button {
+  inline-size: 100%;
+}
+
 .bracket {
   --join: var(--squilp-space-inset-lg);
   --line: var(--squilp-border-width-thin) solid var(--squilp-color-border-strong);
@@ -91,6 +96,10 @@
     flex-wrap: wrap;
   }
 
+  .actions > button {
+    inline-size: auto;
+  }
+
   .bracket {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: calc(2 * var(--join));
@@ -141,5 +150,6 @@
   .opening {
     grid-template-columns: minmax(0, 1fr) minmax(0, 41.5rem);
     align-items: center;
+    padding-block-start: var(--squilp-space-inset-md);
   }
 }

@@ -75,7 +75,11 @@
   inset-inline-start: var(--squilp-space-3);
 }
 
-/* Find a tournament moves focus here, only so the keyboard goes on from it. */
+/* Find a tournament scrolls and moves focus here, the focus only so the keyboard goes on from it. */
+.tournaments {
+  scroll-margin-block-start: var(--squilp-space-inset-md);
+}
+
 .tournaments:focus {
   outline: none;
 }
