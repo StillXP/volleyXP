@@ -12,8 +12,6 @@
     "generate": "prisma generate"
   },
   "dependencies": {
-    "@lockin/react": "0.1.0",
-    "@lockin/tokens": "0.1.0",
     "@prisma/adapter-pg": "^7.7.0",
     "@prisma/client": "^7.7.0",
     "@squilp/react": "0.5.0",

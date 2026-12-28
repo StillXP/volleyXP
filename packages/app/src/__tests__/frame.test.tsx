@@ -44,11 +44,11 @@ describe("AppHeader", () => {
     await expectAccessible(container);
   });
 
-  it("switches between light and dark for Lock In and Squilp, and remembers it", async () => {
+  it("switches between light and dark, and remembers it", async () => {
     document.documentElement.dataset.colorMode = "dark";
     const { item } = await openMenu();
     await userEvent.click(item("Use light mode"));
-    expect({ ...document.documentElement.dataset }).toMatchObject({ theme: "light", colorMode: "light" });
+    expect(document.documentElement.dataset.colorMode).toBe("light");
     expect(localStorage.getItem("ds-color-mode")).toBe("light");
     expect(await screen.findByRole("menuitem", { name: "Use dark mode", hidden: true })).toBeTruthy();
   });

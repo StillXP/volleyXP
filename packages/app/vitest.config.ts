@@ -12,7 +12,5 @@ export default defineConfig({
     pool: "forks",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
-    // Lock In ships bundler-style ESM (extensionless imports); let Vite transform it.
-    server: { deps: { inline: [/@lockin\//] } },
   },
 });

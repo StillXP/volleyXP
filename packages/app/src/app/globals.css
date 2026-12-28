@@ -1,12 +1,35 @@
-/* App-level globals. Lock In's base (box-sizing, body font/colors) comes from
-   @lockin/react/styles.css — only add what Lock In doesn't cover. */
+/* The page itself. Squilp styles its components and leaves this to the app. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* So the browser's own parts, such as scrollbars, match the color mode too. */
+:root {
+  color-scheme: light;
+}
+
+:root[data-color-mode="dark"] {
+  color-scheme: dark;
+}
 
 html {
   overflow-x: hidden;
 }
 
 body {
+  margin: 0;
   overflow-x: hidden;
+  background: var(--squilp-color-background-page);
+  color: var(--squilp-color-text-default);
+  font-family: var(--squilp-text-family-default);
+  font-size: var(--squilp-font-size-300);
+  font-weight: var(--squilp-font-weight-regular);
+  line-height: var(--squilp-line-height-300);
+  -webkit-font-smoothing: antialiased;
+  text-size-adjust: 100%;
 }
 
 h1,
@@ -39,18 +62,18 @@ select {
 .skip-link {
   position: absolute;
   top: -100px;
-  left: var(--ds-space-md);
+  left: var(--squilp-space-4);
   z-index: 100;
-  padding: var(--ds-space-xs) var(--ds-space-md);
-  background: var(--ds-color-surface-raised);
-  color: var(--ds-color-text-primary);
-  border: 1px solid var(--ds-color-border-strong);
-  border-radius: var(--ds-radius-lg);
-  font: var(--ds-typography-label-lg);
+  padding: var(--squilp-space-2) var(--squilp-space-4);
+  background: var(--squilp-color-background-overlay);
+  color: var(--squilp-color-text-default);
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-strong);
+  border-radius: var(--squilp-radius-control);
+  font-weight: var(--squilp-font-weight-medium);
 }
 
 .skip-link:focus {
-  top: var(--ds-space-sm);
+  top: var(--squilp-space-2);
 }
 
 /* main is only focused programmatically (by the skip link), so it needs no ring. */
