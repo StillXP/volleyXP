@@ -1,4 +1,5 @@
 import type { Prisma } from "../generated/prisma/client";
+import { imageUrl } from "./imageStorage";
 import { SHOWS_NAMES } from "../lib/tournamentTeams";
 
 /**
@@ -6,11 +7,12 @@ import { SHOWS_NAMES } from "../lib/tournamentTeams";
  * Names a team's players only where the page does, and never selects an email or an invite code.
  */
 export async function loadTeams(db: Prisma.TransactionClient, id: string) {
-  const { events, ...tournament } = await db.tournament.findUniqueOrThrow({
+  const { events, imagePath, ...tournament } = await db.tournament.findUniqueOrThrow({
     where: { id },
     select: {
       id: true,
       name: true,
+      imagePath: true,
       status: true,
       owner: { select: { name: true } },
       events: {
@@ -35,6 +37,7 @@ export async function loadTeams(db: Prisma.TransactionClient, id: string) {
   });
   return {
     ...tournament,
+    image: imageUrl(imagePath),
     events: events.map(({ stages, teams, ...e }) => {
       const rows = teams.map((t) => ({
         id: t.id,

@@ -67,7 +67,7 @@ const event = (more: Partial<EventPage> = {}, pages: string[] = []): EventPage =
     id: "e1", name: "Coed", description: "All levels.", status: "REGISTRATION", state: "open", teamSize: 4, entryCap: 16, rules, payouts: [{ place: 1, amount: 1500 }, { place: 2, item: "Medals" }],
     starts: "2027-06-19", ends: "2027-06-20", courts: ["Court 1", "Court 2"], streams: [{ name: "Court 1 on YouTube", url: "https://youtube.com/live/a" }],
     teams: [{ ...team(1), players: 4, waiting: false }, { ...team(2), players: 3, waiting: false }, { ...team(3), players: 0, waiting: false }, { ...team(4), players: 4, waiting: true }],
-    tournament: { id: "t", name: "Summer Open", status: "PUBLISHED", owner: { id: "owner", name: "Alex Kim" }, events: [{ id: "e1", name: "Coed", pages: stages.filter((s) => pages.includes(s.id)).map(({ id, name }) => ({ id, name })) }, { id: "e2", name: "Open", pages: [] }] },
+    tournament: { id: "t", name: "Summer Open", image: null, status: "PUBLISHED", owner: { id: "owner", name: "Alex Kim" }, events: [{ id: "e1", name: "Coed", pages: stages.filter((s) => pages.includes(s.id)).map(({ id, name }) => ({ id, name })) }, { id: "e2", name: "Open", pages: [] }] },
     ...more, stages,
   };
 };

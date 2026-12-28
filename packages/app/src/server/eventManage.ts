@@ -2,6 +2,7 @@ import type { Prisma } from "../generated/prisma/client";
 import { byName } from "../lib/courts";
 import { toDay } from "../lib/days";
 import { readPayouts } from "../lib/payouts";
+import { imageUrl } from "./imageStorage";
 
 /** Everything the organizer's pages for one event show, apart from its teams and format. */
 export async function loadManagedEvent(db: Prisma.TransactionClient, id: string) {
@@ -18,7 +19,7 @@ export async function loadManagedEvent(db: Prisma.TransactionClient, id: string)
       days: true,
       payouts: true,
       courts: { select: { court: { select: { id: true, name: true } } } },
-      tournament: { select: { id: true, name: true, startDate: true, endDate: true, owner: { select: { name: true } } } },
+      tournament: { select: { id: true, name: true, imagePath: true, startDate: true, endDate: true, owner: { select: { name: true } } } },
       stages: { orderBy: { order: "asc" }, select: { id: true, name: true, type: true, _count: { select: { matches: true, pools: true } } } },
     },
   });
@@ -32,6 +33,6 @@ export async function loadManagedEvent(db: Prisma.TransactionClient, id: string)
     // The first matches were made from the teams, their seeds and the format, which are fixed from then on.
     locked: stages.some((s) => s._count.matches > 0 || s._count.pools > 0),
     stages: stages.map((s) => ({ id: s.id, name: s.name, type: s.type, matches: s._count.matches, done: over.find((o) => o.stageId === s.id)?._count._all ?? 0 })),
-    tournament: { id: tournament.id, name: tournament.name, host: tournament.owner.name, startDate: day(tournament.startDate), endDate: day(tournament.endDate) },
+    tournament: { id: tournament.id, name: tournament.name, image: imageUrl(tournament.imagePath), host: tournament.owner.name, startDate: day(tournament.startDate), endDate: day(tournament.endDate) },
   };
 }

@@ -20,7 +20,7 @@ const event = (id: string, name: string, teams: TeamsEvent["teams"], more: Parti
 const quads = event("e1", "Quads Social", [1, 2, 3, 4, 5, 6, 7, 8].map((n) => team(`Q${n}`)));
 const pairs = event("e2", "Men’s Open", [team("P1", { name: "Lopez/Reyes", players: 2, names: ["Marcus Reyes", "Theo Lopez"] }), team("P2", { players: 0 })], { teamSize: 2 });
 const show = (...events: TeamsEvent[]) => {
-  h.tournament = { id: "t1", name: "Summer Open", status: "PUBLISHED", owner: { name: "Alex Kim" }, events } satisfies TeamsPage;
+  h.tournament = { id: "t1", name: "Summer Open", status: "PUBLISHED", image: null, owner: { name: "Alex Kim" }, events } satisfies TeamsPage;
   return render(<Page />);
 };
 const events = () => screen.getAllByRole("heading", { level: 2 }).filter((x) => !x.closest("dialog")).map((x) => x.textContent);

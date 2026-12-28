@@ -5,6 +5,7 @@ import { formattedTextMaxLength } from "@volleyxp/core";
 import { byName } from "../lib/courts";
 import { daysBetween, fromDay, toDay } from "../lib/days";
 import { loadPlay, loadTally } from "./eventPlay";
+import { imageUrl, storesImages } from "./imageStorage";
 
 type Tx = Prisma.TransactionClient;
 
@@ -66,6 +67,7 @@ export async function loadManaged(db: Tx, id: string) {
       id: true,
       name: true,
       description: true,
+      imagePath: true,
       status: true,
       startDate: true,
       endDate: true,
@@ -97,6 +99,8 @@ export async function loadManaged(db: Tx, id: string) {
   const atVenue = (location?.courts ?? []).sort(byName);
   return {
     ...rest,
+    image: imageUrl(tournament.imagePath),
+    storesImages: storesImages(),
     host: owner.name,
     startDate: startDate && toDay(startDate),
     endDate: endDate && toDay(endDate),

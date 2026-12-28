@@ -2,16 +2,18 @@ import type { Prisma } from "../generated/prisma/client";
 import { eventFinished } from "../lib/eventSummary";
 import { stageTag, type HomeStage } from "../lib/tournamentHome";
 import { listMatches } from "../lib/tournamentMatches";
+import { imageUrl } from "./imageStorage";
 import { loadStages } from "./stageManage";
 import { stageDay } from "./tournamentHome";
 
 /** Every match in a tournament's published events, and what the frame around its pages shows. */
 export async function loadMatches(db: Prisma.TransactionClient, id: string) {
-  const { startDate, status, events, ...tournament } = await db.tournament.findUniqueOrThrow({
+  const { startDate, status, events, imagePath, ...tournament } = await db.tournament.findUniqueOrThrow({
     where: { id },
     select: {
       id: true,
       name: true,
+      imagePath: true,
       status: true,
       startDate: true,
       owner: { select: { name: true } },
@@ -36,6 +38,7 @@ export async function loadMatches(db: Prisma.TransactionClient, id: string) {
     });
   return {
     ...tournament,
+    image: imageUrl(imagePath),
     events: events.map((e) => ({ id: e.id, name: e.name, pages: e.stages.filter((s) => data.get(s.id)?.matches.length).map(({ id, name }) => ({ id, name })) })),
     // Nothing more will change.
     over: status === "COMPLETED" || status === "CANCELLED" || (events.length > 0 && events.every(finished)),

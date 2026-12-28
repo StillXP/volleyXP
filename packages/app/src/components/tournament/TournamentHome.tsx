@@ -106,6 +106,8 @@ export function TournamentHome({ tournament: t, isOwner }: { tournament: HomeTou
 
   return (
     <div className={styles.page}>
+      {/* On a wide screen the sidebar has it. */}
+      {t.image ? <img className={styles.banner} src={t.image} alt="" /> : null}
       <div className={styles.header}>
         <div className={styles.wideHeader}>
           <Breadcrumbs items={[{ label: "Tournaments", href: "/", onPress: () => router.push("/") }, { label: t.name }]} />

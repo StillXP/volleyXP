@@ -10,6 +10,7 @@ import { countCourts } from "../../lib/courts";
 import { useDraft } from "../../lib/useDraft";
 import { useManaged } from "./ManageTournament";
 import { planOf, useCourtPlan } from "./useCourtPlan";
+import { TournamentImage } from "./TournamentImage";
 import { VenueDialog, noVenue, venueOptions } from "./VenueDialog";
 import styles from "./manage.module.css";
 
@@ -80,6 +81,7 @@ export function TournamentHomeForm() {
       </div>
 
       <TextField label="Tournament name" value={name} onValueChange={setName} onBlur={saveName} error={name.trim() ? undefined : "Enter a name."} />
+      <TournamentImage />
       <div className={styles.pair}>
         <DatePicker label="First day" value={first} onValueChange={saveFirst} onBlur={() => setLeft({ ...left, first: true })}
           error={left.first && !first && t.startDate ? "Enter a date." : undefined} />
