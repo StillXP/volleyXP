@@ -8,9 +8,9 @@ import styles from "./account.module.css";
 const blank = { firstName: "", lastName: "", email: "", password: "" };
 const PASSWORD_MIN = 8;
 
-/** Making an account, or signing in to one, as the last step of something else. */
-export function useAccount() {
-  const [joining, setJoining] = useState(true);
+/** Making an account, or signing in to one: on its own page, or as the last step of something else. */
+export function useAccount(creating = true) {
+  const [joining, setJoining] = useState(creating);
   const [value, setValue] = useState(blank);
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState<string>();
@@ -45,7 +45,7 @@ export function useAccount() {
     again,
     /** Clears everything, the password too. */
     reset: () => {
-      setJoining(true);
+      setJoining(creating);
       setValue(blank);
       again();
     },
@@ -66,11 +66,21 @@ export function useAccount() {
   };
 }
 
-/** The fields for it. They take the focus when they appear and when they change. */
-export function AccountFields({ account, busy }: { account: ReturnType<typeof useAccount>; busy: boolean }) {
+interface Props {
+  account: ReturnType<typeof useAccount>;
+  busy: boolean;
+  /** Where the other of the two is, when it has a page of its own. Without it, the fields change in place. */
+  other?: { href: string; onPress: () => void };
+}
+
+/** The fields for it. In a dialog they take the focus when they appear and when they change. */
+export function AccountFields({ account, busy, other }: Props) {
   const { joining, value, errors, set, error } = account;
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => root.current?.querySelector("input")?.focus(), [joining]);
+  const inPlace = !other;
+  useEffect(() => {
+    if (inPlace) root.current?.querySelector("input")?.focus();
+  }, [joining, inPlace]);
   const kind = joining ? "new" : "current";
   return (
     <div ref={root} className={styles.fields}>
@@ -94,8 +104,8 @@ export function AccountFields({ account, busy }: { account: ReturnType<typeof us
       />
       <Text variant="body-sm" color="muted">
         {joining ? "Already have an account? " : "New to VolleyXP? "}
-        {/* Here, not on the page it links to, so what was entered stays. */}
-        <Link href={joining ? "/sign-in" : "/sign-up"} onPress={() => { if (!busy) account.swap(); }}>{joining ? "Sign in" : "Create an account"}</Link>
+        {/* In a dialog it changes here, not on the page it links to, so what was entered stays. */}
+        <Link href={other?.href ?? (joining ? "/sign-in" : "/sign-up")} onPress={() => { if (!busy) (other?.onPress ?? account.swap)(); }}>{joining ? "Sign in" : "Create an account"}</Link>
       </Text>
       {error ? <Text color="danger"><span role="alert">{error}</span></Text> : null}
     </div>

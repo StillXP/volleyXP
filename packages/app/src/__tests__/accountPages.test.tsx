@@ -15,11 +15,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: h.push, refresh: vi.fn() }),
   useSearchParams: () => h.search,
 }));
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
-    <a href={href} {...rest}>{children}</a>
-  ),
-}));
 vi.mock("../lib/auth-client", () => ({
   authClient: {
     signIn: { email: h.signIn },
@@ -42,6 +37,11 @@ describe.each([
   ["sign-in", SignInPage, "Sign in", () => h.signIn],
   ["sign-up", SignUpPage, "Create an account", () => h.signUp],
 ] as const)("%s page", (_name, Page, heading, mock) => {
+  it("leaves the focus alone when it opens", () => {
+    render(<Page />);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("has no accessibility violations", async () => {
     const { container } = render(<Page />);
     expect(screen.getByRole("heading", { level: 1, name: heading })).toBeTruthy();
@@ -57,7 +57,7 @@ describe.each([
       await userEvent.type(screen.getByLabelText(/Last name/), "Lovelace");
     }
     await userEvent.type(screen.getByLabelText(/Email/), "a@b.co");
-    await userEvent.type(screen.getByLabelText(/Password/), "wrong-password");
+    await userEvent.type(screen.getByLabelText(/^Password/, { selector: "input" }), "wrong-password");
     await userEvent.click(screen.getByRole("button", { name: /Sign in$|Create account$/ }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Invalid email or password"));
     await expectAccessible(container);
@@ -79,13 +79,13 @@ describe("sign-up names", () => {
     await userEvent.type(screen.getByLabelText(/First name/), first);
     await userEvent.type(screen.getByLabelText(/Last name/), last);
     await userEvent.type(screen.getByLabelText(/Email/), "ada@example.com");
-    await userEvent.type(screen.getByLabelText(/Password/), "correct-horse-battery");
+    await userEvent.type(screen.getByLabelText(/^Password/, { selector: "input" }), "correct-horse-battery");
   };
 
   it("asks for a first and a last name, both required, and no longer a single name", () => {
     render(<SignUpPage />);
-    expect((screen.getByLabelText(/First name/) as HTMLInputElement).required).toBe(true);
-    expect((screen.getByLabelText(/Last name/) as HTMLInputElement).required).toBe(true);
+    expect(screen.getByLabelText(/First name/).getAttribute("aria-required")).toBe("true");
+    expect(screen.getByLabelText(/Last name/).getAttribute("aria-required")).toBe("true");
     expect(screen.queryByLabelText(/^Name/)).toBeNull();
   });
 
@@ -116,14 +116,25 @@ describe("sign-up names", () => {
     render(<SignUpPage />);
     await userEvent.type(screen.getByLabelText(/First name/), "Ada");
     await userEvent.type(screen.getByLabelText(/Email/), "ada@example.com");
-    await userEvent.type(screen.getByLabelText(/Password/), "correct-horse-battery");
+    await userEvent.type(screen.getByLabelText(/^Password/, { selector: "input" }), "correct-horse-battery");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(h.signUp).not.toHaveBeenCalled();
+    expect(screen.getByText("Enter your last name.")).toBeTruthy();
+  });
+
+  it("asks for a longer password before sending it", async () => {
+    render(<SignUpPage />);
+    await userEvent.type(screen.getByLabelText(/First name/), "Ada");
+    await userEvent.type(screen.getByLabelText(/Last name/), "Lovelace");
+    await userEvent.type(screen.getByLabelText(/Email/), "ada@example.com");
+    await userEvent.type(screen.getByLabelText(/^Password/, { selector: "input" }), "short{Enter}");
+    expect(h.signUp).not.toHaveBeenCalled();
+    expect(screen.getByText("Use at least 8 characters.")).toBeTruthy();
   });
 });
 
 describe.each([
-  ["sign-in", SignInPage, () => h.signIn, "/sign-up", "Sign up"],
+  ["sign-in", SignInPage, () => h.signIn, "/sign-up", "Create an account"],
   ["sign-up", SignUpPage, () => h.signUp, "/sign-in", "Sign in"],
 ] as const)("%s going back to where the person came from", (_name, Page, mock, otherPath, otherLabel) => {
   const submit = async () => {
@@ -133,7 +144,7 @@ describe.each([
       await userEvent.type(screen.getByLabelText(/Last name/), "Lovelace");
     }
     await userEvent.type(screen.getByLabelText(/Email/), "ada@example.com");
-    await userEvent.type(screen.getByLabelText(/Password/), "correct-horse-battery");
+    await userEvent.type(screen.getByLabelText(/^Password/, { selector: "input" }), "correct-horse-battery");
     await userEvent.click(screen.getByRole("button", { name: /Sign in$|Create account$/ }));
   };
 
@@ -174,9 +185,11 @@ describe.each([
     expect(h.push).not.toHaveBeenCalled();
   });
 
-  it("keeps the destination when switching to the other page", () => {
+  it("keeps the destination when switching to the other page", async () => {
     h.search = new URLSearchParams({ next: "/join/abc123" });
     render(<Page />);
+    await userEvent.click(screen.getByRole("link", { name: otherLabel }));
+    expect(h.push).toHaveBeenCalledWith(`${otherPath}?next=%2Fjoin%2Fabc123`);
     expect(screen.getByRole("link", { name: otherLabel }).getAttribute("href")).toBe(`${otherPath}?next=%2Fjoin%2Fabc123`);
   });
 
