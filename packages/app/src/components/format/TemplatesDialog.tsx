@@ -98,7 +98,7 @@ function Templates({ eventName, hasStages, locked, templates, failed, canApply =
         <form className={styles.save} noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <TextField label="Save this format as" value={name} onValueChange={(next) => { setName(next); setChecked(false); setMessage({ text: "" }); }}
             description={same && !message.text ? `You already have “${same.name}”. Saving replaces it.` : undefined} error={checked ? error : undefined} />
-          <div className={styles.go}><Button type="submit" loading={busy} disabled={!templates}>{same ? "Replace" : "Save"}</Button></div>
+          <div className={`${styles.go} ${textStyles["label-md"]}`}><Button type="submit" loading={busy} disabled={!templates}>{same ? "Replace" : "Save"}</Button></div>
         </form>
       ) : <Text color="muted">Add a stage first, then you can save this format as a template.</Text>}
       <div role="status" className={message.text ? undefined : styles.quiet}>

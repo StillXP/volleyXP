@@ -1,0 +1,174 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-lg);
+}
+
+.top,
+.about,
+.section,
+.pool,
+.score {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+}
+
+.about {
+  flex: 1;
+  gap: var(--squilp-space-stack-xs);
+  min-inline-size: 0;
+}
+
+.page :is(h2, h3) {
+  margin: 0;
+}
+
+.page h2:focus {
+  outline: none;
+}
+
+.page h2:focus-visible {
+  outline: var(--squilp-border-width-thick) solid var(--squilp-color-border-focus);
+  outline-offset: var(--squilp-border-width-thick);
+}
+
+.page p {
+  margin: 0;
+}
+
+/* The button's own padding sits outside the column, so its icon lines up with what is under it. */
+.back {
+  margin-inline-start: calc(-1 * var(--squilp-space-inset-md));
+}
+
+.pick {
+  max-inline-size: 20rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--squilp-space-stack-md);
+}
+
+.title,
+.fresh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+}
+
+.muted {
+  color: var(--squilp-color-text-muted);
+}
+
+.warning {
+  display: flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-xs);
+  color: var(--squilp-color-text-warning);
+}
+
+/* Long lists read down one column, then the next. */
+.teams {
+  columns: 16rem;
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+}
+
+.teams li {
+  break-inside: avoid;
+  padding-block: var(--squilp-space-stack-xs);
+}
+
+.matches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--squilp-space-stack-lg) var(--squilp-space-inline-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--squilp-space-stack-sm);
+  max-inline-size: 22rem;
+}
+
+.match > :first-child {
+  inline-size: 100%;
+}
+
+.places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--squilp-space-stack-lg);
+  margin: 0;
+}
+
+.places dd {
+  margin: 0;
+}
+
+.pool {
+  padding: var(--squilp-space-inset-md);
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  border-radius: var(--squilp-radius-container);
+}
+
+/* Wide enough for a pool’s standings, which stay a table from 40rem, beside two of its matches. */
+@media (min-width: 100rem) {
+  .pool {
+    display: grid;
+    grid-template-columns: minmax(40.5rem, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .pool > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .pool .matches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.bracket {
+  padding: var(--squilp-space-inset-md);
+  border-radius: var(--squilp-radius-container);
+  background-color: var(--squilp-color-background-raised);
+}
+
+.team {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xs);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.team legend {
+  margin-block-end: var(--squilp-space-stack-xs);
+  padding: 0;
+}
+
+.sets,
+.courts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+  gap: var(--squilp-space-stack-sm) var(--squilp-space-inline-sm);
+}
+
+.courts {
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+}

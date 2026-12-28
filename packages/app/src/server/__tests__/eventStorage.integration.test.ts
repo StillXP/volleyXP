@@ -313,6 +313,76 @@ describe.skipIf(!url)("event editor storage, against a real database", () => {
       expect((await me.stage.incoming({ stageId: gold })).waitingFor).toEqual(["Stage 1"]);
     });
 
+    it("goes back to before it started when the only teams are cleared", async () => {
+      await prisma.team.createMany({ data: [1, 2, 3, 4].map((n) => ({ eventId, name: `Team ${n}`, seed: n })) });
+      const only = await stage(1, { poolSize: 4 });
+      await fill(only.id);
+      await me.stage.clear({ stageId: only.id });
+      expect((await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).status).toBe("SEEDING");
+      await fill(only.id);
+      expect((await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).status).toBe("IN_PROGRESS");
+    });
+
+    it("saves a whole score at once, and clears it", async () => {
+      await prisma.event.update({ where: { id: eventId }, data: { bestOf: 3, pointsToWin: 25, pointsToWinLastGame: 15 } });
+      const { pools, gold } = await format();
+      const sets = (...s: [number, number][]) => s.map(([team1Score, team2Score]) => ({ team1Score, team2Score }));
+      const load = async (stageId: string, i = 0) => (await me.stage.getManaged({ stageId })).matches[i]!;
+      const first = await load(pools);
+      const { id: matchId } = first;
+      await me.match.setScore({ matchId, sets: sets([25, 20], [3, 2]), from: [] });
+      expect(await load(pools)).toMatchObject({ status: "IN_PROGRESS", winnerId: null, games: [{ gameNumber: 1, winnerId: first.team1Id }, { gameNumber: 2, winnerId: null }] });
+      // Somebody else's score isn't written over, and nor is one the rules don't allow.
+      await expect(me.match.setScore({ matchId, sets: [], from: [] })).rejects.toMatchObject({ code: "CONFLICT", message: expect.stringContaining("changed while") });
+      await expect(me.match.setScore({ matchId, sets: sets([25, 20], [25, 20], [15, 3]), from: sets([25, 20], [3, 2]) })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      for (const caller of [other, as(null)]) await expect(caller.match.setScore({ matchId, sets: [], from: sets([25, 20], [3, 2]) })).rejects.toThrow();
+      await me.match.setScore({ matchId, sets: sets([25, 20], [25, 22]), from: sets([25, 20], [3, 2]) });
+      expect(await load(pools)).toMatchObject({ status: "COMPLETED", winnerId: first.team1Id });
+      await me.match.setScore({ matchId, sets: [], from: sets([25, 20], [25, 22]) });
+      expect(await load(pools)).toMatchObject({ status: "SCHEDULED", winnerId: null, games: [] });
+
+      await playOut(pools);
+      await fill(gold);
+      await expect(me.match.setScore({ matchId, sets: sets([25, 20]), from: [] })).rejects.toMatchObject({ code: "CONFLICT", message: expect.stringContaining("Gold bracket") });
+      // In a bracket the teams move on, and come back out until the next match starts.
+      const byKey = async (key: string) => (await me.stage.getManaged({ stageId: gold })).matches.find((m) => m.bracketKey === key)!;
+      const win = sets([25, 1], [25, 1]);
+      const semi = await byKey("r1-m1");
+      await me.match.setScore({ matchId: semi.id, sets: win, from: [] });
+      expect((await byKey("r2-m1")).team1Id).toBe(semi.team1Id);
+      await me.match.setScore({ matchId: semi.id, sets: sets([1, 25], [1, 25]), from: win });
+      expect((await byKey("r2-m1")).team1Id).toBe(semi.team2Id);
+      await me.match.setScore({ matchId: (await byKey("r1-m2")).id, sets: win, from: [] });
+      await me.match.setScore({ matchId: (await byKey("r2-m1")).id, sets: sets([1, 0]), from: [] });
+      await expect(me.match.setScore({ matchId: semi.id, sets: win, from: sets([1, 25], [1, 25]) })).rejects.toMatchObject({ code: "CONFLICT", message: expect.stringContaining("already started") });
+      // The same winner can still have its score put right.
+      await me.match.setScore({ matchId: semi.id, sets: sets([10, 25], [1, 25]), from: sets([1, 25], [1, 25]) });
+    });
+
+    it("lists a stage's matches in the order they are played", async () => {
+      const { pools, gold } = await format();
+      const poolNames = async () => {
+        const { pools: all, matches } = await me.stage.getManaged({ stageId: pools });
+        return matches.slice(0, 4).map((m) => all.find((p) => p.id === m.poolId)!.name);
+      };
+      expect(await poolNames()).toEqual(["Pool A", "Pool B", "Pool A", "Pool B"]);
+      expect((await me.stage.getManaged({ stageId: gold })).matches).toEqual([]);
+      for (const caller of [other, as(null)]) await expect(caller.stage.getManaged({ stageId: pools })).rejects.toThrow();
+    });
+
+    it("renames a stage and changes its courts after its matches are made", async () => {
+      const { pools } = await format();
+      await me.event.setCourts({ eventId, courtIds: courts });
+      const chosen = async () => (await prisma.stageCourt.findMany({ where: { stageId: pools } })).map((c) => c.courtId);
+      await me.stage.saveDetails({ stageId: pools, name: "Power pools", courtIds: [courts[0]!] });
+      expect(await chosen()).toEqual([courts[0]]);
+      expect((await prisma.stage.findUniqueOrThrow({ where: { id: pools } })).name).toBe("Power pools");
+      await me.stage.saveDetails({ stageId: pools, name: "Power pools", courtIds: courts });
+      expect(await chosen()).toEqual([]);
+      await expect(me.stage.saveDetails({ stageId: pools, name: "Power pools", courtIds: ["nope"] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      for (const caller of [other, as(null)]) await expect(caller.stage.saveDetails({ stageId: pools, name: "Mine", courtIds: [] })).rejects.toThrow();
+    });
+
     it("never lets a correction and a confirm both win", async () => {
       const { pools, gold } = await format();
       await playOut(pools);

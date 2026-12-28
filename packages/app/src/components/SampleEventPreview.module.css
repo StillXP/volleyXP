@@ -66,14 +66,3 @@
   display: flex;
   rotate: 180deg;
 }
-
-.incoming {
-  margin: 0;
-  padding-inline-start: var(--squilp-space-inset-lg);
-}
-
-.bracket {
-  padding: var(--squilp-space-inset-md);
-  border-radius: var(--squilp-radius-container);
-  background-color: var(--squilp-color-background-raised);
-}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { stagesInput } from "../eventFormat";
 import {
   fillSample, moveSampleSeed, playSampleRound, removeSampleTeam, sampleFilled, sampleFinished, sampleFormats, sampleIncoming, sampleLocked,
-  sampleName, sampleWinner, startSample, type SampleEvent, type SampleFormatId,
+  clearSample, sampleName, sampleStageData, sampleWinner, setSampleScore, startSample, type SampleEvent, type SampleFormatId,
 } from "../sampleEvent";
 
 const stage = (e: SampleEvent, id: string) => e.stages.find((s) => s.id === id)!;
@@ -43,6 +43,33 @@ describe("the sample event", () => {
     for (const { key } of stages) e = finish(fillSample(e, key), key).e;
     expect(e.stages.every(sampleFinished)).toBe(true);
     expect(sampleLocked(e)).toBe(true);
+  });
+
+  it("scores one match at a time, moving its teams on and taking them back", () => {
+    let e = finish(fillSample(startSample(), "pools"), "pools").e;
+    e = fillSample(e, "gold");
+    const score = (key: string, ...sets: [number, number][]) => setSampleScore(e, "gold", key, sets.map(([team1Score, team2Score]) => ({ team1Score, team2Score })));
+    const match = (key: string) => stage(e, "gold").matches.find((m) => m.key === key)!;
+    const saved = (next: ReturnType<typeof score>) => { if ("problem" in next) throw new Error(next.problem); e = next; };
+
+    expect(sampleStageData(stage(e, "gold")).matches.map((m) => m.bracketKey).slice(0, 4)).toEqual(["r1-m1", "r1-m2", "r1-m3", "r1-m4"]);
+    saved(score("r1-m1", [21, 15]));
+    expect(match("r1-m1").status).toBe("IN_PROGRESS");
+    saved(score("r1-m1", [21, 15], [21, 12]));
+    expect(match("r2-m1").team1Id).toBe(match("r1-m1").team1Id);
+    saved(score("r1-m1"));
+    expect([match("r1-m1").status, match("r2-m1").team1Id]).toEqual(["SCHEDULED", null]);
+
+    saved(score("r1-m1", [21, 15], [21, 12]));
+    saved(score("r1-m2", [21, 15], [21, 12]));
+    saved(score("r2-m1", [5, 3]));
+    expect(score("r1-m1")).toEqual({ problem: expect.stringContaining("depends on this result") });
+    // A pool result its teams moved on from.
+    const pool = stage(e, "pools").matches[0]!;
+    expect(setSampleScore(e, "pools", pool.key, [])).toEqual({ problem: expect.stringContaining("moved on to Gold bracket") });
+    expect("problem" in setSampleScore(clearSample(e, "gold"), "pools", pool.key, [])).toBe(false);
+    // Playing on finishes what was started.
+    expect(finish(e, "gold").rounds).toBeGreaterThan(1);
   });
 
   it("gives a removed team's place to the longest waiting, seeded last", () => {

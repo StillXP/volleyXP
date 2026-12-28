@@ -50,15 +50,17 @@ interface Props {
   edit?: Editing;
   /** Opens the saved templates. */
   onTemplates?: () => void;
+  /** Opens a stage's own page, from its card once it's open. */
+  onManage?: (key: string) => void;
 }
 
 /** An event's stages and how they connect: a canvas on a wide screen, a list on a phone. */
-export function FormatView({ stages, entrants, rules, progress = {}, days, canvas, courts, edit, onTemplates }: Props) {
+export function FormatView({ stages, entrants, rules, progress = {}, days, canvas, courts, edit, onTemplates, onManage }: Props) {
   const wide = useWide();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const plans = useMemo(() => planFormat(stages, entrants), [stages, entrants]);
   const running = Object.keys(progress).length > 0;
-  const views = stages.map((stage): StageView => ({ stage, plan: plans.get(stage.key)!, progress: progress[stage.key], running, rules, courts: courts?.[stage.key] }));
+  const views = stages.map((stage): StageView => ({ stage, plan: plans.get(stage.key)!, progress: progress[stage.key], running, rules, courts: courts?.[stage.key], onManage: onManage && (() => onManage(stage.key)) }));
   const nameOf = (key: string) => stages.find((s) => s.key === key)!.name;
   const arrivals = ({ stage, plan }: StageView) =>
     plan.parents.length === 0 ? null : plan.parents.map((p) => `${linkLabel(stages.find((s) => s.key === p)!, stage.key)} from ${nameOf(p)}`).join(" · ");

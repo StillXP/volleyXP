@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertEventOwner, assertStageOwner } from "../ownership";
 import { clearStage, fillStage, loadIncoming } from "../stageFill";
+import { loadStage, saveStageDetails } from "../stageManage";
 import { StageType } from "../../generated/prisma/client";
 
 const POOL_TYPES: StageType[] = ["POOL_PLAY", "ROUND_ROBIN"];
@@ -60,6 +61,22 @@ export const stageRouter = router({
         }
       }
       return ctx.prisma.stage.update({ where: { id }, data });
+    }),
+
+  // The pools and matches the organizer's page for a stage shows.
+  getManaged: protectedProcedure
+    .input(z.object({ stageId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      await assertStageOwner(ctx.prisma, ctx.userId, input.stageId);
+      return loadStage(ctx.prisma, input.stageId);
+    }),
+
+  // Its name and courts, which can change at any time, unlike the rest of the format.
+  saveDetails: protectedProcedure
+    .input(z.object({ stageId: z.string(), name: z.string().trim().min(1).max(60), courtIds: z.array(z.string()).max(200) }))
+    .mutation(async ({ ctx, input }) => {
+      const { eventId } = await assertStageOwner(ctx.prisma, ctx.userId, input.stageId);
+      await ctx.prisma.$transaction((tx) => saveStageDetails(tx, { ...input, eventId }));
     }),
 
   // Who the stage gets once the ones before it finish, for the organizer to check.

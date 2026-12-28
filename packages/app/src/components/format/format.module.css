@@ -315,6 +315,12 @@ p.row {
   margin-block-start: 0.75rem;
 }
 
+.manage {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: 0.75rem;
+}
+
 .pools {
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));

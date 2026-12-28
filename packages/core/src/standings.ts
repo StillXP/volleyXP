@@ -17,6 +17,8 @@ export interface StandingsTeam {
   href?: string;
   wins: number;
   losses: number;
+  /** Matches that ended level, where matches can. The record then has a third number. */
+  draws?: number;
   setsWon: number;
   setsLost: number;
   /** The team's place. Without it, its place in the list, from 1. */
@@ -69,6 +71,11 @@ export interface StandingsRow extends StandingsTeam {
   shown: { rank: Formatted; record: Formatted; setRatio: Formatted };
 }
 
+const record = ({ wins, losses, draws }: StandingsTeam): Formatted => {
+  const { text, label } = formatRecord(wins, losses);
+  return draws === undefined ? { text, label } : { text: `${text}–${draws}`, label: `${label}, ${draws} ${draws === 1 ? 'draw' : 'draws'}` };
+};
+
 /** Ranks the teams in the order given. A rank two teams share is tied; a team advances when its rank is within advancing. */
 export function standingsRows(teams: readonly StandingsTeam[], advancing = 0): StandingsRow[] {
   const ranks = teams.map((team, index) => team.rank ?? index + 1);
@@ -78,12 +85,12 @@ export function standingsRows(teams: readonly StandingsTeam[], advancing = 0): S
       ...team,
       rank,
       tied: ranks.filter((other) => other === rank).length > 1,
-      played: team.wins + team.losses,
+      played: team.wins + team.losses + (team.draws ?? 0),
       ratio: team.setsLost === 0 ? (team.setsWon === 0 ? -1 : Infinity) : team.setsWon / team.setsLost,
       advances: rank <= advancing,
       shown: {
         rank: formatRank(rank, { tied: ranks.filter((other) => other === rank).length > 1 }),
-        record: formatRecord(team.wins, team.losses),
+        record: record(team),
         setRatio: formatSetRatio(team.setsWon, team.setsLost),
       },
     };

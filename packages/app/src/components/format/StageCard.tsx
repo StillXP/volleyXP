@@ -1,4 +1,4 @@
-import { Badge, Icon, IconButton } from "@squilp/react";
+import { Badge, Button, Icon, IconButton } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
 import { bracketRounds, drawBracket, matchHeight, type BracketDrawing } from "../../lib/bracketDrawing";
 import type { StageFormat } from "../../lib/eventFormat";
@@ -21,6 +21,8 @@ export interface StageView {
   rules: ScoringRules;
   /** The courts it is played on, when it doesn't use all of the event's. */
   courts?: string;
+  /** Opens its own page, from a button on the open card. */
+  onManage?: () => void;
 }
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
@@ -32,6 +34,7 @@ const EDGE = 34; // a card's border and padding, both sides
 const HEAD = 24;
 const LINE = 24; // a line of text and the gap over it
 const INNER = 12; // between the head and what an open card shows
+const MANAGE = 52; // the button under what an open card shows, and the gap over it
 const bracketWidth = (live: boolean) => (live ? 236 : 190);
 
 const rowsOf = ({ stage, plan, progress, rules, courts }: StageView): [string, string][] => {
@@ -62,15 +65,16 @@ export const canOpen = (view: StageView) => (view.progress ? true : view.plan.wa
 export function cardSize(view: StageView, open: boolean, compact: boolean): { width: number; height: number } {
   const warning = view.plan.warning && !view.progress ? LINE + 4 : 0;
   if (open && canOpen(view)) {
+    const manage = view.onManage ? MANAGE : 0;
     if (isPools(view.stage.type)) {
       const pools = poolsOf(view);
       const columns = poolColumns(pools.length);
       const rows = Math.ceil(pools.length / columns);
       const tallest = Math.max(0, ...pools.map((p) => p.teams.length));
-      return { width: EDGE + columns * (view.progress ? 300 : 230) + (columns - 1) * INNER, height: EDGE + HEAD + INNER + rows * (26 + 20 + tallest * LINE) + (rows - 1) * INNER };
+      return { width: EDGE + columns * (view.progress ? 300 : 230) + (columns - 1) * INNER, height: EDGE + HEAD + INNER + rows * (26 + 20 + tallest * LINE) + (rows - 1) * INNER + manage };
     }
     const drawing = drawingOf(view);
-    return { width: Math.max(560, drawing.width + EDGE + 12), height: EDGE + HEAD + INNER + drawing.height };
+    return { width: Math.max(560, drawing.width + EDGE + 12), height: EDGE + HEAD + INNER + drawing.height + manage };
   }
   if (compact) return { width: 268, height: EDGE + HEAD + LINE + warning };
   const { current } = view.progress ?? {};
@@ -119,7 +123,9 @@ export function StageCard({ view, open, compact = false, onToggle, arrivals, sty
       </div>
       {arrivals ? <p className={styles.hidden}>{arrivals}</p> : null}
       {opened ? (
-        <div className={styles.inside}>{isPools(stage.type) ? <Pools view={view} /> : <Matches view={view} />}</div>
+        <div className={styles.inside}>{isPools(stage.type) ? <Pools view={view} /> : <Matches view={view} />}
+          {view.onManage ? <div className={styles.manage}><Button variant="secondary" onPress={view.onManage}>Manage</Button></div> : null}
+        </div>
       ) : compact ? (
         <p className={cx(styles.row, textStyles["body-sm"])}>{compactText(view)}</p>
       ) : (

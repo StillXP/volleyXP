@@ -1,6 +1,8 @@
 import type { StoredMatch } from "./bracketView";
 import { bracketPlace, rulesFor, type MatchFormat } from "./matchFormat";
-import { gameWinner, matchOutcome, targetFor, type GameScore } from "./matchRules";
+import { matchOutcome, targetFor, type GameScore, type ScoringRules } from "./matchRules";
+import { judgeSets, type SetScore } from "./scoreSheet";
+import { playOrder, type StageData } from "./stageView";
 import { bracketPlacings, incomingTeams, isPools, type FlowMatch, type FlowStage, type IncomingTeam } from "./stageFlow";
 import { poolFinished } from "./poolStandings";
 import { moveToSeed } from "./seedOrder";
@@ -54,6 +56,7 @@ const names = [
   "Late Hits", "Rain Delay", "Shank You",
 ];
 const LIMIT = 16;
+export const sampleRules: ScoringRules = { bestOf: 3, pointsToWin: 21, pointsToWinLastGame: 15 };
 export const sampleTeams = names.map((name, i) => ({ id: `team-${i + 1}`, name, seed: i + 1 }));
 const teamById = new Map(sampleTeams.map((t) => [t.id, t]));
 
@@ -183,12 +186,73 @@ function chance(text: string) {
   return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296;
 }
 
+const rulesOf = (stage: SampleStage, bracketKey: string | null) =>
+  rulesFor(stage.format, sampleRules, bracketPlace(bracketKey, stage.matches.map((m) => m.bracketKey)));
+
+/** Gives a match a whole score, and moves its teams on or takes them back. */
+function setMatch(matches: Map<string, SampleMatch>, key: string, sets: SetScore[], rules: ScoringRules): string | null {
+  const judged = judgeSets(sets, rules);
+  if ("problem" in judged) return judged.problem;
+  const match = matches.get(key)!;
+  const { team1Id, team2Id } = match;
+  const team = (side: 1 | 2 | null) => (side === 1 ? team1Id : side === 2 ? team2Id : null);
+  const { winner, drawn } = judged.outcome;
+  if (team(winner) !== match.winnerId) {
+    const fed = [match.winnerTo, match.loserTo].flatMap((to) => (to ? [matches.get(to.key)!] : []));
+    if (match.winnerId && fed.some((m) => m.status !== "SCHEDULED")) return "A match that depends on this result has already started, so it can't be changed";
+    for (const [to, teamId] of [[match.winnerTo, team(winner)], [match.loserTo, team(winner && (winner === 1 ? 2 : 1))]] as const) {
+      if (to) matches.set(to.key, { ...matches.get(to.key)!, [to.slot === 1 ? "team1Id" : "team2Id"]: teamId });
+    }
+  }
+  matches.set(key, {
+    ...match,
+    status: winner || drawn ? "COMPLETED" : sets.length > 0 ? "IN_PROGRESS" : "SCHEDULED",
+    winnerId: team(winner),
+    games: sets.map((s, i) => ({ ...s, winnerId: team(judged.sets[i]!) })),
+  });
+  return null;
+}
+
+const withMatches = (event: SampleEvent, id: string, change: (stage: SampleStage) => Partial<SampleStage>): SampleEvent => ({
+  ...event, stages: event.stages.map((s) => (s.id === id ? { ...s, ...change(s) } : s)),
+});
+
+/** Saves a score as a real event does, or says why it can't. */
+export function setSampleScore(event: SampleEvent, id: string, key: string, sets: SetScore[]): SampleEvent | { problem: string } {
+  const stage = stageOf(event, id);
+  const matches = new Map(stage.matches.map((m) => [m.key, m]));
+  const moved = event.stages.find((s) => sampleFilled(s) && stage.links.some((l) => l.to === s.id));
+  if (moved && matches.get(key)!.status === "COMPLETED") return { problem: `Teams have already moved on to ${moved.name}. Clear it before changing results here.` };
+  const problem = setMatch(matches, key, sets, rulesOf(stage, matches.get(key)!.bracketKey));
+  return problem ? { problem } : withMatches(event, id, () => ({ matches: [...matches.values()] }));
+}
+
+/** Takes a stage's teams back out. */
+export const clearSample = (event: SampleEvent, id: string) => withMatches(event, id, () => ({ pools: [], matches: [] }));
+
+/** Changes a stage's name and courts, which leaves its matches as they are. */
+export function setSampleDetails(event: SampleEvent, id: string, { name, courts }: { name: string; courts: EditedFormat["courts"] }): SampleEvent {
+  const plan = { ...event.plan, courts, stages: event.plan.stages.map((s) => (s.key === id ? { ...s, name } : s)) };
+  return { ...withMatches(event, id, () => ({ name })), plan };
+}
+
+/** The stage as its own page shows it. */
+export function sampleStageData(stage: SampleStage): StageData {
+  const stored = sampleBracketMatches(stage);
+  const positions = new Map<string | null, number>();
+  const matches = stage.matches.map(({ key, poolId, team1Id, team2Id, nextLoserMatchId, bracketKey }, i) => {
+    const bracketPosition = positions.get(poolId) ?? 0;
+    positions.set(poolId, bracketPosition + 1);
+    return { ...stored[i]!, id: key, poolId, team1Id, team2Id, nextLoserMatchId, bracketPosition, rules: rulesOf(stage, bracketKey) };
+  });
+  return { pools: stage.pools, matches: playOrder(matches, stage.pools.map((p) => p.id)) };
+}
+
 /** Plays every match that is ready: one round of each pool, or of each side of a bracket. */
 export function playSampleRound(event: SampleEvent, id: string): SampleEvent {
   const stage = stageOf(event, id);
-  const matches = new Map(stage.matches.map((m) => [m.key, { ...m }]));
-  const keys = stage.matches.map((m) => m.bracketKey);
-  const open = stage.matches.filter((m) => m.status === "SCHEDULED" && m.team1Id && m.team2Id);
+  const matches = new Map(stage.matches.map((m) => [m.key, m]));
+  const open = stage.matches.filter((m) => m.status !== "COMPLETED" && m.team1Id && m.team2Id);
   const busy = new Set<string>();
   // A pool lists its matches in the order of play, so take them until a team would play twice.
   const ready = open.filter((m) => {
@@ -196,29 +260,22 @@ export function playSampleRound(event: SampleEvent, id: string): SampleEvent {
     busy.add(m.team1Id!).add(m.team2Id!);
     return true;
   });
-  for (const { key, team1Id, team2Id, bracketKey } of ready) {
-    const rules = rulesFor(stage.format, { bestOf: 3, pointsToWin: 25, pointsToWinLastGame: 15 }, bracketPlace(bracketKey, keys));
+  for (const { key, team1Id, team2Id, bracketKey, games: entered } of ready) {
+    const rules = rulesOf(stage, bracketKey);
     // The better seed usually wins.
     const edge = 0.5 + (event.teams.indexOf(team2Id!) - event.teams.indexOf(team1Id!)) * 0.025;
-    const games: GameScore[] = [];
-    while (!matchOutcome(games, rules).winner) {
+    // Sets already entered stand, except one that was still being played.
+    const games: GameScore[] = entered.filter((g) => g.winnerId).map((g, i) => ({ gameNumber: i + 1, team1Score: g.team1Score, team2Score: g.team2Score }));
+    for (let done = matchOutcome(games, rules); !done.winner && !done.drawn; done = matchOutcome(games, rules)) {
       const gameNumber = games.length + 1;
       const roll = (what: string) => chance([event.run, id, key, gameNumber, what].join("|"));
       const target = targetFor(gameNumber, rules);
       const lost = Math.min(target - 2, Math.floor(target * (0.5 + roll("score") * 0.5)));
       games.push(roll("winner") < edge ? { gameNumber, team1Score: target, team2Score: lost } : { gameNumber, team1Score: lost, team2Score: target });
     }
-    const team = (side: 1 | 2 | null) => (side === 1 ? team1Id : side === 2 ? team2Id : null);
-    const { winner } = matchOutcome(games, rules);
-    const match = matches.get(key)!;
-    match.status = "COMPLETED";
-    match.winnerId = team(winner);
-    match.games = games.map((g) => ({ ...g, winnerId: team(gameWinner(g.team1Score, g.team2Score, targetFor(g.gameNumber, rules))) }));
-    for (const [to, teamId] of [[match.winnerTo, team(winner)], [match.loserTo, team(winner === 1 ? 2 : 1)]] as const) {
-      if (to) matches.get(to.key)![to.slot === 1 ? "team1Id" : "team2Id"] = teamId;
-    }
+    setMatch(matches, key, games.map(({ team1Score, team2Score }) => ({ team1Score, team2Score })), rules);
   }
-  return { ...event, stages: event.stages.map((s) => (s.id === id ? { ...s, matches: [...matches.values()] } : s)) };
+  return withMatches(event, id, () => ({ matches: [...matches.values()] }));
 }
 
 /** How far each stage has got, as the canvas shows it. */
