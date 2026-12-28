@@ -7,7 +7,7 @@ type Team = { id: string; name: string; status: string; createdAt: string; membe
 const h = vi.hoisted(() => ({
   push: vi.fn(),
   pathname: "/event/e1/manage/registration",
-  state: {} as { event: Record<string, unknown> | undefined; error: { data: { code: string } } | null; teams: unknown[]; format: EditedFormat },
+  state: {} as { event: Record<string, unknown> | undefined; error: { data: { code: string } } | null; teams: unknown[]; format: EditedFormat & { teamSize?: number; entryCap?: number | null; days?: number }; templates: SavedTemplate[] },
   update: vi.fn(),
   setRegistration: vi.fn(),
   remove: vi.fn(),
@@ -15,6 +15,8 @@ const h = vi.hoisted(() => ({
   addTeam: vi.fn(),
   deleteTeam: vi.fn(),
   saveFormat: vi.fn(),
+  saveTemplate: vi.fn(),
+  deleteTemplate: vi.fn(),
   redraw: [] as (() => void)[],
 }));
 
@@ -23,7 +25,7 @@ vi.mock("../lib/trpc", async () => {
   const { useEffect, useReducer } = await import("react");
   const mutation = (send: (input: unknown) => Promise<unknown>) => ({ useMutation: () => ({ mutateAsync: send, isPending: false, error: null }) });
   const invalidate = async () => h.redraw.forEach((f) => f());
-  const readFormat = () => ({ ...h.state.format, entryCap: 16, days: 1, rules: { bestOf: 3, pointsToWin: 25, pointsToWinLastGame: 15 } });
+  const readFormat = () => ({ teamSize: 2, entryCap: 16, days: 1, ...h.state.format, rules: { bestOf: 3, pointsToWin: 25, pointsToWinLastGame: 15 } });
   const query = (read: () => object) => ({
     useQuery: () => {
       const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -36,7 +38,8 @@ vi.mock("../lib/trpc", async () => {
   });
   return {
     trpc: {
-      useUtils: () => ({ event: { getManaged: { invalidate }, getById: { invalidate }, getFormat: { invalidate, fetch: async () => readFormat() }, getProgress: { invalidate } }, team: { getByEvent: { invalidate } }, tournament: { getManaged: { invalidate } } }),
+      useUtils: () => ({ event: { getManaged: { invalidate }, getById: { invalidate }, getFormat: { invalidate, fetch: async () => readFormat() }, getProgress: { invalidate } }, team: { getByEvent: { invalidate } }, tournament: { getManaged: { invalidate } }, template: { listMine: { invalidate, fetch: async () => h.state.templates } } }),
+      template: { listMine: query(() => ({ data: h.state.templates, error: null })), save: mutation((input) => h.saveTemplate(input)), delete: mutation((input) => h.deleteTemplate(input)) },
       event: {
         getManaged: query(() => ({ data: h.state.event, error: h.state.error, isLoading: !h.state.event && !h.state.error })),
         getFormat: query(() => ({ data: readFormat() })),
@@ -51,6 +54,7 @@ vi.mock("../lib/trpc", async () => {
 });
 
 import type { EditedFormat } from "../lib/formatEdit";
+import type { SavedTemplate } from "../lib/formatTemplates";
 import { EventFormat } from "../components/manage/EventFormat";
 import { EventDetails } from "../components/manage/EventDetails";
 import { EventPrizes } from "../components/manage/EventPrizes";
@@ -64,12 +68,14 @@ const team = (n: number, status = "REGISTERED", players = 2): Team => ({
 });
 const merge = (change: object) => { h.state.event = { ...h.state.event, ...change }; };
 
+let made = 0;
 beforeEach(() => {
   vi.clearAllMocks();
   h.redraw = [];
   h.state = {
     error: null,
     format: { stages: [], courts: [] },
+    templates: [],
     teams: [team(1), team(2), team(3, "REGISTERED", 1), team(4, "WAITLISTED", 0)],
     event: {
       id: "e1", name: "Women’s Open", description: "Open to all.", status: "REGISTRATION", teamSize: 2, entryCap: 3, firstDay: 1, days: 1, payouts: [], locked: false, stages: [], courts: [{ id: "c1", name: "Court 1" }, { id: "c2", name: "Court 2" }],
@@ -77,7 +83,12 @@ beforeEach(() => {
     },
   };
   h.update.mockImplementation(async ({ id: _id, ...change }: { id: string }) => merge(change));
-  h.saveFormat.mockImplementation(async ({ stages, courts }: EditedFormat) => { h.state.format = { stages, courts }; });
+  h.saveFormat.mockImplementation(async ({ eventId: _id, ...format }: EditedFormat & { eventId: string }) => { h.state.format = { ...h.state.format, ...format }; });
+  h.saveTemplate.mockImplementation(async (input: Omit<SavedTemplate, "id">) => {
+    const old = h.state.templates.find((t) => t.name.toLowerCase() === input.name.toLowerCase());
+    h.state.templates = [...h.state.templates.filter((t) => t !== old), { ...input, id: old?.id ?? `tpl-${++made}` }];
+  });
+  h.deleteTemplate.mockImplementation(async ({ id }: { id: string }) => { h.state.templates = h.state.templates.filter((t) => t.id !== id); });
   h.setRegistration.mockImplementation(async ({ open }: { open: boolean }) => merge({ status: open ? "REGISTRATION" : "SEEDING" }));
   h.remove.mockImplementation(async ({ teamIds }: { teamIds: string[] }) => { h.state.teams = (h.state.teams as Team[]).filter((t) => !teamIds.includes(t.id)); });
   h.moveSeed.mockImplementation(async ({ id, seed }: { id: string; seed: number }) => {
@@ -191,6 +202,121 @@ describe("Format", () => {
     await said("Undone");
     await press("Open registration");
     await waitFor(() => expect(h.setRegistration).toHaveBeenCalledWith({ id: "e1", open: true }));
+  });
+});
+
+describe("Format templates", () => {
+  const press = (name: string | RegExp) => userEvent.click(screen.getAllByRole("button", { name })[0]!);
+  const dialog = () => within(screen.getByRole("dialog", { name: "Format templates" }));
+  const pressIn = (name: string | RegExp) => userEvent.click(dialog().getByRole("button", { name }));
+  const nameField = () => dialog().getByRole("textbox", { name: "Save this format as" }) as HTMLInputElement;
+  const saved = (name: string, change: Partial<SavedTemplate> = {}): SavedTemplate => ({
+    id: name, name, teamSize: 6, entryCap: 32, days: 2, stages: [{ key: "stage-1", name: "Pools", type: "POOL_PLAY", day: 2, poolSize: 4, matchFormat: { sets: 2, pointsToWin: 21 }, next: [] }], ...change,
+  });
+  const pools = { stages: [{ key: "p", name: "Pools", type: "POOL_PLAY" as const, day: 1, poolSize: 4, matchFormat: null, next: [] }], courts: [] };
+
+  it("saves a format, then replaces it, and Undo takes both back", async () => {
+    h.state.format = pools;
+    const { container } = show("format");
+    await press("Templates");
+    expect(nameField().value).toBe("Women’s Open");
+    expect(dialog().getByText("None yet.")).toBeTruthy();
+    await expectAccessible(container);
+    await pressIn("Save");
+    expect(await dialog().findByText("Women’s Open saved. You can pick it when you create an event.")).toBeTruthy();
+    expect(h.state.templates).toMatchObject([{ name: "Women’s Open", teamSize: 2, entryCap: 16, days: 1, stages: [{ key: "stage-1", matchFormat: { sets: 3, pointsToWin: 25 } }] }]);
+    expect(dialog().getByText("Doubles · 16 teams · Round robin")).toBeTruthy();
+
+    await userEvent.clear(nameField());
+    await userEvent.type(nameField(), "women’s OPEN");
+    expect(dialog().getByText("You already have “Women’s Open”. Saving replaces it.")).toBeTruthy();
+    await userEvent.keyboard("{Enter}");
+    expect(await dialog().findByText("women’s OPEN replaced.")).toBeTruthy();
+    expect(h.state.templates.map((t) => t.name)).toEqual(["women’s OPEN"]);
+    await expectAccessible(container);
+
+    await pressIn("Done");
+    await userEvent.click(undo());
+    await waitFor(() => expect(h.state.templates.map((t) => t.name)).toEqual(["Women’s Open"]));
+    await userEvent.click(undo());
+    await waitFor(() => expect(h.state.templates).toEqual([]));
+  });
+
+  it("needs a name, and says when a save fails", async () => {
+    h.state.format = pools;
+    show("format");
+    await press("Templates");
+    await userEvent.clear(nameField());
+    await pressIn("Save");
+    expect(dialog().getByText("Enter a name for the template.")).toBeTruthy();
+    await userEvent.click(nameField());
+    await userEvent.paste("x".repeat(61));
+    await pressIn("Save");
+    expect(dialog().getByText("Use 60 characters or fewer.")).toBeTruthy();
+    expect(h.saveTemplate).not.toHaveBeenCalled();
+    await userEvent.clear(nameField());
+    await userEvent.type(nameField(), "Ours");
+    h.saveTemplate.mockRejectedValueOnce(new Error());
+    await pressIn("Save");
+    expect(await dialog().findByText("That didn’t work. Check your connection and try again.")).toBeTruthy();
+    expect(undo().disabled).toBe(true);
+  });
+
+  it("starts an empty event from a template, and Undo takes away its stages and sizes", async () => {
+    h.state.templates = [saved("Weekend")];
+    h.state.teams = [];
+    h.state.format = { stages: [], courts: [], entryCap: null };
+    show("format");
+    await press("Use a template");
+    expect(dialog().getByText("Add a stage first, then you can save this format as a template.")).toBeTruthy();
+    expect(dialog().getByText("Sixes · 32 teams · Round robin · 2 days")).toBeTruthy();
+    await pressIn("Apply");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await said("Weekend applied. The event is now sixes, with up to 32 teams.");
+    expect(h.saveFormat.mock.lastCall![0]).toMatchObject({ teamSize: 6, entryCap: 32, days: 2, courts: [], stages: [{ name: "Pools", day: 2 }] });
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Templates"));
+    await userEvent.click(undo());
+    await waitFor(() => expect(h.state.format).toMatchObject({ stages: [], teamSize: 2, entryCap: null, days: 1 }));
+  });
+
+  it("keeps the size of teams that signed up, and leaves sizes out of later edits", async () => {
+    h.state.templates = [saved("Small", { entryCap: 2 })];
+    h.state.format = pools;
+    show("format");
+    await press("Templates");
+    await pressIn("Apply");
+    await said("Small applied. Undo brings back the old format. Players per team stayed at 2, since teams have signed up. The limit is 3 teams, since that many have signed up.");
+    expect(h.saveFormat.mock.lastCall![0]).toMatchObject({ teamSize: 2, entryCap: 3 });
+    await press("Add stage");
+    await userEvent.click(screen.getAllByRole("menuitem", { name: "Add single elimination", hidden: true })[0]!);
+    await waitFor(() => expect(h.saveFormat).toHaveBeenCalledTimes(2));
+    expect(h.saveFormat.mock.lastCall![0]).not.toHaveProperty("entryCap");
+  });
+
+  it("deletes a template, and Undo brings it back", async () => {
+    h.state.templates = [saved("A"), saved("B")];
+    h.state.format = pools;
+    show("format");
+    await press("Templates");
+    await pressIn("Delete A");
+    expect(await dialog().findByText("A deleted. Undo on the page brings it back.")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(dialog().getByRole("button", { name: "Delete B" })));
+    await pressIn("Delete B");
+    await waitFor(() => expect(document.activeElement).toBe(dialog().getByRole("heading", { name: "Your templates" })));
+    await pressIn("Done");
+    await userEvent.click(undo());
+    await waitFor(() => expect(h.state.templates.map((t) => t.name)).toEqual(["B"]));
+  });
+
+  it("can save a format but not replace it once matches are made", async () => {
+    merge({ locked: true, status: "IN_PROGRESS" });
+    h.state.templates = [saved("Weekend")];
+    h.state.format = pools;
+    show("format");
+    await press("Templates");
+    expect(dialog().getByText("Matches have started, so this event’s format can’t change.")).toBeTruthy();
+    expect(dialog().queryByRole("button", { name: "Apply" })).toBeNull();
+    expect(dialog().getByRole("button", { name: "Save" })).toBeTruthy();
   });
 });
 

@@ -105,6 +105,15 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       expect(await order()).toBe("T1 T2 T3 T4 T5 T6 T7 T8 T9");
     });
 
+    it("takes the team limit away again when an applied template is undone", async () => {
+      await me.event.update({ id: eventId, entryCap: null });
+      await me.event.saveFormat({ eventId, stages: [gold], entryCap: 8 });
+      await addTeams(8, 1);
+      await me.event.saveFormat({ eventId, stages: [pools, gold], entryCap: null });
+      expect((await me.event.getFormat({ eventId })).entryCap).toBeNull();
+      expect(await teams()).toHaveLength(9);
+    });
+
     it("saves all of it or none", async () => {
       await me.event.saveFormat({ eventId, stages: [pools, gold] });
       const before = await me.event.getFormat({ eventId });

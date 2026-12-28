@@ -1,0 +1,58 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+}
+
+/* The button lines up with the field, not with the hint or error under it. */
+.save {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--squilp-space-inline-sm);
+}
+
+.go {
+  padding-block-start: calc(var(--squilp-text-label-md-line-height, 1.25rem) + var(--squilp-space-stack-xs));
+}
+
+/* Always there, so screen readers hear what is put in it, but without its gap while empty. */
+.quiet {
+  margin-block-start: calc(-1 * var(--squilp-space-stack-md));
+}
+
+.title {
+  margin: 0;
+}
+
+.title:focus {
+  outline: none;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.template {
+  display: flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+  padding: var(--squilp-space-inset-md);
+  border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+  border-radius: var(--squilp-radius-container);
+  background-color: var(--squilp-color-background-page);
+}
+
+.about {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.about p {
+  margin: 0;
+}

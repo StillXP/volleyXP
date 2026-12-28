@@ -35,6 +35,10 @@ export function formatSummary(stages: { type: StageType }[]) {
   return [pools && plural(pools, "pool stage"), brackets && plural(brackets, "bracket")].filter(Boolean).join(", then ");
 }
 
+/** "Quads · 16 teams · 3 pool stages, then 2 brackets · 2 days" */
+export const templateSummary = (t: { teamSize: number; entryCap: number; days: number; stages: { type: StageType }[] }) =>
+  [teamSizeName(t.teamSize), `${t.entryCap} teams`, formatSummary(t.stages), t.days > 1 && `${t.days} days`].filter(Boolean).join(" · ");
+
 /** Every stage has its matches, and all of them are over. */
 export const eventFinished = (e: Pick<EventSummary, "status" | "stages">) =>
   e.status === "COMPLETED" || (e.status === "IN_PROGRESS" && e.stages.length > 0 && e.stages.every((s) => s.matches > 0 && s.done === s.matches));

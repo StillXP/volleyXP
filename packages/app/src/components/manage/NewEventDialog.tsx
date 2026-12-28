@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { Button, Dialog, Select, Text, TextField } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
 import { trpc } from "../../lib/trpc";
-import { dayOptions, maxTeams, teamLimit, teamSizeOptions, tournamentDays } from "../../lib/eventChoices";
+import { dayOptions, maxTeams, teamLimit, teamSizeOptions } from "../../lib/eventChoices";
 import type { StageFormat } from "../../lib/eventFormat";
-import { formatSummary, teamSizeName } from "../../lib/eventSummary";
+import { templateSummary } from "../../lib/eventSummary";
+import { daysLeft } from "../../lib/formatTemplates";
 import { FormatPicture, type FormatChoice } from "./FormatPicture";
 import type { ManagedTournament } from "./ManageTournament";
 import styles from "./manage.module.css";
@@ -48,8 +49,7 @@ export function NewEventDialog({ tournament, open, onOpenChange }: { tournament:
   const useTemplate = (id: string) => {
     const t = templates.find((x) => x.id === id);
     if (!t) return;
-    const room = (tournamentDays(tournament) ?? 31) - form.firstDay + 1;
-    set({ format: "template", template: id, teamSize: String(t.teamSize), limit: String(t.entryCap), days: Math.max(1, Math.min(t.days, room)) });
+    set({ format: "template", template: id, teamSize: String(t.teamSize), limit: String(t.entryCap), days: Math.min(t.days, daysLeft(tournament, form.firstDay)) });
   };
   const days = dayOptions(tournament, form.firstDay, form.days);
   const entryCap = teamLimit(form.limit);
@@ -101,7 +101,7 @@ export function NewEventDialog({ tournament, open, onOpenChange }: { tournament:
         </fieldset>
         {template ? (
           <Select label="Template" value={template.id} onValueChange={useTemplate} options={templates.map((t) => ({ value: t.id, label: t.name }))}
-            description={[teamSizeName(template.teamSize), `${template.entryCap} teams`, formatSummary(template.stages), template.days > 1 && `${template.days} days`].filter(Boolean).join(" · ")} />
+            description={templateSummary(template)} />
         ) : null}
         <div className={styles.pair}>
           <Select label="Players per team" value={form.teamSize} onValueChange={(teamSize) => set({ teamSize })} options={teamSizeOptions(Number(form.teamSize))} />
@@ -110,7 +110,7 @@ export function NewEventDialog({ tournament, open, onOpenChange }: { tournament:
         {days ? (
           <div className={styles.pair}>
             {days.first ? <Select label="First day" value={String(form.firstDay)} options={days.first}
-              onValueChange={(day) => set({ firstDay: Number(day), days: Math.max(1, Math.min(form.days, (tournamentDays(tournament) ?? 31) - Number(day) + 1)) })} /> : null}
+              onValueChange={(day) => set({ firstDay: Number(day), days: Math.min(form.days, daysLeft(tournament, Number(day))) })} /> : null}
             <Select label="Number of days" value={String(form.days)} options={days.days} onValueChange={(n) => set({ days: Number(n) })} />
           </div>
         ) : null}

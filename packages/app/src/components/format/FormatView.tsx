@@ -48,10 +48,12 @@ interface Props {
   courts?: Record<string, string>;
   /** Lets stages be picked, added and connected. */
   edit?: Editing;
+  /** Opens the saved templates. */
+  onTemplates?: () => void;
 }
 
 /** An event's stages and how they connect: a canvas on a wide screen, a list on a phone. */
-export function FormatView({ stages, entrants, rules, progress = {}, days, canvas, courts, edit }: Props) {
+export function FormatView({ stages, entrants, rules, progress = {}, days, canvas, courts, edit, onTemplates }: Props) {
   const wide = useWide();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const plans = useMemo(() => planFormat(stages, entrants), [stages, entrants]);
@@ -65,7 +67,7 @@ export function FormatView({ stages, entrants, rules, progress = {}, days, canva
     return { day: `Day ${day}`, note: [days.first && shortDay(addDays(days.first, day - 1)), `${matches} ${matches === 1 ? "match" : "matches"}`].filter(Boolean).join(" · ") };
   };
   const shared = {
-    views, open, arrivals, edit, dayTitle: days.count > 1 ? dayTitle : null,
+    views, open, arrivals, edit, onTemplates, dayTitle: days.count > 1 ? dayTitle : null,
     toggle: (key: string) => setOpen((old) => { const next = new Set(old); if (!next.delete(key)) next.add(key); return next; }),
     setAll: (all: boolean) => setOpen(all ? new Set(views.filter(canOpen).map((v) => v.stage.key)) : new Set()),
   };
@@ -81,9 +83,12 @@ interface Shared {
   toggle: (key: string) => void;
   setAll: (open: boolean) => void;
   edit?: Editing;
+  onTemplates?: () => void;
 }
 
 const AddStage = ({ edit }: { edit: Editing }) => <StageMenu label="Add a stage" trigger={<Button variant="secondary" iconStart="add">Add stage</Button>} items={edit.items(null)} />;
+
+const Templates = ({ onPress }: { onPress: () => void }) => <span data-templates className={styles.templates}><Button variant="secondary" onPress={onPress}>Templates</Button></span>;
 
 function AllButtons({ views, open, setAll }: Shared) {
   const openable = views.filter(canOpen);
@@ -104,7 +109,7 @@ function AllButtons({ views, open, setAll }: Shared) {
 }
 
 function Canvas(props: Shared) {
-  const { views, open, arrivals, dayTitle, toggle, edit } = props;
+  const { views, open, arrivals, dayTitle, toggle, edit, onTemplates } = props;
   // Days read left to right, and within a day, stages follow the ones that feed them.
   const columnOf = (v: StageView) => v.stage.day * 100 + v.plan.depth;
   const crowded = (v: StageView) => views.filter((o) => columnOf(o) === columnOf(v)).length > 5;
@@ -181,7 +186,7 @@ function Canvas(props: Shared) {
         })}
         {layout.links.map((l) => <span key={`${l.from}>${l.to}`} aria-hidden="true" className={cx(styles.label, textStyles["label-sm"])} style={{ insetInlineStart: rem(l.x), insetBlockStart: rem(l.y) }}>{l.label}</span>)}
       </div>
-      <div className={styles.toolsStart} data-canvas-tools>{edit ? <AddStage edit={edit} /> : null}<AllButtons {...props} /></div>
+      <div className={styles.toolsStart} data-canvas-tools>{edit ? <AddStage edit={edit} /> : null}{onTemplates ? <Templates onPress={onTemplates} /> : null}<AllButtons {...props} /></div>
       <div className={styles.toolsEnd} data-canvas-tools role="group" aria-label="Zoom">
         <IconButton icon="mixed" variant="secondary" label="Zoom out" onPress={() => zoomBy(1 / 1.25)} />
         <span className={cx(styles.percent, textStyles["body-sm"])} aria-live="polite">{percent}%</span>
@@ -244,7 +249,7 @@ function useDragToConnect(edit: Editing | undefined, toWorld: (x: number, y: num
 }
 
 function List(props: Shared) {
-  const { views, open, arrivals, dayTitle, toggle, edit } = props;
+  const { views, open, arrivals, dayTitle, toggle, edit, onTemplates } = props;
   const ordered = [...views].sort((a, b) => a.stage.day - b.stage.day || a.plan.depth - b.plan.depth);
   return (
     <div className={styles.list}>
@@ -261,7 +266,7 @@ function List(props: Shared) {
           </div>
         );
       })}
-      {edit ? <div className={styles.add}><AddStage edit={edit} /></div> : null}
+      {edit || onTemplates ? <div className={styles.add}>{edit ? <AddStage edit={edit} /> : null}{onTemplates ? <Templates onPress={onTemplates} /> : null}</div> : null}
     </div>
   );
 }

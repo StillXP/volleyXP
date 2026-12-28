@@ -52,6 +52,7 @@ export function ManageEvent({ id, children }: { id: string; children: React.Reac
       utils.event.getProgress.invalidate({ eventId: id }),
       utils.team.getByEvent.invalidate({ eventId: id }),
       utils.tournament.getManaged.invalidate(),
+      utils.template.listMine.invalidate(),
     ])
   );
   const setRegistration = trpc.event.setRegistration.useMutation();
