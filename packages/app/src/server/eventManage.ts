@@ -1,4 +1,5 @@
 import type { Prisma } from "../generated/prisma/client";
+import { byName } from "../lib/courts";
 import { toDay } from "../lib/days";
 import { readPayouts } from "../lib/payouts";
 
@@ -16,16 +17,18 @@ export async function loadManagedEvent(db: Prisma.TransactionClient, id: string)
       firstDay: true,
       days: true,
       payouts: true,
+      courts: { select: { court: { select: { id: true, name: true } } } },
       tournament: { select: { id: true, name: true, startDate: true, endDate: true, owner: { select: { name: true } } } },
       stages: { orderBy: { order: "asc" }, select: { id: true, type: true, _count: { select: { matches: true, pools: true } } } },
     },
   });
   const over = await db.match.groupBy({ by: ["stageId"], where: { stage: { eventId: id }, status: { in: ["COMPLETED", "CANCELLED"] } }, _count: { _all: true } });
-  const { tournament, stages, payouts, ...rest } = event;
+  const { tournament, stages, payouts, courts, ...rest } = event;
   const day = (date: Date | null) => date && toDay(date);
   return {
     ...rest,
     payouts: readPayouts(payouts),
+    courts: courts.map((c) => c.court).sort(byName),
     // The first matches were made from the teams, their seeds and the format, which are fixed from then on.
     locked: stages.some((s) => s._count.matches > 0 || s._count.pools > 0),
     stages: stages.map((s) => ({ type: s.type, matches: s._count.matches, done: over.find((o) => o.stageId === s.id)?._count._all ?? 0 })),

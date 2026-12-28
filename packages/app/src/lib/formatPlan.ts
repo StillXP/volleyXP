@@ -17,6 +17,9 @@ export interface StagePlan {
   warning: string | null;
 }
 
+/** How many teams to plan for when an event has no limit. */
+export const usualTeams = 16;
+
 interface Entry {
   label: string;
   /** The pool it came from, so a new pool can keep old opponents apart. */

@@ -123,6 +123,16 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       expect((await me.event.getFormat({ eventId })).courts).toEqual([{ key: stages[0]!.id, courtIds: [court.id] }]);
     });
 
+    it("keeps the id a new stage was made with, also when a deleted one is put back", async () => {
+      const key = crypto.randomUUID();
+      const stages = [{ ...pools, next: [] }, { ...gold, key }];
+      const saved = await me.event.saveFormat({ eventId, stages });
+      expect(saved.stages[1]).toEqual({ key, id: key });
+      await me.event.saveFormat({ eventId, stages: [{ ...pools, key: saved.stages[0]!.id, next: [] }] });
+      expect(await prisma.stage.count({ where: { id: key } })).toBe(0);
+      expect((await me.event.saveFormat({ eventId, stages: [{ ...gold, key }] })).stages[0]!.id).toBe(key);
+    });
+
     it("can't take over another event's stage by using its id", async () => {
       const second = await me.event.create({ tournamentId, name: "Doubles", teamSize: 2 });
       const theirs = (await me.event.saveFormat({ eventId: second.id, stages: [{ ...gold, day: 1 }] })).stages[0]!.id;
@@ -296,12 +306,16 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
         const before = await plan();
         const [one, two, three] = before.courtIds as [string, string, string];
         await me.tournament.setStreams({ id: tournamentId, streams: [{ name: "Court 1", url: "https://example.com/1", courtId: one }] });
-        const { streams } = await managed();
+        const { stages } = await me.event.saveFormat({ eventId, stages: [pools, gold], courts: [{ key: "a", courtIds: [one, two] }] });
+        const { streams, events } = await managed();
+        const { stageCourts } = events[0]!;
+        expect(stageCourts).toEqual([{ stageId: stages[0]!.id, courtIds: expect.arrayContaining([one, two]) }]);
         await me.tournament.setCourts({ id: tournamentId, courtIds: [two, three], events: [{ eventId, courtIds: [three] }] });
         const after = await managed();
         expect([names(after.courts), names(after.spareCourts), after.events[0]!.courtIds, after.streams[0]!.courtId]).toEqual(["Court 2, Court 3", "Court 1", [three], null]);
         // As Undo does.
-        await me.tournament.setCourts({ id: tournamentId, ...before });
+        await me.tournament.setCourts({ id: tournamentId, ...before, events: before.events.map((e) => (e.eventId === eventId ? { ...e, stageCourts } : e)) });
+        expect((await managed()).events[0]!.stageCourts[0]!.courtIds.sort()).toEqual([one, two].sort());
         await me.tournament.setStreams({ id: tournamentId, streams });
         expect(await plan()).toEqual(before);
         expect((await managed()).streams).toEqual(streams);

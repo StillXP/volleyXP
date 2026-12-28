@@ -9,16 +9,18 @@ import { toBracketView } from "../lib/bracketView";
 import { poolStandings } from "../lib/poolStandings";
 import {
   fillSample, moveSampleSeed, playSampleRound, removeSampleTeam, sampleBracketMatches, sampleFilled, sampleFinished, sampleFormats, sampleIncoming, sampleProgress,
-  sampleLocked, sampleName, sampleWinner, setSampleFormat, startSample, type SampleEvent, type SampleFormatId, type SampleStage,
+  sampleLocked, sampleName, sampleWinner, setSampleFormat, setSamplePlan, startSample, type SampleEvent, type SampleFormatId, type SampleStage,
 } from "../lib/sampleEvent";
 import { isPools } from "../lib/stageFlow";
-import { FormatView } from "./format/FormatView";
+import { planFormat } from "../lib/formatPlan";
+import { FormatEditor } from "./format/FormatEditor";
 import { ManageFrame } from "./ManageFrame";
 import styles from "./SampleEventPreview.module.css";
 
 type Section = "format" | "registration";
 const sampleRules = { bestOf: 3, pointsToWin: 21, pointsToWinLastGame: 15 };
 const oneDay = { count: 1, first: null };
+const sampleCourts = [1, 2, 3, 4, 5, 6].map((n) => ({ id: `court-${n}`, name: `Court ${n}` }));
 const cx = (...names: string[]) => names.join(" ");
 const muted = cx(styles.muted!, textStyles["body-md"]!);
 
@@ -35,6 +37,7 @@ export function SampleEventPreview() {
   const [event, setEvent] = useState<SampleEvent>(() => startSample());
   const [section, setSection] = useState<Section>("format");
   const [said, setSaid] = useState("");
+  const [past, setPast] = useState<SampleEvent[]>([]);
   const headings = useRef(new Map<string, HTMLHeadingElement>());
   // Focus moves once the new screen is drawn, as the button that was pressed may be gone.
   const [focus, setFocus] = useState<string | null>(null);
@@ -47,7 +50,15 @@ export function SampleEventPreview() {
 
   const locked = sampleLocked(event);
   const finished = event.stages.every((s) => sampleFilled(s) && sampleFinished(s));
-  const first = event.stages[0]!;
+  const first = event.stages[0];
+  // Whether the format could be played as it stands.
+  const plans = planFormat(event.plan.stages, event.teams.length);
+  const ready = event.stages.length > 0 && [...plans.values()].every((p) => p.warning === null);
+  const undo = () => {
+    setEvent({ ...event, plan: past.at(-1)!.plan, stages: past.at(-1)!.stages, format: past.at(-1)!.format });
+    setPast(past.slice(0, -1));
+    setSaid("Undone");
+  };
 
   const change = (next: SampleEvent, id: string, message: (stage: SampleStage) => string) => {
     setEvent(next);
@@ -76,13 +87,14 @@ export function SampleEventPreview() {
       ]}
       section={section}
       onBack={() => router.push("/")}
-      actions={[{ key: "again", label: "Start again", onPress: () => { setEvent(startSample(event.run + 1, event.format)); setSaid("Started again with new scores"); } }]}
-      primaryAction={locked ? undefined : { key: "start", label: `Confirm teams for ${first.name}`, onPress: () => confirm(first, event.teams.length) }}
+      actions={[{ key: "undo", label: "Undo", onPress: undo, disabled: locked || past.length === 0 }, { key: "again", label: "Start again", onPress: () => { setEvent(setSamplePlan(startSample(event.run + 1, event.format), event.plan)); setSaid("Started again with new scores"); } }]}
+      primaryAction={locked || !first ? undefined : { key: "start", label: `Confirm teams for ${first.name}`, disabled: !ready, onPress: () => confirm(first, event.teams.length) }}
     >
       <div className={styles.page}>
         <p className={muted}>
           A preview of the event editor, with made-up teams. It runs on the same rules real events will use, and nothing here is
-          saved. The canvas is the new design. The stages listed under it are only for trying things out.
+          saved. Pick a stage on the canvas to change it, or drag from a + to connect it. The stages listed under the canvas are
+          only for playing it through.
         </p>
         <p role="status" aria-live="polite" className={cx(styles.said!, textStyles["body-md"]!)}>{said}</p>
 
@@ -90,7 +102,7 @@ export function SampleEventPreview() {
           <section className={styles.section} aria-labelledby="teams-heading">
             <h2 id="teams-heading" tabIndex={-1} ref={headingRef("teams")} className={textStyles["heading-sm"]}>Teams</h2>
             <p className={muted}>
-              {locked
+              {locked && first
                 ? `${first.name} has its matches, so the teams and seeds can't change.`
                 : "In seed order. Remove a team and the next one waiting takes the last seed."}
             </p>
@@ -122,22 +134,25 @@ export function SampleEventPreview() {
           <>
             <section className={styles.section} aria-labelledby="format-heading">
               <h2 id="format-heading" className={textStyles["heading-sm"]}>Format</h2>
-              {locked ? (
-                <p className={muted}>{sampleFormats[event.format].name}. {first.name} has its matches, so the format can&apos;t change.</p>
+              {locked && first ? (
+                <p className={muted}>{first.name} has its matches, so the format can&apos;t change.</p>
               ) : (
                 <RadioGroup
-                  label="Choose a whole format"
+                  label="Start from a whole format"
                   options={Object.entries(sampleFormats).map(([value, { name }]) => ({ value, label: name }))}
                   value={event.format}
-                  onValueChange={(value) => { setEvent(setSampleFormat(event, value as SampleFormatId)); setSaid(`Format: ${sampleFormats[value as SampleFormatId].name}`); }}
+                  onValueChange={(value) => { setPast([...past, event]); setEvent(setSampleFormat(event, value as SampleFormatId)); setSaid(`Format: ${sampleFormats[value as SampleFormatId].name}`); }}
                 />
               )}
             </section>
             <div className={styles.canvas}>
-              <FormatView key={event.format} stages={sampleFormats[event.format].stages} entrants={event.teams.length} rules={sampleRules} progress={sampleProgress(event)} days={oneDay} />
+              <FormatEditor key={event.format} format={event.plan} entrants={event.teams.length} rules={sampleRules} progress={sampleProgress(event)} days={oneDay} eventCourts={sampleCourts}
+                courtsLink="the tournament’s Courts" editable={!locked} onSay={setSaid}
+                onChange={(plan, words = "Changed") => { setPast([...past, event]); setEvent(setSamplePlan(event, plan)); setSaid(words); }} />
             </div>
-            {event.stages.map((stage) => (
-              <StageSection key={stage.id} event={event} stage={stage} first={stage.id === first.id} headingRef={headingRef(stage.id)}
+            {ready ? null : <p className={muted}>{event.stages.length === 0 ? "Add a stage to play it." : "Every stage needs teams before you can play this format."}</p>}
+            {(ready ? event.stages : []).map((stage) => (
+              <StageSection key={stage.id} event={event} stage={stage} first={stage.id === first?.id} headingRef={headingRef(stage.id)}
                 onConfirm={(count) => confirm(stage, count)}
                 onPlay={(toEnd) => {
                   let next = playSampleRound(event, stage.id);

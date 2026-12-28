@@ -5,6 +5,8 @@ import { bracketPlacings, incomingTeams, isPools, type FlowMatch, type FlowStage
 import { poolFinished } from "./poolStandings";
 import { moveToSeed } from "./seedOrder";
 import type { StageFormat } from "./eventFormat";
+import type { EditedFormat } from "./formatEdit";
+import { setsText, stageTypeNames } from "./formatText";
 import { stageProgress, type StageProgress } from "./stageProgress";
 import { planBracket } from "../server/bracketPlan";
 import { planPools, poolCount } from "../server/poolPlan";
@@ -37,6 +39,8 @@ export interface SampleEvent {
   /** Changes the made-up scores. */
   run: number;
   format: SampleFormatId;
+  /** The format as it is now, which people can change on the canvas. */
+  plan: EditedFormat;
   /** The teams taking part, in seed order. */
   teams: string[];
   /** The teams waiting for a place, longest first. */
@@ -89,22 +93,29 @@ export const sampleFormats = {
 } satisfies Record<string, { name: string; stages: StageFormat[]; text: string[] }>;
 export type SampleFormatId = keyof typeof sampleFormats;
 
-const emptyStages = (format: SampleFormatId): SampleStage[] => {
-  const { stages, text }: { stages: StageFormat[]; text: string[] } = sampleFormats[format];
-  return stages.map((s, i) => ({
-    id: s.key, name: s.name, type: s.type, ...(s.poolSize && { poolSize: s.poolSize }), format: s.matchFormat!, formatText: text[i]!, links: s.next, pools: [], matches: [],
+const written = new Map<StageFormat, string>(Object.values(sampleFormats).flatMap((f) => f.stages.map((s, i) => [s, f.text[i]!] as const)));
+const emptyStages = (stages: StageFormat[]): SampleStage[] =>
+  stages.map((s) => ({
+    id: s.key, name: s.name, type: s.type, ...(s.poolSize && { poolSize: s.poolSize }), format: s.matchFormat!, links: s.next, pools: [], matches: [],
+    formatText: written.get(s) ?? `${stageTypeNames[s.type]}. ${setsText(s.matchFormat!)}`,
   }));
+const planOf = (format: SampleFormatId): Pick<SampleEvent, "format" | "plan" | "stages"> => {
+  const { stages } = sampleFormats[format];
+  return { format, plan: { stages, courts: [] }, stages: emptyStages(stages) };
 };
 
 export function startSample(run = 1, format: SampleFormatId = "brackets"): SampleEvent {
   const ids = sampleTeams.map((t) => t.id);
-  return { run, format, teams: ids.slice(0, LIMIT), waiting: ids.slice(LIMIT), stages: emptyStages(format) };
+  return { run, teams: ids.slice(0, LIMIT), waiting: ids.slice(LIMIT), ...planOf(format) };
 }
 
 /** The format, teams and seeds can change until the first stage has its matches. */
 export const sampleLocked = (event: SampleEvent) => event.stages.some((s) => s.matches.length > 0);
 
-export const setSampleFormat = (event: SampleEvent, format: SampleFormatId): SampleEvent => ({ ...event, format, stages: emptyStages(format) });
+export const setSampleFormat = (event: SampleEvent, format: SampleFormatId): SampleEvent => ({ ...event, ...planOf(format) });
+
+/** Uses a format changed on the canvas. */
+export const setSamplePlan = (event: SampleEvent, plan: EditedFormat): SampleEvent => ({ ...event, plan, stages: emptyStages(plan.stages) });
 
 export const moveSampleSeed = (event: SampleEvent, teamId: string, seed: number): SampleEvent => ({ ...event, teams: moveToSeed(event.teams, teamId, seed) });
 

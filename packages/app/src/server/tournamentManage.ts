@@ -83,7 +83,7 @@ export async function loadManaged(db: Tx, id: string) {
           firstDay: true,
           days: true,
           courts: { where: { court: { locationId: { not: null } } }, select: { courtId: true } },
-          stages: { orderBy: { order: "asc" }, select: { id: true, type: true } },
+          stages: { orderBy: { order: "asc" }, select: { id: true, type: true, courts: { select: { courtId: true } } } },
           _count: { select: { teams: { where: { status: { in: ["REGISTERED", "CHECKED_IN"] } } } } },
         },
       },
@@ -120,6 +120,8 @@ export async function loadManaged(db: Tx, id: string) {
     events: events.map(({ _count, stages, courts: eventCourts, ...event }) => ({
       ...event,
       courtIds: eventCourts.map((c) => c.courtId),
+      // Only the stages that don't use all of them
+      stageCourts: stages.filter((s) => s.courts.length > 0).map((s) => ({ stageId: s.id, courtIds: s.courts.map((c) => c.courtId) })),
       teams: _count.teams,
       stages: stages.map((s) => ({ type: s.type, matches: tally(s.id, false), done: tally(s.id, true) })),
       winner: finals.find((f) => f.stage.eventId === event.id)?.winner?.name ?? null,

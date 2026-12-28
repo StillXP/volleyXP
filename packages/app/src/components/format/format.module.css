@@ -12,6 +12,8 @@
   background-size: 1.5rem 1.5rem;
   cursor: grab;
   touch-action: none;
+  /* Shift-clicking stages would select the text between them. */
+  user-select: none;
 }
 
 .canvas[data-dragging],
@@ -48,6 +50,14 @@
   fill: none;
   stroke: var(--squilp-color-border-strong);
   stroke-width: 1.5;
+}
+
+.links .hot {
+  stroke: var(--squilp-color-border-accent);
+}
+
+.links .dragged {
+  stroke-dasharray: 6 6;
 }
 
 .links marker path {
@@ -87,6 +97,8 @@
 
 .toolsStart {
   inset-inline-start: var(--squilp-space-inset-md);
+  flex-wrap: wrap;
+  max-inline-size: calc(100% - 2 * var(--squilp-space-inset-md));
 }
 
 .toolsEnd {
@@ -117,6 +129,64 @@
   border-radius: var(--squilp-radius-container);
   background-color: var(--squilp-color-background-raised);
   color: var(--squilp-color-text-default);
+}
+
+.pickable {
+  cursor: pointer;
+}
+
+.pickable:hover {
+  background-color: var(--squilp-color-background-subtle);
+}
+
+/* A shadow, so a thicker edge doesn't move what's inside. */
+.picked {
+  border-color: var(--squilp-color-border-accent);
+  box-shadow: 0 0 0 var(--squilp-border-width-thin) var(--squilp-color-border-accent);
+}
+
+.name button {
+  max-inline-size: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.name button:focus-visible {
+  outline: none;
+}
+
+.card:has([data-pick]:focus-visible) {
+  outline: var(--squilp-border-width-thick) solid var(--squilp-color-border-focus);
+  outline-offset: var(--squilp-border-width-thick);
+}
+
+/* Half over the card's edge, where its lines leave */
+.plus {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0;
+  transform: translate(50%, -50%);
+  touch-action: none;
+}
+
+.plus button:not([role="menuitem"]) {
+  inline-size: 1.75rem;
+  min-inline-size: 0;
+  block-size: 1.75rem;
+  min-block-size: 0;
+  border-radius: var(--squilp-radius-pill);
+}
+
+.add button:not([role="menuitem"]) {
+  inline-size: 100%;
 }
 
 .head {
@@ -416,4 +486,83 @@ table.pool thead th:not(:first-child) {
 /* No room beside the name, and the closed card says the same. */
 .step .settings {
   display: none;
+}
+
+/* The canvas with the settings of what is picked beside it */
+.editor,
+.main {
+  block-size: 100%;
+}
+
+.main {
+  min-inline-size: 0;
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  padding: var(--squilp-space-inset-lg) 0;
+}
+
+.first {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-sm);
+  box-sizing: border-box;
+  inline-size: min(100%, 17.5rem);
+  padding: var(--squilp-space-inset-md);
+  border: var(--squilp-border-width-thick) dashed var(--squilp-color-border-accent);
+  border-radius: var(--squilp-radius-container);
+}
+
+@media (min-width: 64rem) {
+  .editor {
+    display: flex;
+  }
+
+  .main {
+    flex: 1;
+  }
+
+  .empty {
+    box-sizing: border-box;
+    block-size: 100%;
+  }
+
+  .panel {
+    box-sizing: border-box;
+    flex: 0 0 clamp(21rem, 28vw, 25rem);
+    overflow-y: auto;
+    padding: var(--squilp-space-inset-lg);
+    border-inline-start: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
+    background-color: var(--squilp-color-background-raised);
+  }
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--squilp-space-inline-sm);
+  margin-block-end: var(--squilp-space-stack-md);
+}
+
+.panelHead h3 {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.panelHead h3:focus {
+  outline: none;
+}
+
+/* With the settings open there may be no room for both groups of buttons on one line. */
+.canvas {
+  container-type: inline-size;
+}
+
+@container (max-width: 40rem) {
+  .toolsStart {
+    inset-block-end: calc(var(--squilp-space-inset-md) + var(--squilp-size-control-md) + var(--squilp-space-stack-sm));
+  }
 }

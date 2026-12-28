@@ -11,6 +11,13 @@ export function nextCourtNames(taken: string[], prefix: string, count: number) {
 /** "Court 5", "Court 5 and Court 6", "A, B and C" */
 export const listOf = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
+/** "Courts 1 to 4", "Court 5 and Court 6" or "8 courts", for a small space. */
+export function courtsText(names: string[]) {
+  const numbers = names.map((n) => Number(/^Court (\d+)$/.exec(n)?.[1] ?? NaN));
+  if (names.length > 2 && numbers.every((n, i) => n === numbers[0]! + i)) return `Courts ${numbers[0]} to ${numbers.at(-1)}`;
+  return names.length > 2 ? countCourts(names.length) : listOf(names);
+}
+
 export const countCourts = (n: number) => `${n} ${n === 1 ? "court" : "courts"}`;
 
 export const surfaces = [

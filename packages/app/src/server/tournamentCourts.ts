@@ -53,7 +53,15 @@ export const courtPlanInput = z.object({
   // The venue's courts the tournament uses. One left out stays at the venue.
   courtIds,
   // Which of those each event uses. An event left out keeps the ones that remain.
-  events: z.array(z.object({ eventId: z.string(), courtIds })).max(200).default([]),
+  events: z
+    .array(z.object({
+      eventId: z.string(),
+      courtIds,
+      // Puts back which of those its stages used, when undoing. Stages left out stay as they are.
+      stageCourts: z.array(z.object({ stageId: z.string(), courtIds })).max(32).optional(),
+    }))
+    .max(200)
+    .default([]),
 });
 
 /** Saves which courts the tournament uses, and which of them each event does, all at once. */
@@ -89,6 +97,14 @@ export async function saveCourtPlan(tx: Tx, input: z.infer<typeof courtPlanInput
     data: input.events.flatMap((e) => [...new Set(e.courtIds)].map((courtId) => ({ eventId: e.eventId, courtId }))),
     skipDuplicates: true,
   });
+  for (const { eventId, courtIds: allowed, stageCourts } of input.events) {
+    if (!stageCourts?.length) continue;
+    // A stage deleted since then has nothing to put back.
+    const stages = new Set((await tx.stage.findMany({ where: { eventId }, select: { id: true } })).map((s) => s.id));
+    const rows = stageCourts.filter((s) => stages.has(s.stageId)).flatMap((s) => s.courtIds.filter((c) => allowed.includes(c)).map((courtId) => ({ stageId: s.stageId, eventId, courtId })));
+    await tx.stageCourt.deleteMany({ where: { stageId: { in: rows.map((r) => r.stageId) } } });
+    await tx.stageCourt.createMany({ data: rows, skipDuplicates: true });
+  }
 }
 
 export const addCourtsInput = z.object({

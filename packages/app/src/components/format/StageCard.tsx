@@ -19,6 +19,8 @@ export interface StageView {
   /** Whether the event is under way, so stages without teams yet come next. */
   running: boolean;
   rules: ScoringRules;
+  /** The courts it is played on, when it doesn't use all of the event's. */
+  courts?: string;
 }
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
@@ -32,8 +34,9 @@ const LINE = 24; // a line of text and the gap over it
 const INNER = 12; // between the head and what an open card shows
 const bracketWidth = (live: boolean) => (live ? 236 : 190);
 
-const rowsOf = ({ stage, plan, progress, rules }: StageView): [string, string][] => {
-  if (!progress) return stageRows(stage, plan, rules, bracketRounds(plan.teams.length, stage.type === "DOUBLE_ELIM"));
+const rowsOf = ({ stage, plan, progress, rules, courts }: StageView): [string, string][] => {
+  const where: [string, string][] = courts ? [["Courts", courts]] : [];
+  if (!progress) return [...stageRows(stage, plan, rules, bracketRounds(plan.teams.length, stage.type === "DOUBLE_ELIM")), ...where];
   const rows: [string, string][] = [["Format", stageTypeNames[stage.type]], ["Matches", `${progress.played} of ${progress.matches} played`]];
   if (progress.winner) rows.push(["Winner", progress.winner]);
   return rows;
@@ -75,7 +78,7 @@ export function cardSize(view: StageView, open: boolean, compact: boolean): { wi
 }
 
 /** One stage: how it is played or how far it has got, and when open, its pools or matches. */
-export function StageCard({ view, open, compact = false, onToggle, arrivals, style }: {
+export function StageCard({ view, open, compact = false, onToggle, arrivals, style, pick, over = false, children }: {
   view: StageView;
   open: boolean;
   /** One line instead of a table, for a column with many stages. */
@@ -84,6 +87,11 @@ export function StageCard({ view, open, compact = false, onToggle, arrivals, sty
   /** Where its teams come from, in words, since the lines are only drawn. */
   arrivals: string | null;
   style?: React.CSSProperties;
+  /** Lets it be picked, to change its settings. `more` keeps what is already picked. */
+  pick?: { picked: boolean; onPick: (more: boolean) => void };
+  /** Marks where a line being dragged would connect. */
+  over?: boolean;
+  children?: React.ReactNode;
 }) {
   const { stage, plan, progress, running, rules } = view;
   const opened = open && canOpen(view);
@@ -92,9 +100,13 @@ export function StageCard({ view, open, compact = false, onToggle, arrivals, sty
     : progress ? <Badge size="sm" tone="live" variant="solid">Live</Badge>
     : running ? <Badge size="sm" tone="neutral">Next</Badge> : null;
   return (
-    <article className={styles.card} style={style} aria-label={stage.name} data-stage={stage.key}>
+    <article
+      className={cx(styles.card, pick && styles.pickable, (pick?.picked || over) && styles.picked)} style={style} aria-label={stage.name} data-stage={stage.key}
+      // Anywhere on the card picks it. For a keyboard or a screen reader, its name is the button.
+      onClick={pick && ((e) => { if (!(e.target as Element).closest("button:not([data-pick]), [popover]")) pick.onPick(e.shiftKey || e.ctrlKey || e.metaKey); })}
+    >
       <div className={styles.head}>
-        <h3 className={cx(styles.name, textStyles["label-lg"])}>{stage.name}</h3>
+        <h3 className={cx(styles.name, textStyles["label-lg"])}>{pick ? <button type="button" data-pick aria-pressed={pick.picked}>{stage.name}</button> : stage.name}</h3>
         {opened ? <span className={cx(styles.muted, styles.settings, textStyles["body-sm"])}>{`${stageTypeNames[stage.type]} · ${stageSetsText(stage.matchFormat, rules)}`}</span> : null}
         {badge}
         {canOpen(view) ? (
@@ -122,6 +134,7 @@ export function StageCard({ view, open, compact = false, onToggle, arrivals, sty
         </>
       )}
       {plan.warning && !progress ? <p className={cx(styles.warning, textStyles["body-sm"])}><Icon name="warning" size="sm" /> {plan.warning}</p> : null}
+      {children}
     </article>
   );
 }

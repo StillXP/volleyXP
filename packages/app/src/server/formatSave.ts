@@ -44,7 +44,11 @@ export async function saveFormat(tx: Tx, input: z.infer<typeof saveFormatInput>)
 
   // Only this event's own stages count as known, so a key can't reach another event's.
   const known = new Set(event.stages.map((s) => s.id));
-  const idOf = new Map(stages.map((s) => [s.key, known.has(s.key) ? s.key : randomUUID()]));
+  // A new stage keeps the id it was made with in the editor, so it's the same stage in the
+  // next save, or when a deleted one is put back.
+  const made = stages.map((s) => s.key).filter((key) => !known.has(key) && z.uuid().safeParse(key).success);
+  const taken = made.length > 0 ? new Set((await tx.stage.findMany({ where: { id: { in: made } }, select: { id: true } })).map((s) => s.id)) : new Set<string>();
+  const idOf = new Map(stages.map((s) => [s.key, known.has(s.key) || (made.includes(s.key) && !taken.has(s.key)) ? s.key : randomUUID()]));
   const kept = [...idOf.values()];
   await tx.stage.deleteMany({ where: { eventId, id: { notIn: kept } } });
   await tx.stageLink.deleteMany({ where: { fromStage: { eventId } } });
