@@ -62,7 +62,7 @@ describe("tournament.getById", () => {
 
 describe("tournament.listPublic", () => {
   const listing = () => {
-    const prisma = { tournament: { findMany: vi.fn(async (_args: unknown) => []) } };
+    const prisma = { tournament: { findMany: vi.fn(async (_args: unknown) => []) }, match: { groupBy: vi.fn(async () => []) }, team: { groupBy: vi.fn(async () => []) } };
     const caller = createCallerFactory(appRouter)({ prisma, userId: null } as unknown as Context);
     return { prisma, caller };
   };
@@ -81,17 +81,17 @@ describe("tournament.listPublic", () => {
     expect(args(prisma).where).toEqual({ status: { notIn: ["DRAFT", "CANCELLED"] } });
   });
 
-  it("puts dated tournaments first, newest dates first, and caps the list", async () => {
+  it("takes the latest when there are too many, and never leaves out one with no dates yet", async () => {
     const { caller, prisma } = listing();
     await caller.tournament.listPublic();
-    expect(args(prisma).orderBy).toEqual([{ startDate: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }]);
-    expect(args(prisma).take).toBe(24);
+    expect(args(prisma).orderBy).toEqual([{ startDate: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }]);
+    expect(args(prisma).take).toBe(300);
   });
 
-  it("selects only the owner's id and name, never an email", async () => {
+  it("selects nothing about the owner", async () => {
     const { caller, prisma } = listing();
     await caller.tournament.listPublic();
-    expect(args(prisma).select.owner).toEqual({ select: { id: true, name: true } });
+    expect(args(prisma).select).not.toHaveProperty("owner");
     expect(JSON.stringify(args(prisma).select)).not.toContain("email");
   });
 });
