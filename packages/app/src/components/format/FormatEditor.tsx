@@ -101,7 +101,7 @@ export function FormatEditor({ format, entrants, rules, days, progress, eventCou
       }}>
       <div className={styles.main}>
         <FormatView stages={format.stages} entrants={entrants} rules={rules} progress={progress} days={days} courts={courts} canvas={wide}
-          edit={editable ? { picked, pick, clear: () => setChosen([]), items, connect: (from, to) => apply(connect(format, plans, from, to), from), canConnect: (from, to) => targetsOf(format.stages, from).some((t) => t.key === to) } : undefined} />
+          edit={editable ? { picked, pick, clear: () => setChosen([]), items, connect: (from, to) => apply(connect(format, plans, from, to), from), canConnect: (from, to) => !("problem" in connect(format, plans, from, to)) } : undefined} />
       </div>
       <p aria-live="polite" className={styles.hidden}>{picked.length > 1 ? `${picked.map(nameOf).join(", ")} selected` : ""}</p>
       {wide ? (

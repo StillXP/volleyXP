@@ -179,9 +179,12 @@ describe("adding and connecting", () => {
     await at("pointerdown", 100, null, plus);
     await at("pointermove", 200, silver);
     expect(silver.className).toContain("picked");
+    expect(silver.className).not.toContain("off");
+    expect(screen.getByRole("article", { name: "Pools" }).className).toContain("off");
     await at("pointerup", 200, silver);
     expect(stage("gold").next.map((l) => l.to)).toEqual(["silver", "silver"]);
     expect(silver.className).not.toContain("picked");
+    expect(screen.getByRole("article", { name: "Pools" }).className).not.toContain("off");
 
     await at("pointerdown", 100, null, plus);
     await at("pointermove", 300, null);

@@ -78,7 +78,7 @@ export function cardSize(view: StageView, open: boolean, compact: boolean): { wi
 }
 
 /** One stage: how it is played or how far it has got, and when open, its pools or matches. */
-export function StageCard({ view, open, compact = false, onToggle, arrivals, style, pick, over = false, children }: {
+export function StageCard({ view, open, compact = false, onToggle, arrivals, style, pick, over = false, off = false, children }: {
   view: StageView;
   open: boolean;
   /** One line instead of a table, for a column with many stages. */
@@ -91,6 +91,8 @@ export function StageCard({ view, open, compact = false, onToggle, arrivals, sty
   pick?: { picked: boolean; onPick: (more: boolean) => void };
   /** Marks where a line being dragged would connect. */
   over?: boolean;
+  /** Fades it while a line is dragged that can't connect to it. */
+  off?: boolean;
   children?: React.ReactNode;
 }) {
   const { stage, plan, progress, running, rules } = view;
@@ -101,7 +103,7 @@ export function StageCard({ view, open, compact = false, onToggle, arrivals, sty
     : running ? <Badge size="sm" tone="neutral">Next</Badge> : null;
   return (
     <article
-      className={cx(styles.card, pick && styles.pickable, (pick?.picked || over) && styles.picked)} style={style} aria-label={stage.name} data-stage={stage.key}
+      className={cx(styles.card, pick && styles.pickable, (pick?.picked || over) && styles.picked, off && styles.off)} style={style} aria-label={stage.name} data-stage={stage.key}
       // Anywhere on the card picks it. For a keyboard or a screen reader, its name is the button.
       onClick={pick && ((e) => { if (!(e.target as Element).closest("button:not([data-pick]), [popover]")) pick.onPick(e.shiftKey || e.ctrlKey || e.metaKey); })}
     >

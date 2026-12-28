@@ -28,6 +28,7 @@ export interface Editing {
   /** What a + offers: stages to add after this one, or on their own, and ones to connect it to. */
   items: (from: string | null) => MenuProps["items"];
   connect: (from: string, to: string) => void;
+  /** Whether letting a line go on a stage would connect it. */
   canConnect: (from: string, to: string) => boolean;
 }
 
@@ -139,7 +140,7 @@ function Canvas(props: Shared) {
   const [width, height] = [Math.max(1, bounds.right - bounds.left), Math.max(1, bounds.bottom - bounds.top)];
   const shownDays = dayTitle ? [...new Set(views.map((v) => v.stage.day))].sort((a, b) => a - b) : [];
   return (
-    <div ref={frame} className={styles.canvas} role="group" tabIndex={0} aria-label="Format canvas. Arrow keys move around, plus and minus zoom."
+    <div ref={frame} className={cx(styles.canvas, line !== null && styles.connecting)} role="group" tabIndex={0} aria-label="Format canvas. Arrow keys move around, plus and minus zoom."
       onClickCapture={endClick}
       // A press on the background puts down what was picked.
       onClick={edit && ((e) => { if (!e.shiftKey && !e.ctrlKey && !e.metaKey && !(e.target as Element).closest("[data-stage], [data-canvas-tools], [popover]")) edit.clear(); })}
@@ -168,7 +169,7 @@ function Canvas(props: Shared) {
           return (
             <StageCard key={v.stage.key} view={v} open={open.has(v.stage.key)} compact={crowded(v)} onToggle={() => toggle(v.stage.key)} arrivals={arrivals(v) && `Teams: ${arrivals(v)}`}
               style={{ position: "absolute", insetInlineStart: rem(node.x), insetBlockStart: rem(node.y), inlineSize: rem(node.width), minBlockSize: rem(node.height) }}
-              pick={edit && { picked: edit.picked.includes(v.stage.key), onPick: (more) => edit.pick(v.stage.key, more) }} over={line?.over === v.stage.key}>
+              pick={edit && { picked: edit.picked.includes(v.stage.key), onPick: (more) => edit.pick(v.stage.key, more) }} over={line?.over === v.stage.key} off={!!line && line.from !== v.stage.key && !edit?.canConnect(line.from, v.stage.key)}>
               {edit ? (
                 <div className={styles.plus} data-canvas-tools onPointerDown={(e) => start(e, v.stage.key)}>
                   <StageMenu label={`After ${v.stage.name}`} open={menu === v.stage.key} onOpenChange={(now) => setMenu(now ? v.stage.key : null)} items={edit.items(v.stage.key)}

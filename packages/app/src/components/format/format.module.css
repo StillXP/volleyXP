@@ -139,6 +139,33 @@
   background-color: var(--squilp-color-background-subtle);
 }
 
+.connecting,
+.connecting * {
+  cursor: crosshair;
+}
+
+/* A line being dragged can't connect here. */
+.off,
+.off:hover {
+  border-color: var(--squilp-color-border-disabled);
+  background-color: var(--squilp-color-background-page);
+  box-shadow: none;
+}
+
+.card.off,
+.card.off * {
+  color: var(--squilp-color-text-disabled);
+  cursor: not-allowed;
+}
+
+.off :is(.pool, .match, .id, .current, .side) {
+  border-color: var(--squilp-color-border-disabled);
+}
+
+.off .plus button {
+  background-color: var(--squilp-color-background-disabled);
+}
+
 /* A shadow, so a thicker edge doesn't move what's inside. */
 .picked {
   border-color: var(--squilp-color-border-accent);
