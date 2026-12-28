@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Button, IconButton, Menu, type MenuProps } from "@squilp/react";
+import { Button, IconButton, type MenuProps } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
 import { layoutCanvas, type CanvasLayout } from "../../lib/canvasLayout";
 import { addDays, shortDay } from "../../lib/days";
@@ -11,6 +11,7 @@ import type { ScoringRules } from "../../lib/matchRules";
 import type { StageProgress } from "../../lib/stageProgress";
 import { useWide } from "../../lib/useWide";
 import { canOpen, cardSize, StageCard, type StageView } from "./StageCard";
+import { StageMenu } from "./StageMenu";
 import { usePanZoom } from "./usePanZoom";
 import styles from "./format.module.css";
 
@@ -27,6 +28,7 @@ export interface Editing {
   /** What a + offers: stages to add after this one, or on their own, and ones to connect it to. */
   items: (from: string | null) => MenuProps["items"];
   connect: (from: string, to: string) => void;
+  canConnect: (from: string, to: string) => boolean;
 }
 
 interface Props {
@@ -80,7 +82,7 @@ interface Shared {
   edit?: Editing;
 }
 
-const AddStage = ({ edit }: { edit: Editing }) => <Menu label="Add a stage" trigger={<Button variant="secondary" iconStart="add">Add stage</Button>} items={edit.items(null)} />;
+const AddStage = ({ edit }: { edit: Editing }) => <StageMenu label="Add a stage" trigger={<Button variant="secondary" iconStart="add">Add stage</Button>} items={edit.items(null)} />;
 
 function AllButtons({ views, open, setAll }: Shared) {
   const openable = views.filter(canOpen);
@@ -169,7 +171,7 @@ function Canvas(props: Shared) {
               pick={edit && { picked: edit.picked.includes(v.stage.key), onPick: (more) => edit.pick(v.stage.key, more) }} over={line?.over === v.stage.key}>
               {edit ? (
                 <div className={styles.plus} data-canvas-tools onPointerDown={(e) => start(e, v.stage.key)}>
-                  <Menu label={`After ${v.stage.name}`} open={menu === v.stage.key} onOpenChange={(now) => setMenu(now ? v.stage.key : null)} items={edit.items(v.stage.key)}
+                  <StageMenu label={`After ${v.stage.name}`} open={menu === v.stage.key} onOpenChange={(now) => setMenu(now ? v.stage.key : null)} items={edit.items(v.stage.key)}
                     trigger={<IconButton icon="add" size="sm" variant="primary" label={`Add or connect a stage after ${v.stage.name}`} />} />
                 </div>
               ) : null}
@@ -209,7 +211,7 @@ function useDragToConnect(edit: Editing | undefined, toWorld: (x: number, y: num
       if (at.pointerId !== e.pointerId || (!on && Math.hypot(at.clientX - x, at.clientY - y) < 8)) return;
       on = true;
       const card = cardAt(at);
-      setLine({ from, ...toWorld(at.clientX, at.clientY), over: card === from ? null : card });
+      setLine({ from, ...toWorld(at.clientX, at.clientY), over: card && latest.current?.canConnect(from, card) ? card : null });
     };
     const end = (at: PointerEvent) => {
       if (at.pointerId !== e.pointerId) return;

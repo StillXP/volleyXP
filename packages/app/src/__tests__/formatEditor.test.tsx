@@ -24,8 +24,11 @@ function Page({ start, days = 1, editable = true }: { start: EditedFormat; days?
       onChange={(next, said) => { expect(stagesInput.safeParse(next.stages).success).toBe(true); setFormat(next); say(said); }} onSay={say} />
   );
 }
+/** The sample with nothing sent to the Silver bracket yet. */
+const loose: EditedFormat = { stages: sampleFormats.brackets.stages.map((s) => ({ ...s, next: "next" in s ? s.next.filter((l) => l.to !== "silver") : [] })) as EditedFormat["stages"], courts: [] };
 const show = (props: Partial<React.ComponentProps<typeof Page>> = {}) => render(<Page start={{ stages: sampleFormats.brackets.stages, courts: [] }} {...props} />);
 const stage = (key: string) => now.stages.find((s) => s.key === key)!;
+const canvas = () => screen.getByRole("group", { name: /^Format canvas/ });
 const name = (text: string) => screen.getByRole("button", { name: text });
 const panel = () => within(screen.getByRole("complementary", { name: "Stage settings" }));
 const field = (label: string, within_ = panel()) => within_.getAllByLabelText(label)[0] as HTMLInputElement;
@@ -148,9 +151,15 @@ describe("several stages", () => {
 describe("adding and connecting", () => {
   it("offers new stages, and the ones that can come next", async () => {
     show();
+    // The Silver bracket is in the same round.
+    expect(items("After Gold bracket")).toHaveLength(3);
+    cleanup();
+    show({ start: loose });
     expect(items("After Gold bracket").map((i) => i.textContent)).toEqual(["Add round robin", "Add single elimination", "Add double elimination", "Connect to Silver bracket"]);
     await userEvent.click(items("After Gold bracket")[3]!);
     expect(say).toHaveBeenLastCalledWith("Winner and Runner-up from Gold bracket go to Silver bracket.");
+    cleanup();
+    show();
     await userEvent.click(items("After Pools")[0]!);
     expect(say).toHaveBeenLastCalledWith("Every place in Pools already goes somewhere. Change one in its settings first.");
     await userEvent.click(items("Add a stage")[0]!);
@@ -159,7 +168,7 @@ describe("adding and connecting", () => {
   });
 
   it("connects by dragging from the + to a card, and opens the menu in space", async () => {
-    show();
+    show({ start: loose });
     const plus = screen.getByRole("button", { name: "Add or connect a stage after Gold bracket" });
     const at = (type: string, clientX: number, over: Element | null, target: EventTarget = window) => act(async () => {
       document.elementFromPoint = () => over;
@@ -178,6 +187,9 @@ describe("adding and connecting", () => {
     await at("pointermove", 300, null);
     await at("pointerup", 300, null);
     expect(plus.getAttribute("aria-expanded")).toBe("true");
+    // A press anywhere else closes it.
+    await at("pointerdown", 500, null, canvas());
+    expect(plus.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("only shows the format once it can't change", () => {

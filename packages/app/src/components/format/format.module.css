@@ -185,6 +185,10 @@
   border-radius: var(--squilp-radius-pill);
 }
 
+.menu {
+  display: contents;
+}
+
 .add button:not([role="menuitem"]) {
   inline-size: 100%;
 }

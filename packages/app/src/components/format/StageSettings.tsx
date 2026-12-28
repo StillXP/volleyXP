@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Button, Checkbox, Divider, IconButton, Menu, Select, TextField, type MenuProps } from "@squilp/react";
+import { Button, Checkbox, Divider, IconButton, Select, TextField, type MenuProps } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
 import type { StageFormat } from "../../lib/eventFormat";
 import {
@@ -12,6 +12,7 @@ import type { SetFormat } from "../../lib/matchFormat";
 import type { ScoringRules } from "../../lib/matchRules";
 import { isPools } from "../../lib/stageFlow";
 import { useDraft } from "../../lib/useDraft";
+import { StageMenu } from "./StageMenu";
 import styles from "./settings.module.css";
 
 const muted = `${styles.muted} ${textStyles["body-sm"]}`;
@@ -260,7 +261,7 @@ function Teams({ format, stage, plan, heading, nextItems, onChange, onFeed }: {
           ))}
         </div>
       ) : <p className={muted}>They’re finished. Add a stage to send some of them on.</p>}
-      <div><Menu label={`After ${stage.name}`} trigger={<Button variant="secondary" iconStart="add">Add the next stage</Button>} items={nextItems} /></div>
+      <div><StageMenu label={`After ${stage.name}`} trigger={<Button variant="secondary" iconStart="add">Add the next stage</Button>} items={nextItems} /></div>
     </>
   );
 }

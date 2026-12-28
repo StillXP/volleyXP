@@ -38,6 +38,23 @@ export function leadsTo(stages: StageFormat[], from: string, to: string): boolea
   return from === to || (stages.find((s) => s.key === from)?.next ?? []).some((l) => leadsTo(stages, l.to, to));
 }
 
+/** The round a stage is played in: how many stages come before it, on its day. The canvas gives each its own column. */
+const roundOf = (stages: StageFormat[], s: StageFormat): number => {
+  const depth = (key: string): number => 1 + Math.max(0, ...stages.filter((o) => o.next.some((l) => l.to === key)).map((o) => depth(o.key)));
+  return s.day * 100 + depth(s.key);
+};
+
+/** Why teams can't go from one stage to another, or null when they can. */
+function blocked(stages: StageFormat[], source: StageFormat, target: StageFormat): string | null {
+  if (stages[0]!.key === target.key) return `${target.name} is the first stage, so its teams come from registration.`;
+  if (leadsTo(stages, target.key, source.key)) return `${target.name} is played before ${source.name}, so teams can’t go back to it.`;
+  // A stage nothing feeds has no round yet, so it goes wherever it is connected.
+  if (!stages.some((s) => s.next.some((l) => l.to === target.key))) return null;
+  const [from, to] = [roundOf(stages, source), roundOf(stages, target)];
+  if (from < to) return null;
+  return from === to ? `${source.name} and ${target.name} are in the same round, so teams can’t go from one to the other.` : `${target.name} is in an earlier round than ${source.name}, so teams can’t go back to it.`;
+}
+
 /** Puts stages after the ones that feed them, and on the same day or later. */
 function settle(f: EditedFormat): EditedFormat {
   const keys = new Set(f.stages.map((s) => s.key));
@@ -97,13 +114,13 @@ export function addStage(f: EditedFormat, plans: Map<string, StagePlan>, key: st
 }
 
 /** The stages another one's teams could go on to. */
-export const targetsOf = (stages: StageFormat[], from: string) => stages.filter((s, i) => i > 0 && !leadsTo(stages, s.key, from));
+export const targetsOf = (stages: StageFormat[], from: string) => stages.filter((s) => blocked(stages, stages.find((o) => o.key === from)!, s) === null);
 
 /** Sends some of a stage's teams on to another. */
 export function connect(f: EditedFormat, plans: Map<string, StagePlan>, from: string, to: string): EditResult {
   const [source, target] = [find(f, from), find(f, to)];
-  if (f.stages[0]!.key === to) return { problem: `${target.name} is the first stage, so its teams come from registration.` };
-  if (leadsTo(f.stages, to, from)) return { problem: `${target.name} is played before ${source.name}, so teams can’t go back to it.` };
+  const problem = blocked(f.stages, source, target);
+  if (problem) return { problem };
   const places = placesToSend(source, plans.get(from)!);
   if (places.length === 0) return { problem: allSent(source.name) };
   return { format: settle(replace(f, [from], (s) => send(s, places, to))), said: `${placeWords(source, places)} from ${source.name} go to ${target.name}.` };

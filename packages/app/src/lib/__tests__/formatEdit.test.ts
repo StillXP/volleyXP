@@ -49,6 +49,19 @@ describe("adding and connecting stages", () => {
     expect(connect(joined.format, plans(joined.format), "c", "a")).toHaveProperty("problem", "Pools is the first stage, so its teams come from registration.");
   });
 
+  it("only sends teams on to a later round", () => {
+    expect(targetsOf(goldSilver.stages, "gold")).toEqual([]);
+    expect(connect(goldSilver, plans(goldSilver), "gold", "silver")).toEqual({ problem: "Gold bracket and Silver bracket are in the same round, so teams can’t go from one to the other." });
+    const longer = add(goldSilver, "last", "SINGLE_ELIM", "gold").format;
+    expect(targetsOf(longer.stages, "silver").map((s) => s.key)).toEqual(["last"]);
+    expect(targetsOf(longer.stages, "pools").map((s) => s.key)).toEqual(["gold", "silver", "last"]);
+    expect(connect(longer, plans(longer), "last", "silver")).toEqual({ problem: "Silver bracket is in an earlier round than Bracket, so teams can’t go back to it." });
+    // On another day it is another round, and a stage nothing feeds has none yet.
+    expect(targetsOf(setDay(goldSilver, ["silver"], 2).format.stages, "gold").map((s) => s.key)).toEqual(["silver"]);
+    const alone = sendPlace(sendPlace(goldSilver, "pools", 3, null), "pools", 4, null);
+    expect(targetsOf(alone.stages, "gold").map((s) => s.key)).toEqual(["silver"]);
+  });
+
   it("changes one place, deletes a stage with its links, and starts from another", () => {
     const moved = saved(sendPlace(goldSilver, "pools", 4, null));
     expect(links(moved, "pools")).toEqual(["1>gold", "2>gold", "3>silver"]);
