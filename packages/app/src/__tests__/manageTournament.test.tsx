@@ -318,7 +318,7 @@ describe("Events", () => {
       await userEvent.type(dialog.getByRole("textbox", { name: /^Name/ }), "Women’s Open");
       await userEvent.type(dialog.getByRole("textbox", { name: /^Most teams/ }), "24");
       await userEvent.click(dialog.getByRole("radio", { name: /^Round robin/ }));
-      await userEvent.selectOptions(dialog.getByRole("combobox", { name: /^Players per team/ }), "2");
+      await userEvent.selectOptions(dialog.getByRole("combobox", { name: /^Team size/ }), "2");
       await userEvent.selectOptions(dialog.getByRole("combobox", { name: /^Number of days/ }), "3");
       // Starting on the last day leaves room for one.
       await userEvent.selectOptions(dialog.getByRole("combobox", { name: /^First day/ }), "Sun, Jun 20");

@@ -144,6 +144,7 @@ describe("event page before a bracket exists", () => {
     h.state.teams = [team(1), team(2)];
     render(<EventPage />);
     expect(screen.getByRole("heading", { name: "Mixed Doubles" })).toBeTruthy();
+    expect(screen.getByText("Doubles")).toBeTruthy();
     expect(screen.getByText("Team 1")).toBeTruthy();
     expect(screen.getByText("The bracket hasn't been made yet.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Manage this event" })?.getAttribute("href")).toBe(userId === OWNER ? "/event/e1/manage/format" : undefined);

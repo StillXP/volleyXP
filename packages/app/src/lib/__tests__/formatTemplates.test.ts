@@ -56,7 +56,7 @@ describe("applying a template", () => {
   it("keeps the places and size of teams that signed up", () => {
     const { format, said } = apply({ ...long, entryCap: 8 }, event, { signed: 12, waiting: 2 });
     expect(format).toMatchObject({ teamSize: 4, entryCap: 12 });
-    expect(said).toBe("Weekend applied. Undo brings back the old format. Players per team stayed at 4, since teams have signed up. The limit is 12 teams, since that many have signed up.");
+    expect(said).toBe("Weekend applied. Undo brings back the old format. The event stayed quads, since teams have signed up. The limit is 12 teams, since that many have signed up.");
   });
 
   it("says how many waiting teams a higher limit lets in", () => {

@@ -19,6 +19,7 @@ export interface EventSummary {
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const sizes: Record<number, string> = { 1: "Singles", 2: "Doubles", 3: "Triples", 4: "Quads", 6: "Sixes" };
+/** "Quads": how players say it, and how the app does everywhere. A size with no name reads "5 per team". */
 export const teamSizeName = (size: number) => sizes[size] ?? `${size} per team`;
 
 const types: Record<StageType, string> = {
