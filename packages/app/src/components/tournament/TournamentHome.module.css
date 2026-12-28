@@ -161,3 +161,20 @@
 .columns > :only-child {
   grid-column: 1 / -1;
 }
+
+/* Edge to edge under the Top app bar, over the frame's own padding. */
+.banner {
+  inline-size: calc(100% + 2 * var(--squilp-space-inset-md));
+  max-inline-size: none;
+  block-size: var(--squilp-space-32);
+  margin-block-start: calc(-1 * var(--squilp-space-inset-md));
+  margin-inline: calc(-1 * var(--squilp-space-inset-md));
+  object-fit: cover;
+  background-color: var(--squilp-color-background-subtle);
+}
+
+@media (min-width: 64rem) {
+  .banner {
+    display: none;
+  }
+}

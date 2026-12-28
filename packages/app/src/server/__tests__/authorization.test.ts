@@ -63,6 +63,7 @@ type Prisma = ReturnType<typeof setup>["prisma"];
 const guarded: { name: string; call: (c: Caller) => Promise<unknown>; write: (p: Prisma) => unknown }[] = [
   { name: "tournament.updateStatus", call: (c) => c.tournament.updateStatus({ id: "t1", status: "COMPLETED" }), write: (p) => p.tournament.update },
   { name: "tournament.delete", call: (c) => c.tournament.delete({ id: "t1" }), write: (p) => p.tournament.delete },
+  { name: "tournament.setImage", call: (c) => c.tournament.setImage({ id: "t1", imagePath: null }), write: (p) => p.tournament.update },
   { name: "team.create", call: (c) => c.team.create({ eventId: "e1", name: "Spikers" }), write: (p) => p.$transaction },
   { name: "team.update", call: (c) => c.team.update({ id: "tm1", name: "Setters" }), write: (p) => p.team.update },
   { name: "team.delete", call: (c) => c.team.delete({ id: "tm1" }), write: (p) => p.$transaction },
@@ -152,6 +153,23 @@ describe("match.create pool and court validation", () => {
     prisma.eventCourt.count.mockResolvedValue(0);
     await expect(caller.match.create({ stageId: "s1", courtId: "c-elsewhere" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(prisma.match.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("a tournament's image", () => {
+  it("can't be uploaded by anyone but its owner", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    for (const [user, code] of [[STRANGER, "NOT_FOUND"], [null, "UNAUTHORIZED"]] as const) {
+      await expect(setup(user).caller.tournament.uploadImage({ id: "t1", jpeg: "/9j/" })).rejects.toMatchObject({ code });
+    }
+    expect(fetch).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("can't be another tournament's file", async () => {
+    const { caller, prisma } = setup(OWNER);
+    await expect(caller.tournament.setImage({ id: "t1", imagePath: "t2/0b4bb9a1-6a37-4d2a-9d0e-0a3a8a2f6f11.jpg" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(prisma.tournament.update).not.toHaveBeenCalled();
   });
 });
 

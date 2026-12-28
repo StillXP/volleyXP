@@ -5,6 +5,7 @@ import { eventFinished } from "../lib/eventSummary";
 import { readPayouts } from "../lib/payouts";
 import { stageTag, type EventState } from "../lib/tournamentHome";
 import { loadFormat } from "./formatSave";
+import { imageUrl } from "./imageStorage";
 import { visibleEvent } from "./ownership";
 import { notFound } from "./registration";
 import { loadStages } from "./stageManage";
@@ -34,6 +35,7 @@ export async function loadEventPage(db: Prisma.TransactionClient, id: string, us
         select: {
           id: true,
           name: true,
+          imagePath: true,
           status: true,
           startDate: true,
           owner: { select: { id: true, name: true } },
@@ -56,7 +58,7 @@ export async function loadEventPage(db: Prisma.TransactionClient, id: string, us
   if (!event) throw notFound("Event not found");
 
   const { tournament, courts, teams, payouts, firstDay, days, ...rest } = event;
-  const { startDate, streams, events, ...around } = tournament;
+  const { startDate, streams, events, imagePath, ...around } = tournament;
   const format = await loadFormat(db, id);
   const data = await loadStages(db, format.stages.map((s) => s.key));
   const allCourts = courts.map((c) => c.court).sort(byName);
@@ -93,6 +95,6 @@ export async function loadEventPage(db: Prisma.TransactionClient, id: string, us
     streams: streams.filter((s) => !s.courtId || allCourts.some((c) => c.id === s.courtId)).map(({ name, url }) => ({ name, url })),
     teams: teams.map((t) => ({ id: t.id, name: t.name, seed: t.seed, players: t._count.members, waiting: t.status === "WAITLISTED" })),
     stages,
-    tournament: { ...around, events: events.map((e) => ({ id: e.id, name: e.name, pages: e.stages })) },
+    tournament: { ...around, image: imageUrl(imagePath), events: events.map((e) => ({ id: e.id, name: e.name, pages: e.stages })) },
   };
 }

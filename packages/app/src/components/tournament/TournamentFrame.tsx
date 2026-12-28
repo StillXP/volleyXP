@@ -12,7 +12,7 @@ import styles from "./TournamentFrame.module.css";
 export const eventHref = (eventId: string, stageId?: string) => `/event/${eventId}${stageId ? `/stage/${stageId}` : ""}`;
 
 interface Props {
-  tournament: { id: string; name: string; owner: { name: string }; events: EventPlace[] };
+  tournament: { id: string; name: string; image: string | null; owner: { name: string }; events: EventPlace[] };
   /** The page showing: "home", "matches", "teams", or the id of an event or of one of its stages. */
   value: string;
   children: React.ReactNode;
@@ -78,7 +78,7 @@ export function TournamentFrame({ tournament: t, value, children }: Props) {
         </Sheet>
       </div>
       <div className={styles.sidebar}>
-        <SideNavigation label="Tournament" header={{ title: t.name, description: t.owner.name }} items={items} value={value} />
+        <SideNavigation label="Tournament" header={{ title: t.name, description: t.owner.name, image: t.image ?? undefined }} items={items} value={value} />
       </div>
       <div className={styles.content}>{children}</div>
     </div>

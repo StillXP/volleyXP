@@ -57,7 +57,7 @@ export function ManageTournament({ id, children }: { id: string; children: React
   return (
     <ManagedContext.Provider value={{ tournament, save: edits.save, state: edits.state }}>
       <ManageFrame
-        tournament={{ name: tournament.name, host: tournament.host }}
+        tournament={{ name: tournament.name, host: tournament.host, image: tournament.image }}
         title={tournament.name}
         overline={[when, tournament.venue?.name].filter(Boolean).join(" · ")}
         status={tournamentBadge(tournament.status)}

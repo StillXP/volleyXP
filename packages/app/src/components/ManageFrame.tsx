@@ -17,7 +17,7 @@ export interface FrameAction {
 
 interface Props {
   /** The tournament everything here belongs to, for the sidebar's top. */
-  tournament: { name: string; host?: string };
+  tournament: { name: string; host?: string; image?: string | null };
   /** What is being managed: the tournament's name, or the event's. */
   title: string;
   /** The line over the title: when and where, or the event's tournament. */
@@ -90,7 +90,7 @@ export function ManageFrame({ tournament, title, overline, overlineLink, status,
       </div>
 
       <div className={styles.sidebar}>
-        <SideNavigation label={`${title} sections`} header={{ title: tournament.name, description: tournament.host }} items={sections.map(({ wideOnly: _wideOnly, ...item }) => item)} value={section} />
+        <SideNavigation label={`${title} sections`} header={{ title: tournament.name, description: tournament.host, image: tournament.image ?? undefined }} items={sections.map(({ wideOnly: _wideOnly, ...item }) => item)} value={section} />
       </div>
 
       <div className={styles.bar}>

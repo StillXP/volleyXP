@@ -9,6 +9,9 @@ const h = vi.hoisted(() => ({
   state: {} as { tournament: Record<string, unknown> | undefined; error: { data: { code: string } } | null; venues: Record<string, unknown>[] },
   update: vi.fn(),
   setLocation: vi.fn(),
+  uploadImage: vi.fn(),
+  setImage: vi.fn(),
+  prepareImage: vi.fn(),
   create: vi.fn(),
   createVenue: vi.fn(),
   updateVenue: vi.fn(),
@@ -61,6 +64,8 @@ vi.mock("../lib/trpc", async () => {
         update: mutation((input) => h.update(input)),
         setLocation: mutation((input) => h.setLocation(input)),
         create: mutation((input) => h.create(input)),
+        uploadImage: mutation((input) => h.uploadImage(input)),
+        setImage: mutation((input) => h.setImage(input)),
         setCourts: mutation((input) => h.setCourts(input)),
         addCourts: mutation((input) => h.addCourts(input)),
         setStreams: mutation((input) => h.setStreams(input)),
@@ -72,6 +77,8 @@ vi.mock("../lib/trpc", async () => {
     },
   };
 });
+
+vi.mock("../lib/tournamentImage", () => ({ prepareImage: h.prepareImage }));
 
 import { ManageTournament } from "../components/manage/ManageTournament";
 import { TournamentCourts } from "../components/manage/TournamentCourts";
@@ -94,6 +101,7 @@ beforeEach(() => {
     tournament: {
       id: "t1", name: "Summer Sand Classic", host: "Dana Whitfield", description: "Bring water.", status: "DRAFT",
       startDate: "2027-06-18", endDate: "2027-06-20", venue: chosen(beach), venueLocked: false, events: [],
+      image: null, imagePath: null, storesImages: true,
       courts: [court(1), court(2)], spareCourts: [], streams: [],
     },
   };
@@ -104,6 +112,9 @@ beforeEach(() => {
     const venue = h.state.venues.find((v) => v.id === locationId) as typeof beach | undefined;
     merge({ venue: venue ? chosen(venue) : null });
   });
+  h.prepareImage.mockResolvedValue("anBlZw==");
+  h.uploadImage.mockResolvedValue({ imagePath: "t1/new.jpg" });
+  h.setImage.mockImplementation(async ({ imagePath }: { imagePath: string | null }) => merge({ imagePath, image: imagePath && `https://files.test/${imagePath}` }));
   h.setCourts.mockImplementation(async ({ courtIds, events }: { courtIds: string[]; events: { eventId: string; courtIds: string[] }[] }) => {
     const t = h.state.tournament as { courts: { id: string }[]; spareCourts: { id: string }[]; events: { id: string }[] };
     const all = [...t.courts, ...t.spareCourts].sort((a, b) => a.id.localeCompare(b.id));
@@ -128,6 +139,47 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const home = () => render(<ManageTournament id="t1"><TournamentHomeForm /></ManageTournament>);
+
+describe("the tournament's image", () => {
+  const picture = new File(["x"], "beach.png", { type: "image/png" });
+  const choose = () => userEvent.upload(screen.getByLabelText("Image file"), picture);
+  const shown = (view: ReturnType<typeof home>) => [...view.container.querySelectorAll("img")].map((i) => i.getAttribute("src"));
+
+  it("saves the one chosen, shows it here and in the sidebar, and can undo it", async () => {
+    const view = home();
+    expect(screen.queryByRole("button", { name: "Remove image" })).toBeNull();
+    await choose();
+    await screen.findByRole("button", { name: "Change image" });
+    expect(h.uploadImage).toHaveBeenCalledWith({ id: "t1", jpeg: "anBlZw==" });
+    expect(h.setImage).toHaveBeenCalledWith({ id: "t1", imagePath: "t1/new.jpg" });
+    expect(shown(view)).toEqual(["https://files.test/t1/new.jpg", "https://files.test/t1/new.jpg"]);
+    await expectAccessible(view.container);
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await screen.findByRole("button", { name: "Add an image" });
+    expect(h.setImage).toHaveBeenLastCalledWith({ id: "t1", imagePath: null });
+  });
+
+  it("can be removed", async () => {
+    Object.assign(h.state.tournament!, { imagePath: "t1/old.jpg", image: "https://files.test/t1/old.jpg" });
+    const view = home();
+    await userEvent.click(screen.getByRole("button", { name: "Remove image" }));
+    await waitFor(() => expect(shown(view)).toEqual([]));
+  });
+
+  it("says why when a picture can't be read, and sends nothing", async () => {
+    h.prepareImage.mockRejectedValue(new Error("That picture couldn’t be read. Try a JPEG or PNG."));
+    home();
+    await choose();
+    expect((await screen.findByRole("alert")).textContent).toContain("Try a JPEG or PNG.");
+    expect(h.uploadImage).not.toHaveBeenCalled();
+  });
+
+  it("isn't offered where there is no storage", () => {
+    h.state.tournament!.storesImages = false;
+    home();
+    expect(screen.queryByText("Image")).toBeNull();
+  });
+});
 const field = (name: string) => screen.getByRole("textbox", { name: new RegExp(`^${name}`) }) as HTMLInputElement;
 const undo = () => screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement;
 const said = (text: string) => waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === text)).toBe(true));

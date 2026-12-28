@@ -19,7 +19,7 @@ const event = (n: number, more: Partial<HomeEvent> = {}): HomeEvent => ({
 });
 const show = (more: Partial<HomeTournament> = {}) => {
   h.tournament = {
-    id: "t1", name: "Summer Open", description: "Two days.\n\n# Parking\n\nLot B", status: "REGISTRATION", state: "open", startDate: "2027-06-19", endDate: "2027-06-20",
+    id: "t1", name: "Summer Open", image: null, description: "Two days.\n\n# Parking\n\nLot B", status: "REGISTRATION", state: "open", startDate: "2027-06-19", endDate: "2027-06-20",
     owner: { id: "owner", name: "Alex Kim" }, location: { id: "l1", name: "Riverside Park", address: "1 River Rd", notes: "Free parking." },
     streams: [{ name: "Court 1 on YouTube", url: "https://youtube.com/live/a" }], live: [], next: [], events: [event(1), event(2)], ...more,
   } satisfies HomeTournament;

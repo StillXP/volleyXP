@@ -141,6 +141,8 @@ model Tournament {
   name        String
   description String?
   status      TournamentStatus @default(DRAFT)
+  // Its image's path in storage, see src/server/imageStorage.ts
+  imagePath   String?
   startDate   DateTime?
   endDate     DateTime?
   // Unused: streams are rows in LiveStream. To be dropped once nothing running reads it.

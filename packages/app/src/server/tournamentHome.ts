@@ -3,6 +3,7 @@ import { addDays, toDay } from "../lib/days";
 import { readMatchFormat, rulesFor } from "../lib/matchFormat";
 import { readPayouts } from "../lib/payouts";
 import { eventState, homeState, liveMatches, nextMatches, nowPlaying, stageTag, topPlaces, type HomeStage } from "../lib/tournamentHome";
+import { imageUrl } from "./imageStorage";
 import { loadStages } from "./stageManage";
 
 type Db = Prisma.TransactionClient;
@@ -17,12 +18,13 @@ export const stageDay = (start: Date | null, event: { firstDay: number }, day: n
  * that is over.
  */
 export async function loadHome(db: Db, id: string) {
-  const { startDate, endDate, events, ...tournament } = await db.tournament.findUniqueOrThrow({
+  const { startDate, endDate, events, imagePath, ...tournament } = await db.tournament.findUniqueOrThrow({
     where: { id },
     select: {
       id: true,
       name: true,
       description: true,
+      imagePath: true,
       status: true,
       startDate: true,
       endDate: true,
@@ -74,6 +76,7 @@ export async function loadHome(db: Db, id: string) {
   const lastDay = endDate ?? startDate;
   return {
     ...tournament,
+    image: imageUrl(imagePath),
     startDate: startDate && toDay(startDate),
     endDate: endDate && toDay(endDate),
     state: homeState(tournament.status, rows.map((r) => r.state), lastDay !== null && toDay(lastDay) < toDay(new Date())),

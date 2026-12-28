@@ -89,7 +89,7 @@ export function ManageEvent({ id, children }: { id: string; children: React.Reac
   return (
     <ManagedContext.Provider value={{ event, save: edits.save, say: edits.say, state: edits.state }}>
       <ManageFrame
-        tournament={{ name: event.tournament.name, host: event.tournament.host }}
+        tournament={{ name: event.tournament.name, host: event.tournament.host, image: event.tournament.image }}
         title={event.name}
         overline={event.tournament.name}
         overlineLink={{ href: events, onPress: () => router.push(events) }}

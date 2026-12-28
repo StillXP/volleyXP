@@ -19,7 +19,7 @@ const match = (n: number, status: Match["card"]["status"], more: Partial<Match> 
   card: { shortId: `W${n}`, status, team1: { name: `Alpha ${n}`, placeholder: false, winner: status === "completed" }, team2: { name: `Beta ${n}`, placeholder: false, winner: false } }, ...more,
 });
 const show = (matches: Match[]) => {
-  h.tournament = { id: "t1", name: "Summer Open", over: false, owner: { name: "Alex Kim" }, events: [{ id: "e1", name: "Coed", pages: [] }, { id: "e2", name: "Women", pages: [] }, { id: "e3", name: "Not started", pages: [] }], matches } satisfies MatchesPage;
+  h.tournament = { id: "t1", name: "Summer Open", over: false, image: null, owner: { name: "Alex Kim" }, events: [{ id: "e1", name: "Coed", pages: [] }, { id: "e2", name: "Women", pages: [] }, { id: "e3", name: "Not started", pages: [] }], matches } satisfies MatchesPage;
   return render(<Page />);
 };
 const sunday = { day: "2027-06-20", eventId: "e2" };

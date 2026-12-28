@@ -4,11 +4,13 @@ import { router, protectedProcedure, publicProcedure } from "../trpc";
 import { assertLocationOwner, assertTournamentOwner } from "../ownership";
 import { formattedTextMaxLength } from "@volleyxp/core";
 import { loadMine, loadResults } from "../dashboard";
+import { isImageOf, removeImages, storeImage } from "../imageStorage";
 import { loadHome } from "../tournamentHome";
 import { loadMatches } from "../tournamentMatches";
 import { loadTeams } from "../tournamentTeams";
 import { assertDates, day, loadManaged, tournamentName, updateInput, updateTournament } from "../tournamentManage";
 import { fromDay } from "../../lib/days";
+import { IMAGE_MAX_BYTES } from "../../lib/tournamentImage";
 import { addCourts, addCourtsInput, courtPlanInput, lockTournament, moveToVenue, saveCourtPlan } from "../tournamentCourts";
 import { TournamentStatus } from "../../generated/prisma/client";
 
@@ -111,6 +113,25 @@ export const tournamentRouter = router({
     await ctx.prisma.$transaction((tx) => updateTournament(tx, input));
   }),
 
+  // Stores a picture for the tournament, which setImage then shows.
+  uploadImage: protectedProcedure
+    // A little over the largest file, as base64 makes it a third longer.
+    .input(z.object({ id: z.string(), jpeg: z.base64().max(Math.ceil(IMAGE_MAX_BYTES / 3) * 4) }))
+    .mutation(async ({ ctx, input }) => {
+      await assertTournamentOwner(ctx.prisma, ctx.userId, input.id);
+      const { imagePath } = await ctx.prisma.tournament.findUniqueOrThrow({ where: { id: input.id }, select: { imagePath: true } });
+      return { imagePath: await storeImage(input.id, input.jpeg, imagePath) };
+    }),
+
+  // Shows one of the tournament's stored pictures, or none.
+  setImage: protectedProcedure
+    .input(z.object({ id: z.string(), imagePath: z.string().max(200).nullable() }))
+    .mutation(async ({ ctx, input }) => {
+      await assertTournamentOwner(ctx.prisma, ctx.userId, input.id);
+      if (input.imagePath && !isImageOf(input.id, input.imagePath)) throw badRequest("That image isn't this tournament's");
+      await ctx.prisma.tournament.update({ where: { id: input.id }, data: { imagePath: input.imagePath }, select: { id: true } });
+    }),
+
   // Moves the tournament to one of the caller's venues, or to none with null. It can't
   // change once a match has started or has been given one of the venue's courts.
   setLocation: protectedProcedure
@@ -164,6 +185,8 @@ export const tournamentRouter = router({
     .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
       await assertTournamentOwner(ctx.prisma, ctx.userId, input.id);
-      return ctx.prisma.tournament.delete({ where: { id: input.id } });
+      const deleted = await ctx.prisma.tournament.delete({ where: { id: input.id } });
+      await removeImages(input.id);
+      return deleted;
     }),
 });
