@@ -13,7 +13,9 @@ import {
 } from "../lib/sampleEvent";
 import { isPools } from "../lib/stageFlow";
 import { planFormat } from "../lib/formatPlan";
+import { applyTemplate, templateNamed, templateOf, type SavedTemplate } from "../lib/formatTemplates";
 import { FormatEditor } from "./format/FormatEditor";
+import { TemplatesDialog } from "./format/TemplatesDialog";
 import { ManageFrame } from "./ManageFrame";
 import styles from "./SampleEventPreview.module.css";
 
@@ -21,6 +23,8 @@ type Section = "format" | "registration";
 const sampleRules = { bestOf: 3, pointsToWin: 21, pointsToWinLastGame: 15 };
 const oneDay = { count: 1, first: null };
 const sampleCourts = [1, 2, 3, 4, 5, 6].map((n) => ({ id: `court-${n}`, name: `Court ${n}` }));
+const sampleSize = { teamSize: 4, entryCap: 16, days: 1 };
+const sampleTemplates: SavedTemplate[] = [{ id: "twice", ...sampleSize, name: sampleFormats.twice.name, stages: sampleFormats.twice.stages }];
 const cx = (...names: string[]) => names.join(" ");
 const muted = cx(styles.muted!, textStyles["body-md"]!);
 
@@ -37,7 +41,10 @@ export function SampleEventPreview() {
   const [event, setEvent] = useState<SampleEvent>(() => startSample());
   const [section, setSection] = useState<Section>("format");
   const [said, setSaid] = useState("");
-  const [past, setPast] = useState<SampleEvent[]>([]);
+  const [templates, setTemplates] = useState(sampleTemplates);
+  const [choosing, setChoosing] = useState(false);
+  const [past, setPast] = useState<{ event: SampleEvent; templates: SavedTemplate[] }[]>([]);
+  const remember = () => setPast([...past, { event, templates }]);
   const headings = useRef(new Map<string, HTMLHeadingElement>());
   // Focus moves once the new screen is drawn, as the button that was pressed may be gone.
   const [focus, setFocus] = useState<string | null>(null);
@@ -55,7 +62,10 @@ export function SampleEventPreview() {
   const plans = planFormat(event.plan.stages, event.teams.length);
   const ready = event.stages.length > 0 && [...plans.values()].every((p) => p.warning === null);
   const undo = () => {
-    setEvent({ ...event, plan: past.at(-1)!.plan, stages: past.at(-1)!.stages, format: past.at(-1)!.format });
+    const last = past.at(-1)!;
+    // A change to the templates leaves the event as it is, which may have been played since.
+    if (last.templates !== templates) setTemplates(last.templates);
+    else setEvent({ ...event, plan: last.event.plan, stages: last.event.stages, format: last.event.format });
     setPast(past.slice(0, -1));
     setSaid("Undone");
   };
@@ -87,7 +97,7 @@ export function SampleEventPreview() {
       ]}
       section={section}
       onBack={() => router.push("/")}
-      actions={[{ key: "undo", label: "Undo", onPress: undo, disabled: locked || past.length === 0 }, { key: "again", label: "Start again", onPress: () => { setEvent(setSamplePlan(startSample(event.run + 1, event.format), event.plan)); setSaid("Started again with new scores"); } }]}
+      actions={[{ key: "undo", label: "Undo", onPress: undo, disabled: past.length === 0 || (locked && past.at(-1)!.templates === templates) }, { key: "again", label: "Start again", onPress: () => { setEvent(setSamplePlan(startSample(event.run + 1, event.format), event.plan)); setSaid("Started again with new scores"); } }]}
       primaryAction={locked || !first ? undefined : { key: "start", label: `Confirm teams for ${first.name}`, disabled: !ready, onPress: () => confirm(first, event.teams.length) }}
     >
       <div className={styles.page}>
@@ -141,14 +151,29 @@ export function SampleEventPreview() {
                   label="Start from a whole format"
                   options={Object.entries(sampleFormats).map(([value, { name }]) => ({ value, label: name }))}
                   value={event.format}
-                  onValueChange={(value) => { setPast([...past, event]); setEvent(setSampleFormat(event, value as SampleFormatId)); setSaid(`Format: ${sampleFormats[value as SampleFormatId].name}`); }}
+                  onValueChange={(value) => { remember(); setEvent(setSampleFormat(event, value as SampleFormatId)); setSaid(`Format: ${sampleFormats[value as SampleFormatId].name}`); }}
                 />
               )}
             </section>
             <div className={styles.canvas}>
               <FormatEditor key={event.format} format={event.plan} entrants={event.teams.length} rules={sampleRules} progress={sampleProgress(event)} days={oneDay} eventCourts={sampleCourts}
                 courtsLink="the tournament’s Courts" editable={!locked} onSay={setSaid}
-                onChange={(plan, words = "Changed") => { setPast([...past, event]); setEvent(setSamplePlan(event, plan)); setSaid(words); }} />
+                onChange={(plan, words = "Changed") => { remember(); setEvent(setSamplePlan(event, plan)); setSaid(words); }} onTemplates={() => setChoosing(true)} />
+              <TemplatesDialog open={choosing} onOpenChange={setChoosing} eventName="Coed Quads" hasStages={event.plan.stages.length > 0} locked={locked} templates={templates}
+                onSave={async (name) => {
+                  const old = templateNamed(templates, name);
+                  remember();
+                  setTemplates([...templates.filter((t) => t !== old), { ...templateOf(name, { ...event.plan, ...sampleSize }, sampleRules), id: old?.id ?? crypto.randomUUID() }].sort((a, b) => a.name.localeCompare(b.name)));
+                  setSaid(`${name} ${old ? "replaced" : "saved"}`);
+                  return true;
+                }}
+                onDelete={async (template) => { remember(); setTemplates(templates.filter((t) => t !== template)); setSaid(`${template.name} deleted`); return true; }}
+                onApply={(template) => {
+                  const { format: { stages, courts }, said: words } = applyTemplate(template, { ...event.plan, ...sampleSize }, { signed: event.teams.length, waiting: 0, mostDays: 1 });
+                  remember();
+                  setEvent(setSamplePlan(event, { stages, courts }));
+                  setSaid(words);
+                }} />
             </div>
             {ready ? null : <p className={muted}>{event.stages.length === 0 ? "Add a stage to play it." : "Every stage needs teams before you can play this format."}</p>}
             {(ready ? event.stages : []).map((stage) => (

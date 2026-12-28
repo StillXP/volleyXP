@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { Prisma } from "../generated/prisma/client";
-import { formatTemplateInput, stagesInput } from "../lib/eventFormat";
+import { stagesInput } from "../lib/eventFormat";
 import { readMatchFormat } from "../lib/matchFormat";
 import { lockEvent, promoteWaitlist } from "./registration";
 import { assertNothingFilled } from "./teamAdmin";
@@ -18,8 +18,9 @@ export const saveFormatInput = z.object({
   // The event's courts each stage is played on; a stage left out uses all of them.
   courts: z.array(z.object({ key: z.string(), courtIds: z.array(z.string()).max(200) })).max(32).default([]),
   // Sent when a template is applied, so all of it is saved or none.
-  teamSize: formatTemplateInput.shape.teamSize.optional(),
-  entryCap: formatTemplateInput.shape.entryCap.optional(),
+  teamSize: z.number().int().min(1).optional(),
+  // Null takes the limit away, for Undo to put back an event that had none.
+  entryCap: z.number().int().min(1).nullable().optional(),
   days: z.number().int().min(1).max(31).optional(),
 });
 

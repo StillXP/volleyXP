@@ -216,6 +216,16 @@
   display: contents;
 }
 
+.add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-sm);
+}
+
+.templates {
+  display: contents;
+}
+
 .add button:not([role="menuitem"]) {
   inline-size: 100%;
 }

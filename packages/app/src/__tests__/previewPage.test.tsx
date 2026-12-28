@@ -70,4 +70,31 @@ describe("event editor preview", () => {
     await press("Registration");
     expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
   });
+
+  it("saves the format as a template and applies one, and Undo takes each back", async () => {
+    render(<PreviewPage />);
+    const stages = () => screen.getAllByRole("article").map((a) => a.getAttribute("aria-label"));
+    const dialog = () => within(screen.getByRole("dialog", { name: "Format templates" }));
+    await press("Templates");
+    await userEvent.click(dialog().getByRole("button", { name: "Save" }));
+    expect(await dialog().findByRole("group", { name: "Coed Quads" })).toBeTruthy();
+    await userEvent.click(within(dialog().getByRole("group", { name: "Two rounds of pools, then a bracket" })).getByRole("button", { name: "Apply" }));
+    expect(stages()).toEqual(["Morning pools", "Afternoon pools", "Championship"]);
+    expect(screen.getByRole("status").textContent).toBe("Two rounds of pools, then a bracket applied. Undo brings back the old format.");
+    await press("Undo");
+    expect(stages()).toEqual(["Pools", "Gold bracket", "Silver bracket"]);
+    await press("Undo");
+    await press("Templates");
+    expect(dialog().queryByRole("group", { name: "Coed Quads" })).toBeNull();
+    await userEvent.click(dialog().getByRole("button", { name: "Done" }));
+
+    // Once it has started, only changes to the templates can be undone.
+    await press("Confirm teams for Pools");
+    await press("Templates");
+    await userEvent.click(dialog().getByRole("button", { name: /^Delete Two rounds/ }));
+    await userEvent.click(dialog().getByRole("button", { name: "Done" }));
+    await press("Undo");
+    expect(screen.getAllByRole("table")).toHaveLength(4);
+    expect((screen.getAllByRole("button", { name: "Undo" })[0] as HTMLButtonElement).disabled).toBe(true);
+  });
 });

@@ -29,10 +29,12 @@ interface Props {
   onChange: (format: EditedFormat, said?: string) => void;
   /** Says why something can't be done. */
   onSay: (text: string) => void;
+  /** Opens the saved templates. */
+  onTemplates?: () => void;
 }
 
 /** The canvas with everything to change it: stages to add, connect and pick, and settings for the ones picked. */
-export function FormatEditor({ format, entrants, rules, days, progress, eventCourts, courtsLink, editable, onChange, onSay }: Props) {
+export function FormatEditor({ format, entrants, rules, days, progress, eventCourts, courtsLink, editable, onChange, onSay, onTemplates }: Props) {
   const wide = useWide();
   const [chosen, setChosen] = useState<string[]>([]);
   const root = useRef<HTMLDivElement>(null);
@@ -79,6 +81,7 @@ export function FormatEditor({ format, entrants, rules, days, progress, eventCou
           <h3 className={textStyles["heading-xs"]}>Choose the first stage</h3>
           <p className={`${styles.muted} ${textStyles["body-sm"]}`}>Add as many as you like, in any order.</p>
           {items(null).map((i) => <Button key={i.key} variant="secondary" fullWidth onPress={i.onPress}>{i.label.replace(/^Add (.)/, (_, c: string) => c.toUpperCase())}</Button>)}
+          {onTemplates ? <Button variant="tertiary" fullWidth onPress={onTemplates}>Use a template</Button> : null}
         </div>
       </div>
     ) : <p className={styles.empty}>This event was made without stages.</p>;
@@ -101,7 +104,7 @@ export function FormatEditor({ format, entrants, rules, days, progress, eventCou
         if (e.key === "Escape" && wide && picked.length > 0 && !(e.target as Element).closest("[popover], select, dialog")) close();
       }}>
       <div className={styles.main}>
-        <FormatView stages={format.stages} entrants={entrants} rules={rules} progress={progress} days={days} courts={courts} canvas={wide}
+        <FormatView stages={format.stages} entrants={entrants} rules={rules} progress={progress} days={days} courts={courts} canvas={wide} onTemplates={onTemplates}
           edit={editable ? { picked, pick, clear: () => setChosen([]), items, connect: (from, to) => apply(connect(format, plans, from, to), from), canConnect } : undefined} />
       </div>
       <p aria-live="polite" className={styles.hidden}>{picked.length > 1 ? `${picked.map(nameOf).join(", ")} selected` : ""}</p>
