@@ -337,6 +337,20 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       expect(JSON.stringify(during)).not.toMatch(/@test\.io|inviteCode/);
     });
 
+    it("shows visitors its teams, naming the players of pairs alone", async () => {
+      await addTeams(2, 1);
+      const userId = users[0]!;
+      await prisma.teamMember.create({ data: { teamId: await idOf("T1"), eventId, userId, role: "CAPTAIN" } });
+      const list = async () => (await as(null).tournament.getTeams({ id: tournamentId })).events;
+      expect(await list()).toEqual([]);
+      await me.event.setPublished({ id: eventId, published: true });
+      await prisma.event.update({ where: { id: eventId }, data: { teamSize: 4 } });
+      expect((await list())[0]).toMatchObject({ id: eventId, pages: [], teams: [{ name: "T1", players: 1, names: [], waiting: false }, { name: "T2", players: 0 }, { name: "T3", waiting: true }] });
+      await prisma.event.update({ where: { id: eventId }, data: { teamSize: 2 } });
+      expect((await list())[0]!.teams[0]).toMatchObject({ names: ["Opal Test"] });
+      expect(JSON.stringify(await list())).not.toMatch(/@test\.io|inviteCode/);
+    });
+
     describe("and its courts", () => {
       let venueId: string;
       const names = (courts: { name: string }[]) => courts.map((c) => c.name).join(", ");
