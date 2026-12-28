@@ -28,6 +28,6 @@ it("reads a team limit", () => {
 });
 
 it("offers the usual team sizes, and one that is already in use", () => {
-  expect(teamSizeOptions().map((o) => o.label)).toEqual(["2 (doubles)", "3 (triples)", "4 (quads)", "6 (sixes)"]);
-  expect(teamSizeOptions(5).map((o) => o.label)).toContain("5");
+  expect(teamSizeOptions().map((o) => o.label)).toEqual(["Doubles", "Triples", "Quads", "Sixes"]);
+  expect(teamSizeOptions(5).map((o) => o.label)).toContain("5 per team");
 });

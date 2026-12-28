@@ -9,6 +9,7 @@ import { Bracket } from "@volleyxp/react";
 import { trpc } from "../../../lib/trpc";
 import { authClient } from "../../../lib/auth-client";
 import { toBracketView } from "../../../lib/bracketView";
+import { teamSizeName } from "../../../lib/eventSummary";
 import { matchPollInterval, registrationPollInterval } from "../../../lib/pollInterval";
 import { useDocumentTitle } from "../../../lib/useDocumentTitle";
 import { Page, section, heading, muted } from "../../../components/PageShell";
@@ -68,7 +69,7 @@ export default function EventPage() {
       <h1 style={{ font: cssVars.typography.heading.lg, color: cssVars.color.text.primary, marginTop: cssVars.space.xs }}>{event.name}</h1>
       <div style={{ display: "flex", gap: cssVars.space.xs, flexWrap: "wrap", marginTop: cssVars.space.sm }}>
         <Tag tone="neutral" size="sm">Best of {event.bestOf}</Tag>
-        <Tag tone="neutral" size="sm">{event.teamSize} per team</Tag>
+        <Tag tone="neutral" size="sm">{teamSizeName(event.teamSize)}</Tag>
         <Tag tone="neutral" size="sm">{playing.length} team{playing.length === 1 ? "" : "s"}</Tag>
         {bracketStage ? <Tag tone="brand" size="sm">{bracketFormat === "double" ? "Double" : "Single"} elimination</Tag> : null}
         {event.status === "REGISTRATION" ? <Tag tone="info" size="sm">Registration open</Tag> : null}

@@ -1,11 +1,11 @@
 import { addDays, daysBetween, shortDay } from "./days";
+import { teamSizeName } from "./eventSummary";
 
 const usual = [2, 3, 4, 6];
-const sizeNames: Record<number, string> = { 1: "singles", 2: "doubles", 3: "triples", 4: "quads", 6: "sixes" };
 
 /** The team sizes to choose from, with the current one when it's unusual. */
 export const teamSizeOptions = (now?: number) =>
-  [...new Set([...usual, ...(now ? [now] : [])])].sort((a, b) => a - b).map((n) => ({ value: String(n), label: sizeNames[n] ? `${n} (${sizeNames[n]})` : String(n) }));
+  [...new Set([...usual, ...(now ? [now] : [])])].sort((a, b) => a - b).map((n) => ({ value: String(n), label: teamSizeName(n) }));
 
 export const maxTeams = 512;
 /** The team limit as typed, or null when it isn't a whole number that will do. */

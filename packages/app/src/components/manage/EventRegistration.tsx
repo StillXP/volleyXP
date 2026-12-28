@@ -149,7 +149,7 @@ export function EventRegistration() {
       </div>
       <div className={styles.page}>
         <div className={styles.pair}>
-          <Select label="Players per team" value={String(e.teamSize)} options={teamSizeOptions(e.teamSize)} disabled={e.locked}
+          <Select label="Team size" value={String(e.teamSize)} options={teamSizeOptions(e.teamSize)} disabled={e.locked}
             onValueChange={(size) => void save({ what: "the team size", save: () => update.mutateAsync({ id: e.id, teamSize: Number(size) }), undo: () => update.mutateAsync({ id: e.id, teamSize: e.teamSize }) })} />
           <TextField label="Most teams" type="number" value={limit} onValueChange={setLimit} onBlur={saveLimit} error={limitError} disabled={e.locked} />
         </div>
