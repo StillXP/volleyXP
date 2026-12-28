@@ -84,3 +84,9 @@ test('paths read as VolleyXP wrote them, and each team keeps the matches it won'
   assert.deepEqual(view.wins, { t1: ['r1-m1'] });
   assert.deepEqual([videoText('live', 'https://x'), videoText('completed', 'https://x'), videoText('upcoming', undefined)], ['Watch live', 'Watch replay', 'Video unavailable']);
 });
+
+test('a team that skips a bye is awaited from the match it really comes from', () => {
+  // With 11 teams, the first losers match is between the losers of W1 and W4: the round before it is a bye.
+  const { team1, team2 } = Object.values(bracketView(teams(11), [], 'double').matches).find((match) => match.shortId === 'L1');
+  assert.deepEqual([team1.name, team2.name].map((name) => name.replace(/ of .* - /, ' of ')), ['Loser of W1', 'Loser of W4']);
+});

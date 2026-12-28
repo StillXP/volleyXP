@@ -14,6 +14,8 @@ export interface HomeStage {
   id: string;
   name: string;
   type: FlowStage["type"];
+  /** The day it is played, or null while the tournament has no dates. */
+  day: string | null;
   event: { id: string; name: string };
   data: StageData;
 }
@@ -89,16 +91,21 @@ export function phoneMatches(matches: LiveMatch[]): LiveMatch[] {
   return pick.slice(0, 2);
 }
 
-// "Winner of Winners Round 1 - W1" is long for a list, and the round is on the line under it.
-const shortSide = ({ name, placeholder }: MatchCardProps["team1"]) => (placeholder ? name.replace(/^(Winner|Loser) of .* - /, "$1 of ") : name);
+/** "Winner of W1", as "Winner of Winners Round 1 - W1" is long for a list. */
+export const shortSide = ({ name, placeholder }: MatchCardProps["team1"]) => (placeholder ? name.replace(/^(Winner|Loser) of .* - /, "$1 of ") : name);
 
-/** The next matches to start: by time once they have one, then those whose teams are known. */
-export function nextMatches(stages: HomeStage[], limit = 3): NextMatch[] {
+/** Every match still to start: by day and time once they have them, then those whose teams are known. */
+export function waitingMatches(stages: HomeStage[]) {
   const known = (m: StageMatch) => Number(m.team1 !== null) + Number(m.team2 !== null);
   return stages
     .flatMap((stage) => stage.data.matches.filter((m) => m.status === "SCHEDULED").map((match, at) => ({ stage, match, at })))
-    .map((row) => ({ ...row, time: row.match.scheduledTime ? new Date(row.match.scheduledTime) : null }))
-    .sort((a, b) => (a.time?.getTime() ?? Infinity) - (b.time?.getTime() ?? Infinity) || known(b.match) - known(a.match) || a.at - b.at)
+    .map((row) => ({ ...row, day: row.stage.day ?? "", time: row.match.scheduledTime ? new Date(row.match.scheduledTime) : null }))
+    .sort((a, b) => a.day.localeCompare(b.day) || (a.time?.getTime() ?? Infinity) - (b.time?.getTime() ?? Infinity) || known(b.match) - known(a.match) || a.at - b.at);
+}
+
+/** The next matches to start. */
+export function nextMatches(stages: HomeStage[], limit = 3): NextMatch[] {
+  return waitingMatches(stages)
     .slice(0, limit)
     .flatMap(({ stage: { type, event, data }, match, time }) => {
       const card = matchCards(type, data).get(match.id);

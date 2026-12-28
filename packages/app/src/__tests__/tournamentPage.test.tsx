@@ -98,8 +98,7 @@ describe("during a tournament", () => {
     const rows = () => within(screen.getByRole("region", { name: "Playing now" })).getAllByRole("listitem");
     expect(rows().map((r) => [/Match \d/.exec(r.textContent!)![0], r.className !== ""])).toEqual([["Match 1", false], ["Match 3", false], ["Match 2", true]]);
     await userEvent.click(screen.getByRole("button", { name: "See all 3 live matches" }));
-    expect(rows().every((r) => r.className === "")).toBe(true);
-    expect(screen.getByRole("button", { name: "Show fewer matches" })).toBeTruthy();
+    expect(h.push).toHaveBeenCalledWith("/tournament/t1/matches");
   });
 });
 

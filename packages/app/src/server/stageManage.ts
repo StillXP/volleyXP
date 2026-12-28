@@ -7,23 +7,32 @@ import { lockEvent } from "./registration";
 
 const team = { select: { id: true, name: true, seed: true } } as const;
 
-/** A stage's pools and matches, in the order they are played. Both are empty until it has its teams. */
-export async function loadStage(db: Prisma.TransactionClient, stageId: string): Promise<StageData> {
-  const { matchFormat, event, pools, matches } = await db.stage.findUniqueOrThrow({
-    where: { id: stageId },
+const stageSelect = {
+  id: true,
+  matchFormat: true,
+  event: { select: { bestOf: true, pointsToWin: true, pointsToWinLastGame: true } },
+  pools: { select: { id: true, name: true, teams: { select: { teamId: true, seed: true, team: { select: { name: true } } } } } },
+  matches: {
     select: {
-      matchFormat: true,
-      event: { select: { bestOf: true, pointsToWin: true, pointsToWinLastGame: true } },
-      pools: { select: { id: true, name: true, teams: { select: { teamId: true, seed: true, team: { select: { name: true } } } } } },
-      matches: {
-        select: {
-          id: true, poolId: true, bracketKey: true, bracketPosition: true, status: true, team1Id: true, team2Id: true, team1: team, team2: team,
-          winnerId: true, nextLoserMatchId: true, scheduledTime: true, court: { select: { name: true } },
-          games: { orderBy: { gameNumber: "asc" }, select: { gameNumber: true, team1Score: true, team2Score: true, winnerId: true } },
-        },
-      },
+      id: true, poolId: true, bracketKey: true, bracketPosition: true, status: true, team1Id: true, team2Id: true, team1: team, team2: team,
+      winnerId: true, nextLoserMatchId: true, scheduledTime: true, actualStartTime: true, court: { select: { name: true } },
+      games: { orderBy: { gameNumber: "asc" }, select: { gameNumber: true, team1Score: true, team2Score: true, winnerId: true } },
     },
-  });
+  },
+} as const satisfies Prisma.StageSelect;
+
+/** A stage's pools and matches, in the order they are played. Both are empty until it has its teams. */
+export const loadStage = async (db: Prisma.TransactionClient, stageId: string) =>
+  stageData(await db.stage.findUniqueOrThrow({ where: { id: stageId }, select: stageSelect }));
+
+/** The same for several stages at once, by stage id. */
+export async function loadStages(db: Prisma.TransactionClient, stageIds: string[]): Promise<Map<string, StageData>> {
+  if (stageIds.length === 0) return new Map();
+  const rows = await db.stage.findMany({ where: { id: { in: stageIds } }, select: stageSelect });
+  return new Map(rows.map((row) => [row.id, stageData(row)]));
+}
+
+function stageData({ matchFormat, event, pools, matches }: Prisma.StageGetPayload<{ select: typeof stageSelect }>): StageData {
   const format = readMatchFormat(matchFormat);
   const keys = matches.map((m) => m.bracketKey);
   const inOrder = [...pools].sort(byPoolName);

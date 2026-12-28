@@ -11,7 +11,7 @@ const match = (key: string | null, a: number | null, b: number | null, more: Par
 });
 const won = (n: number): Partial<StageMatch> => ({ status: "COMPLETED", winnerId: `t${n}` });
 const pool = (name: string, teams: number[]) => ({ id: name, name, teams: teams.map((n) => ({ teamId: `t${n}`, name: `T${n}`, seed: n })) });
-const stage = (matches: StageMatch[], more: Partial<HomeStage> = {}, pools: HomeStage["data"]["pools"] = []): HomeStage => ({ id: "s", name: "Gold", type: "SINGLE_ELIM", event: { id: "e1", name: "Quads" }, data: { pools, matches }, ...more });
+const stage = (matches: StageMatch[], more: Partial<HomeStage> = {}, pools: HomeStage["data"]["pools"] = []): HomeStage => ({ id: "s", name: "Gold", type: "SINGLE_ELIM", day: null, event: { id: "e1", name: "Quads" }, data: { pools, matches }, ...more });
 
 describe("where a tournament stands", () => {
   it.each([

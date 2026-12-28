@@ -143,6 +143,9 @@ export function bracketView(teams: BracketTeam[], data: BracketMatchData[] = [],
       };
     }
     if (slot.fromMatchId) {
+      // A bye is never played, so the team comes from wherever its one real side does.
+      const source = byId.get(slot.fromMatchId);
+      if (source && isByeMatch(source) && !slot.fromMatchIsLoser) return side(source.team1.team === 'bye' ? source.team2 : source.team1, winnerId, score);
       const from = titles.get(slot.fromMatchId) ?? slot.fromMatchId;
       return { name: `${slot.fromMatchIsLoser ? matchWords.loserOf : matchWords.winnerOf} ${from}`, placeholder: true, winner: false };
     }

@@ -102,7 +102,7 @@ export function TournamentHome({ tournament: t, isOwner }: { tournament: HomeTou
   const over = done ? t.events.filter((e) => e.state === "completed") : [];
   const events = done ? t.events.filter((e) => e.state !== "completed" && e.state !== "published") : t.events;
 
-  const live = t.live.length > 0 ? <PlayingNow key="live" matches={t.live} /> : null;
+  const live = t.live.length > 0 ? <PlayingNow key="live" tournamentId={t.id} matches={t.live} /> : null;
   const next = t.next.length > 0 ? (
     <Panel key="next" id="next" title="Up next">
       <List label="Up next" items={t.next.map((m) => ({ key: m.id, title: m.teams, description: nextText(m) }))} />
