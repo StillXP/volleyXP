@@ -1,9 +1,8 @@
 import type { Prisma } from "../generated/prisma/client";
 import { addDays, toDay } from "../lib/days";
-import { eventFinished } from "../lib/eventSummary";
 import { readMatchFormat, rulesFor } from "../lib/matchFormat";
 import { readPayouts } from "../lib/payouts";
-import { homeState, liveMatches, nextMatches, nowPlaying, stageTag, topPlaces, type EventState, type HomeStage } from "../lib/tournamentHome";
+import { eventState, homeState, liveMatches, nextMatches, nowPlaying, stageTag, topPlaces, type HomeStage } from "../lib/tournamentHome";
 import { loadStages } from "./stageManage";
 
 type Db = Prisma.TransactionClient;
@@ -60,8 +59,7 @@ export async function loadHome(db: Db, id: string) {
 
   const rows = events.map((event) => {
     const stages = event.stages.map((s) => ({ ...s, matches: tally(s.id, false), done: tally(s.id, true) }));
-    const states = { DRAFT: "published", PUBLISHED: "published", REGISTRATION: "open", SEEDING: "closed", IN_PROGRESS: "live", COMPLETED: "completed" } as const;
-    const state: EventState = eventFinished({ status: event.status, stages }) ? "completed" : states[event.status];
+    const state = eventState(event.status, stages);
     // The stages to read: what is being played, or the one that decided it.
     const last = stages.find((s) => s._count.next === 0);
     const read = state === "live" ? stages.filter((s) => s.done < s.matches) : state === "completed" && last ? [last] : [];

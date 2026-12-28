@@ -1,0 +1,110 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+  box-sizing: border-box;
+  min-block-size: calc(100dvh - var(--squilp-space-16));
+  padding: var(--squilp-space-inset-md);
+  background-color: var(--squilp-color-background-page);
+  color: var(--squilp-color-text-default);
+}
+
+.view,
+.section,
+.card,
+.group {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.view {
+  gap: var(--squilp-space-stack-lg);
+}
+
+.section,
+.card {
+  gap: var(--squilp-space-stack-md);
+}
+
+.group {
+  gap: var(--squilp-space-stack-xs);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--squilp-space-inline-md);
+}
+
+.name,
+.buttons,
+.empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+}
+
+.empty {
+  gap: var(--squilp-space-inline-md);
+}
+
+.buttons {
+  gap: var(--squilp-space-inline-md);
+}
+
+/* The name and what to do about it. On a phone the buttons go last, under the events. */
+.tournament {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--squilp-space-stack-md);
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--squilp-space-stack-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finish {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--squilp-color-text-muted);
+}
+
+.spoken {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (min-width: 40rem) {
+  .page {
+    padding-inline: var(--squilp-space-inset-lg);
+  }
+
+  .tournament {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .tournament > .body {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .tournament > .buttons {
+    align-self: start;
+  }
+}

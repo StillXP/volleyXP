@@ -1,12 +1,14 @@
 // The bar across the top of VolleyXP: its name, the main places and the
 // account (decision record 0158).
 
+import type { MenuItem } from '@squilp/core';
+
 export const siteHeaderWords = {
   name: 'VolleyXP',
   places: 'Main',
   menu: 'Open menu',
   signIn: 'Sign in',
-  /** What a screen reader calls the picture that leads to someone's own pages. */
+  /** What a screen reader calls the picture that opens the account's menu. */
   account: (name: string) => `Your account, ${name}`,
 } as const;
 
@@ -20,14 +22,14 @@ export interface SiteHeaderPlace {
   href: string;
 }
 
-/** Who is signed in, and where their own pages are. */
+/** Who is signed in, and what their menu has. */
 export interface SiteHeaderAccount {
   /** The person's name, which gives the initials. */
   name: string;
   /** Their picture's address. Without it, the initials show. */
   image?: string;
-  /** Their account's page. */
-  href: string;
+  /** What the picture's menu offers, such as their own pages and Sign out. An item with only an address goes through onNavigate. */
+  items: MenuItem[];
 }
 
 /** Site header's props. It is only on the web: the app has its own navigation. */
