@@ -17,7 +17,7 @@ export function Home({ signedIn }: { signedIn: boolean }) {
         </div>
       ) : (
         <div className={styles.intro}>
-          <Heading level={1} size="display">Run volleyball tournaments with live brackets</Heading>
+          <Heading level={1} size="xl">Run volleyball tournaments with live brackets</Heading>
           <Text variant="body-lg" color="muted">Set up pools and brackets, sign teams up, and keep scores updating for everyone watching.</Text>
           <div><Button size="lg" onPress={() => router.push("/sign-up")}>Create account</Button></div>
         </div>

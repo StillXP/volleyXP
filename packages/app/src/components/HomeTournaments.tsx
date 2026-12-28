@@ -23,14 +23,14 @@ function TournamentCard({ tournament: t }: { tournament: ListedTournament }) {
         <div className={styles.picture}>
           {/* The name is right below it. */}
           {t.image ? <img src={t.image} alt="" loading="lazy" /> : <Icon name="date" size="xl" color="muted" />}
-          {badge ? <div className={styles.badge}><Badge variant="solid" tone={badge.tone}>{badge.label}</Badge></div> : null}
+          {badge ? <div className={styles.badge}><Badge size="sm" variant="solid" tone={badge.tone}>{badge.label}</Badge></div> : null}
         </div>
       }
     >
       <div className={styles.words}>
         <Heading level={3} size="sm">{t.name}</Heading>
         <Text variant="body-sm" color="muted">{whenWhere(t)}</Text>
-        <Text variant="body-sm" color="muted">{t.events.length > 0 ? t.events.map((e) => e.name).join(", ") : "No events yet"}</Text>
+        <Text variant="body-sm" color="muted">{t.events.length > 0 ? t.events.map((e) => e.name).join(", ") : t.past ? "No events" : "No events yet"}</Text>
         <Text variant="body-sm">{listedFact(t)}</Text>
       </div>
     </Card>
