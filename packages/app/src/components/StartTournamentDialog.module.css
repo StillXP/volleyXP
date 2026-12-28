@@ -1,0 +1,13 @@
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-md);
+}
+
+/* Two names side by side, also on a phone. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--squilp-space-inline-md);
+  align-items: start;
+}

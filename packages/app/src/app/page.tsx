@@ -4,7 +4,7 @@ import { Home } from "../components/Home";
 import { auth } from "../lib/auth";
 
 export const metadata: Metadata = {
-  title: "VolleyXP · Run volleyball tournaments with live brackets",
+  title: "VolleyXP · Volleyball tournaments made easy",
   description: "Set up pools and brackets, sign teams up, and keep scores updating for everyone watching.",
 };
 

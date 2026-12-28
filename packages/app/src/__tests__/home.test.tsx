@@ -13,7 +13,8 @@ const h = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: h.push }) }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("../lib/auth", () => ({ auth: { api: { getSession: h.getSession } } }));
-vi.mock("../lib/trpc", () => ({ trpc: { tournament: { listPublic: { useQuery: () => h.state } } } }));
+vi.mock("../lib/auth-client", () => ({ authClient: {} }));
+vi.mock("../lib/trpc", () => ({ trpc: { tournament: { listPublic: { useQuery: () => h.state }, create: { useMutation: () => ({}) } } } }));
 
 import HomePage, { metadata } from "../app/page";
 import { Home } from "../components/Home";
@@ -27,6 +28,8 @@ const past = (n: number) => listed(n, { state: "completed", past: true, startDat
 
 beforeEach(() => {
   vi.clearAllMocks();
+  Element.prototype.scrollIntoView = vi.fn();
+  window.matchMedia ??= vi.fn(() => ({ matches: true })) as never;
   h.state = { data: [listed(1), listed(2, { state: "live", playing: 4, image: "https://files.test/a.jpg", venue: "Harbor Courts" }), ...[3, 4, 5, 6, 7].map(past)], isLoading: false };
 });
 afterEach(cleanup);
@@ -39,19 +42,25 @@ describe("home page", () => {
     expect(metadata.description).toBeTruthy();
   });
 
-  it("says what VolleyXP is to someone who isn't signed in, and offers an account", async () => {
+  it("says what VolleyXP is to someone who isn't signed in, and lets them start or look", async () => {
     h.getSession.mockResolvedValue(null);
     render(await HomePage());
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Run volleyball tournaments with live brackets");
-    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(h.push).toHaveBeenCalledWith("/sign-up");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Volleyball tournaments made easy");
+    // The bracket is only a picture, and finding is a list to read, not a search.
+    expect(screen.getAllByText("High Tide")[0]!.closest("[aria-hidden=true]")).toBeTruthy();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Find a tournament" }));
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Tournaments" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create a tournament" }));
+    expect(screen.getByRole("dialog", { name: "New tournament" })).toBeTruthy();
+    expect(h.push).not.toHaveBeenCalled();
   });
 
   it("goes straight to the tournaments for someone who is", async () => {
     h.getSession.mockResolvedValue({ user: { id: "u" } });
     render(await HomePage());
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Tournaments");
-    expect(screen.queryByRole("button", { name: "Create account" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Create a tournament" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Your tournaments" }));
     expect(h.push).toHaveBeenCalledWith("/dashboard");
   });

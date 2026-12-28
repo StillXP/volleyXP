@@ -17,18 +17,12 @@
   gap: var(--squilp-space-inline-md);
 }
 
-.intro,
 .section,
 .list,
 .words {
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-}
-
-.intro {
-  gap: var(--squilp-space-stack-md);
-  max-inline-size: 45rem;
 }
 
 .section {
@@ -81,6 +75,15 @@
   inset-inline-start: var(--squilp-space-3);
 }
 
+/* Find a tournament scrolls and moves focus here, the focus only so the keyboard goes on from it. */
+.tournaments {
+  scroll-margin-block-start: var(--squilp-space-inset-md);
+}
+
+.tournaments:focus {
+  outline: none;
+}
+
 .spoken {
   position: absolute;
   inline-size: 1px;
@@ -92,17 +95,6 @@
 @media (min-width: 40rem) {
   .page {
     padding-inline: var(--squilp-space-inset-lg);
-  }
-
-  .intro {
-    padding-block-start: var(--squilp-space-inset-md);
-  }
-
-  /* The display style, where there is room for it. */
-  .intro h1 {
-    font-size: var(--squilp-font-size-900);
-    line-height: var(--squilp-line-height-800);
-    letter-spacing: var(--squilp-letter-spacing-100);
   }
 
   .search {

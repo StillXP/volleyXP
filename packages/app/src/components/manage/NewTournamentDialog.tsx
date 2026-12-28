@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, DatePicker, Dialog, Select, Text, TextField } from "@squilp/react";
+import { Button, Dialog, Select, Text } from "@squilp/react";
 import { trpc } from "../../lib/trpc";
 import styles from "./manage.module.css";
+import { basicsInput, basicsReady, blankBasics, TournamentBasicsFields } from "./tournamentBasics";
 import { noVenue, venueOptions } from "./VenueDialog";
 
-const blank = { name: "", first: "", last: "", venue: noVenue };
+const blank = { ...blankBasics, venue: noVenue };
 
 /** The short form that starts a tournament. Everything in it can change later. */
 export function NewTournamentDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -24,15 +25,12 @@ export function NewTournamentDialog({ open, onOpenChange }: { open: boolean; onO
     create.reset();
   };
 
-  const nameError = checked && !form.name.trim() ? "Enter a name." : undefined;
-  const lastError = form.first && form.last && form.last < form.first ? "Choose a day on or after the first day." : checked && form.last && !form.first ? "Choose the first day too." : undefined;
   const submit = async () => {
     setChecked(true);
-    if (!form.name.trim() || create.isPending || (form.last && (!form.first || form.last < form.first))) return;
+    if (!basicsReady(form) || create.isPending) return;
     try {
       const { id } = await create.mutateAsync({
-        name: form.name.trim(),
-        ...(form.first && { startDate: form.first, endDate: form.last || form.first }),
+        ...basicsInput(form),
         ...(form.venue !== noVenue && { locationId: form.venue }),
       });
       close();
@@ -57,11 +55,7 @@ export function NewTournamentDialog({ open, onOpenChange }: { open: boolean; onO
       }
     >
       <form className={styles.fields} noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <TextField label="Name" required value={form.name} onValueChange={(name) => set({ name })} error={nameError} />
-        <div className={styles.pair}>
-          <DatePicker label="First day" value={form.first} onValueChange={(first) => set({ first })} />
-          <DatePicker label="Last day" value={form.last} onValueChange={(last) => set({ last })} error={lastError} />
-        </div>
+        <TournamentBasicsFields value={form} onChange={set} checked={checked} />
         <Select
           label="Venue"
           value={form.venue}
