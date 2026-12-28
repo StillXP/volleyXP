@@ -10,7 +10,13 @@ import { SiteHeader } from '@volleyxp/react';
 <SiteHeader
   places={[{ key: 'tournaments', label: 'Tournaments', href: '/' }]}
   value="tournaments"
-  account={{ name: 'Dana Whitfield', href: '/dashboard' }}
+  account={{
+    name: 'Dana Whitfield',
+    items: [
+      { key: 'tournaments', label: 'Your tournaments', href: '/dashboard' },
+      { key: 'sign-out', label: 'Sign out', onPress: signOut },
+    ],
+  }}
   signInHref="/sign-in"
   onNavigate={router.push}
 />
@@ -24,7 +30,7 @@ import { SiteHeader } from '@volleyxp/react';
 
 ## Anatomy
 
-The name in `heading.lg`, a link to the home page. The places in `label.md`, as tall as the header. Sign in, or a square Avatar that links to the account.
+The name in `heading.lg`, a link to the home page. The places in `label.md`, as tall as the header. Sign in, or a square Avatar that opens the account's Menu.
 
 ## Variants and states
 
@@ -37,7 +43,8 @@ The name in `heading.lg`, a link to the home page. The places in `label.md`, as 
 
 - The places are links in a navigation landmark named Main, and the current one is announced as the current page.
 - The current place has a line as well as a color. In forced colors the line is Highlight.
-- The Avatar's link is named "Your account" with the person's name.
+- The Avatar's button is named "Your account" with the person's name, and opens a Menu: arrow keys move in it, and Escape closes it.
+- Squilp's Menu opens only from a Squilp button, so an Icon button with its icon hidden lies over the Avatar.
 - **Test record:** keyboard and automated checks only so far. Not yet tested with a screen reader.
 
 ## Tokens
@@ -50,11 +57,12 @@ The name in `heading.lg`, a link to the home page. The places in `label.md`, as 
 | --- | --- | --- | --- |
 | `places` | `{ key, label, href }[]` | required | The main places, in order |
 | `value` | string | none | The key of the current place |
-| `account` | `{ name, image?, href }` | none | Who is signed in |
+| `account` | `{ name, image?, items }` | none | Who is signed in, and what their menu has. Each item is a Squilp Menu item |
 | `accountLoading` | boolean | `false` | Hides Sign in and the account until it is known which to show |
 | `signInHref` | string | required | Where Sign in goes |
 | `onNavigate` | `(href) => void` | none | Called in place of following a link, for the app's own routing |
 
 ## Changelog
 
+- The Avatar opens a menu: `account.items` replaces `account.href`.
 - First version, at Alpha.

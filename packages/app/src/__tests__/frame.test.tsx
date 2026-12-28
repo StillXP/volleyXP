@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const h = vi.hoisted(() => ({ push: vi.fn(), pathname: "/", session: { data: null as { user: { name: string } } | null, isPending: false } }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: h.push }), usePathname: () => h.pathname }));
-vi.mock("../lib/auth-client", () => ({ authClient: { useSession: () => h.session } }));
+const h = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), signOut: vi.fn(async () => ({})), clear: vi.fn(), pathname: "/", session: { data: null as { user: { name: string } } | null, isPending: false } }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: h.push, refresh: h.refresh }), usePathname: () => h.pathname }));
+vi.mock("../lib/auth-client", () => ({ authClient: { useSession: () => h.session, signOut: h.signOut } }));
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ clear: h.clear }) }));
 
 import { AppHeader } from "../components/AppHeader";
 import { ManageFrame } from "../components/ManageFrame";
@@ -26,12 +27,38 @@ describe("AppHeader", () => {
     await expectAccessible(container);
   });
 
-  it("leads signed-in people to their dashboard", async () => {
+  const openMenu = async () => {
     h.session.data = { user: { name: "Dana Whitfield" } };
-    render(<AppHeader />);
-    const account = screen.getByRole("link", { name: "Your account, Dana Whitfield" });
-    expect(account.getAttribute("href")).toBe("/dashboard");
+    const view = render(<AppHeader />);
+    await userEvent.click(screen.getByRole("button", { name: "Your account, Dana Whitfield" }));
+    const item = (name: string) => screen.getByRole("menuitem", { name, hidden: true });
+    return { ...view, item };
+  };
+
+  it("leads signed-in people to their dashboard", async () => {
+    const { container, item } = await openMenu();
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    expect(item("Your tournaments").getAttribute("href")).toBe("/dashboard");
+    await userEvent.click(item("Your tournaments"));
+    expect(h.push).toHaveBeenCalledWith("/dashboard");
+    await expectAccessible(container);
+  });
+
+  it("switches between light and dark for Lock In and Squilp, and remembers it", async () => {
+    document.documentElement.dataset.colorMode = "dark";
+    const { item } = await openMenu();
+    await userEvent.click(item("Use light mode"));
+    expect({ ...document.documentElement.dataset }).toMatchObject({ theme: "light", colorMode: "light" });
+    expect(localStorage.getItem("ds-color-mode")).toBe("light");
+    expect(await screen.findByRole("menuitem", { name: "Use dark mode", hidden: true })).toBeTruthy();
+  });
+
+  it("signs out, forgets what was loaded, and goes home", async () => {
+    const { item } = await openMenu();
+    await userEvent.click(item("Sign out"));
+    expect(h.signOut).toHaveBeenCalledOnce();
+    await waitFor(() => expect(h.push).toHaveBeenCalledWith("/"));
+    expect(h.clear).toHaveBeenCalledOnce();
   });
 
   it("shows neither until the session is known", () => {

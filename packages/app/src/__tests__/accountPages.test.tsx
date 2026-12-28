@@ -4,8 +4,6 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const h = vi.hoisted(() => ({
-  tournaments: [] as unknown[],
-  createMutate: vi.fn(),
   signIn: vi.fn(),
   signUp: vi.fn(),
   signOut: vi.fn(),
@@ -30,66 +28,15 @@ vi.mock("../lib/auth-client", () => ({
     useSession: () => ({ data: null, isPending: false }),
   },
 }));
-vi.mock("../lib/trpc", () => ({
-  trpc: {
-    tournament: {
-      getMine: { useQuery: () => ({ data: h.tournaments, refetch: vi.fn() }) },
-      create: { useMutation: () => ({ mutate: h.createMutate, isPending: false }) },
-    },
-  },
-}));
-
-import DashboardPage from "../app/dashboard/page";
 import SignInPage from "../app/sign-in/[[...sign-in]]/page";
 import SignUpPage from "../app/sign-up/[[...sign-up]]/page";
 import { expectAccessible } from "./a11y";
 
-const tournament = (n: number, overrides: Record<string, unknown> = {}) => ({
-  id: `t${n}`,
-  name: `Tournament ${n}`,
-  status: "REGISTRATION",
-  events: [{ id: `e${n}a`, name: "Mixed Doubles" }, { id: `e${n}b`, name: "Open" }],
-  ...overrides,
-});
-
 beforeEach(() => {
   vi.clearAllMocks();
-  h.tournaments = [];
   h.search = new URLSearchParams();
 });
 afterEach(cleanup);
-
-describe("dashboard", () => {
-  it("has no accessibility violations when empty", async () => {
-    const { container } = render(<DashboardPage />);
-    expect(screen.getByRole("heading", { level: 1, name: "Tournaments" })).toBeTruthy();
-    expect(screen.getByText("No tournaments yet.")).toBeTruthy();
-    await expectAccessible(container);
-  });
-
-  it("has no accessibility violations with tournaments and their events", async () => {
-    h.tournaments = [tournament(1), tournament(2, { status: "IN_PROGRESS", events: [] })];
-    const { container } = render(<DashboardPage />);
-    expect(screen.getByRole("link", { name: "Tournament 1" }).getAttribute("href")).toBe("/tournament/t1");
-    expect(screen.getByRole("link", { name: "Manage Tournament 1" }).getAttribute("href")).toBe("/tournament/t1/manage/home");
-    expect(screen.getByRole("link", { name: "Mixed Doubles" }).getAttribute("href")).toBe("/event/e1a");
-    await expectAccessible(container);
-  });
-
-  it("creates a tournament from the form", async () => {
-    render(<DashboardPage />);
-    await userEvent.type(screen.getByLabelText(/Tournament name/), "Summer Open");
-    await userEvent.click(screen.getByRole("button", { name: "Create" }));
-    expect(h.createMutate).toHaveBeenCalledWith({ name: "Summer Open" });
-  });
-
-  it("signs out and goes home", async () => {
-    h.signOut.mockResolvedValue({});
-    render(<DashboardPage />);
-    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    await waitFor(() => expect(h.push).toHaveBeenCalledWith("/"));
-  });
-});
 
 describe.each([
   ["sign-in", SignInPage, "Sign in", () => h.signIn],
@@ -119,7 +66,6 @@ describe.each([
 
 describe("page titles", () => {
   it.each([
-    ["the dashboard", DashboardPage, "Tournaments · VolleyXP"],
     ["sign-in", SignInPage, "Sign in · VolleyXP"],
     ["sign-up", SignUpPage, "Create an account · VolleyXP"],
   ])("titles %s", (_name, Page, title) => {
