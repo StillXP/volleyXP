@@ -13,7 +13,7 @@ export const eventHref = (eventId: string, stageId?: string) => `/event/${eventI
 
 interface Props {
   tournament: { id: string; name: string; owner: { name: string }; events: EventPlace[] };
-  /** The page showing: "home", "matches", or the id of an event or of one of its stages. */
+  /** The page showing: "home", "matches", "teams", or the id of an event or of one of its stages. */
   value: string;
   children: React.ReactNode;
 }
@@ -36,6 +36,7 @@ export function TournamentFrame({ tournament: t, value, children }: Props) {
   const pages: Record<string, { title: string; back: string; path: string }> = {
     home: { title: t.name, back: "/", path: home },
     matches: { title: "Matches", back: home, path: `${home}/matches` },
+    teams: { title: "Teams", back: home, path: `${home}/teams` },
     ...Object.fromEntries(
       t.events.flatMap((e) => [
         [e.id, { title: e.name, back: home, path: eventHref(e.id) }],
@@ -49,11 +50,11 @@ export function TournamentFrame({ tournament: t, value, children }: Props) {
     e.pages.length === 0
       ? place(e.id, e.name, eventHref(e.id))
       : { key: `event-${e.id}`, label: e.name, items: [place(e.id, "Overview", eventHref(e.id)), ...e.pages.map((p) => place(p.id, p.name, eventHref(e.id, p.id)))] };
-  // Teams joins when it is built.
   const items: SideNavigationItem[] = [
     { ...place("home", "Tournament Home", home), icon: "favorite" },
     ...(t.events.length > 0 ? [{ key: "events", label: "Events", icon: "date" as const, items: t.events.map((e) => event(e)) }] : []),
     { ...place("matches", "Matches", `${home}/matches`), icon: "time" },
+    { ...place("teams", "Teams", `${home}/teams`), icon: "team" },
   ];
   return (
     <div className={styles.frame} data-manage-frame>

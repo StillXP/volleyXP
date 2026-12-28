@@ -1,5 +1,5 @@
 import { Avatar, theme, useColors } from '@squilp/react-native';
-import type { TeamIdentityProps as SharedTeamIdentityProps, TeamIdentitySize } from '@volleyxp/core';
+import { crestWords, type TeamIdentityProps as SharedTeamIdentityProps, type TeamIdentitySize } from '@volleyxp/core';
 import { Linking, Pressable, Text as NativeText, View, type ViewStyle } from 'react-native';
 
 export type TeamIdentityProps = SharedTeamIdentityProps;
@@ -23,7 +23,7 @@ export function TeamIdentity({ name, crest, detail, size = 'md', href, onPress }
   });
   const body = (
     <>
-      <Avatar name={name} src={crest} size={size} shape="square" decorative />
+      <Avatar name={crestWords(name)} src={crest} size={size} shape="square" decorative />
       <View style={{ flexShrink: 1 }}>
         <NativeText style={[nameStyle[size], { color: colors.textDefault }]} numberOfLines={1} ellipsizeMode="tail">
           {name}

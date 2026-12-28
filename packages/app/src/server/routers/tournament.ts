@@ -5,6 +5,7 @@ import { assertLocationOwner, assertTournamentOwner } from "../ownership";
 import { formattedTextMaxLength } from "@volleyxp/core";
 import { loadHome } from "../tournamentHome";
 import { loadMatches } from "../tournamentMatches";
+import { loadTeams } from "../tournamentTeams";
 import { assertDates, day, loadManaged, tournamentName, updateInput, updateTournament } from "../tournamentManage";
 import { fromDay } from "../../lib/days";
 import { addCourts, addCourtsInput, courtPlanInput, lockTournament, moveToVenue, saveCourtPlan } from "../tournamentCourts";
@@ -72,6 +73,9 @@ export const tournamentRouter = router({
 
   // Every match in it, for its Matches page.
   getMatches: publicProcedure.input(z.object({ id: z.string() })).query(({ ctx, input }) => loadMatches(ctx.prisma, input.id)),
+
+  // Every team in it, for its Teams page.
+  getTeams: publicProcedure.input(z.object({ id: z.string() })).query(({ ctx, input }) => loadTeams(ctx.prisma, input.id)),
 
   // What the organizer's own pages show, which nobody else can open.
   getManaged: protectedProcedure

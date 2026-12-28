@@ -15,6 +15,7 @@
 .facts,
 .matches,
 .places,
+.teams,
 .links {
   margin: 0;
   padding: 0;
@@ -106,6 +107,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
   gap: var(--squilp-space-stack-md);
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--squilp-space-stack-md) var(--squilp-space-8);
 }
 
 /* As tall as the winner's badge, so the teams line up. */

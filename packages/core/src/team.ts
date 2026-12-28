@@ -23,3 +23,6 @@ export interface TeamIdentityProps {
   /** Called when the team is pressed. Without href, the crest and name are one button. */
   onPress?: () => void;
 }
+
+/** The words a crest takes its initials from: "Novak Bell" for "Novak/Bell", and "Kim Lopez" for "Kim/Lopez +4". */
+export const crestWords = (name: string) => name.replace(/ \+\d+$/, '').replace(/\//g, ' ').trim() || name;
