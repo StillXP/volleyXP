@@ -237,6 +237,13 @@ describe("a bracket's page", () => {
 });
 
 describe("either page", () => {
+  it("gives a bracket the full width, and centers pools", () => {
+    const { container, unmount } = showStage("g");
+    expect(container.querySelector("[data-full-width]")).not.toBeNull();
+    unmount();
+    expect(showStage("p").container.querySelector("[data-full-width]")).toBeNull();
+  });
+
   it("says when a stage has no matches, and the way back", async () => {
     showStage("s");
     expect(screen.getByText("No matches yet")).toBeTruthy();
