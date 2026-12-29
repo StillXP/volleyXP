@@ -76,7 +76,8 @@ export function PoolSheet({ teams, matches, caption, hideCaption, onMatchPress, 
       key: `vs-${opponent.teamId}`,
       header: opponent.name,
       value: (row: PoolSheetRow) => row.cells[index]!.text,
-      cell: (row: PoolSheetRow) => <Result cell={row.cells[index]!} onMatchPress={onMatchPress} />,
+      // A phone card has no line for the team against itself (0154).
+      cell: (row: PoolSheetRow) => (compact && row.cells[index]!.outcome === 'self' ? null : <Result cell={row.cells[index]!} onMatchPress={onMatchPress} />),
     })),
   ];
   const table = <DataTable caption={caption} hideCaption={hideCaption} columns={columns} rows={rows} rowKey={(row) => row.teamId} manual />;

@@ -30,7 +30,7 @@ New (0146). Stories: VolleyXP/Pool sheet (One set matches, Set scores, In progre
 - [ ] Set scores: a longer match is read as sets, such as "won against Block Party, 2 sets to 1". A forfeit says "by forfeit".
 - [ ] In progress: a live match says "live" and its score; an upcoming one says "upcoming" with its court and time; one without a time says "not scheduled".
 - [ ] Pressable matches: each result is a button with the same sentence, Tab reaches each in turn, and Enter or Space opens it. A team's own cell is not a stop.
-- [ ] Phone: each team is a card, its name read first, then each opponent's name and the result. On the web there is no line for the team itself. On iOS and Android, note how the team's own empty line reads until the next Squilp release removes it.
+- [ ] Phone: each team is a card, its name read first, then each opponent's name and the result. There is no line for the team itself.
 - [ ] iOS and Android: each team's name is read with its seed, and each result as the same sentence; pressable ones are buttons.
 - [ ] A win and a loss are clear without color, by the check or cross and the words, in light, dark and high contrast.
 - [ ] Text scaling: at 200% browser zoom and at the largest Dynamic Type and font scale, results stay readable and nothing is cut off.
@@ -60,6 +60,18 @@ New (0150), web only. Stories: VolleyXP/Formatted text and VolleyXP/Formatted te
 - [ ] On the tournament page: after Save or Cancel, focus goes to the About heading and it is read.
 - [ ] Text scaling: at 200% browser zoom the toolbar wraps and nothing is cut off.
 
+## Site header
+
+Web only. Stories: VolleyXP/Site header (Signed out, Signed in, Account loading, Phone).
+
+- [ ] The name is a link to the home page. The places are links in a navigation landmark named "Main", and the one you are in is announced as the current page.
+- [ ] Signed out: "Sign in" is a link. While the account loads, neither Sign in nor an account is announced.
+- [ ] Signed in: "Your account" with the person's name, "button" and "collapsed", once. The picture is not announced on its own.
+- [ ] Opening it: the menu has the same name. Arrow keys move, Enter follows an item, and Escape closes it and returns focus to the button.
+- [ ] Phone: "Open menu" is a button. It opens a dialog named "VolleyXP" with the places; focus moves into it, and closing it returns focus to the button.
+- [ ] The current place is clear without color, by its line, in light, dark and high contrast.
+- [ ] Text scaling: at 200% browser zoom nothing is cut off, and at 400% the phone layout shows.
+
 ## Recording the results
 
-Write the dates in the Accessibility section of [Bracket](components/bracket.md), [Pool sheet](components/pool-sheet.md) [Standings table](components/standings-table.md) or [Formatted text](components/formatted-text.md). Anything that fails: open an issue with the component, platform, technology, what was said and what should have been said.
+Write the dates in the Accessibility section of [Bracket](components/bracket.md), [Pool sheet](components/pool-sheet.md), [Standings table](components/standings-table.md), [Formatted text](components/formatted-text.md) or [Site header](components/site-header.md). Anything that fails: open an issue with the component, platform, technology, what was said and what should have been said.
