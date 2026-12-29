@@ -16,10 +16,9 @@ export const useColorMode = () => useSyncExternalStore(subscribe, read, () => "l
 
 /** Switches the whole site, and remembers it on this device. */
 export function setColorMode(mode: ColorMode) {
-  // Lock In's pages read data-theme, and Squilp's data-color-mode.
-  document.documentElement.dataset.theme = mode;
   document.documentElement.dataset.colorMode = mode;
   try {
+    // An old name, kept so that nobody's choice is lost.
     localStorage.setItem("ds-color-mode", mode);
   } catch {
     // Storage can be turned off. The mode then lasts until the page is loaded again.

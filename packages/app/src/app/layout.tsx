@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
-import '@lockin/tokens/css/themes/arena'
-import '@lockin/react/styles.css'
 import '@squilp/tokens/tokens.css'
 import '@squilp/react/styles.css'
 import '@volleyxp/react/styles.css'
+import './fonts.css'
 import './globals.css'
 import { TRPCProvider } from '../lib/TRPCProvider'
 import { AppHeader } from '../components/AppHeader'
@@ -13,9 +12,9 @@ export const metadata: Metadata = {
   description: 'Run volleyball tournaments with live brackets',
 }
 
-// Applies the saved color mode before first paint to avoid a theme flash. Lock In
-// follows the device by itself when none is saved; Squilp needs it set.
-const colorModeScript = `(function(){var r=document.documentElement,m;try{m=localStorage.getItem('ds-color-mode')}catch(e){}if(m==='light'||m==='dark'){r.dataset.theme=r.dataset.colorMode=m;return}var q=matchMedia('(prefers-color-scheme: dark)'),s=function(){if(!r.dataset.theme)r.dataset.colorMode=q.matches?'dark':'light'};s();q.addEventListener('change',s)})()`
+// Applies the saved color mode before first paint to avoid a theme flash. With none saved
+// it follows the device, also when that changes.
+const colorModeScript = `(function(){var q=matchMedia('(prefers-color-scheme: dark)'),s=function(){var m;try{m=localStorage.getItem('ds-color-mode')}catch(e){}document.documentElement.dataset.colorMode=m==='light'||m==='dark'?m:q.matches?'dark':'light'};s();q.addEventListener('change',s)})()`
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
