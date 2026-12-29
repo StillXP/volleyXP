@@ -60,7 +60,7 @@ export function EventStage({ stage: s, event: e }: { stage: EventPageStage; even
   const teams = new Set(s.data.matches.flatMap((m) => [m.team1Id, m.team2Id]).filter(Boolean)).size;
   const shape = stageShape(s, e, planOf(e).get(s.id)!);
   return (
-    <div className={home.page}>
+    <div className={home.page} data-full-width={isPools(s.type) ? undefined : ""}>
       <div className={home.header}>
         <div className={home.wideHeader}>
           <Breadcrumbs items={[step(t.name, `/tournament/${t.id}`), step(e.name, eventHref(e.id)), { label: s.name, siblings }]} />

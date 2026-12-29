@@ -106,7 +106,7 @@ export function StagePage({ stages, current, entrants, rules, days, states, data
   const parents = plans.get(current)!.parents;
   const goesTo = [...new Set(stage.next.map((l) => l.to))];
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-full-width={isPools(stage.type) ? undefined : ""}>
       <div className={styles.top}>
         <div className={styles.back}><Button variant="tertiary" iconStart="back" onPress={onBack}>Back to format</Button></div>
         {stages.length > 1 ? <div ref={pick} className={styles.pick}><Select label="Stage" value={current} options={stageOptions(stages, plans, states, days)} onValueChange={(key) => { if (key !== current) onStage(key, "dropdown"); }} /></div> : null}
