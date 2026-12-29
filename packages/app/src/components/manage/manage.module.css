@@ -29,7 +29,7 @@
 }
 
 /* On a phone the note goes under both, with the whole width to itself. */
-@media (max-width: 39.99rem) {
+@media (width < 40rem) {
   .titleRow:has(> .titleAction) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -54,6 +54,7 @@
 /* Two fields side by side, or one over the other when there is no room. */
 .pair {
   display: grid;
+  /* eslint-disable-next-line squilp/css-values -- The smallest a column gets. To settle with Squilp's 0172. */
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: var(--squilp-space-inline-md);
   align-items: start;
@@ -67,6 +68,7 @@
 }
 
 .picker > :first-child {
+  /* eslint-disable-next-line squilp/css-values -- The smallest a column gets. To settle with Squilp's 0172. */
   flex: 1 1 15rem;
 }
 
@@ -141,8 +143,8 @@
 
 .spoken {
   position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
+  inline-size: var(--squilp-border-width-thin);
+  block-size: var(--squilp-border-width-thin);
   overflow: hidden;
   clip-path: inset(50%);
 }
@@ -164,6 +166,7 @@
 
 .image {
   inline-size: 100%;
+  /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
   max-inline-size: 24rem;
   aspect-ratio: 2 / 1;
   object-fit: cover;

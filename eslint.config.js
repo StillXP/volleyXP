@@ -4,10 +4,10 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import ts from 'typescript-eslint';
 import { cssModuleRules } from './lint/css-values.js';
 
-// The rules Squilp's repo uses, for the code built on Squilp. The web app
-// joins when it has moved onto it.
+// The rules Squilp's repo uses, for the code built on Squilp. The web app's CSS
+// Modules are checked too, but not its code yet.
 export default defineConfig([
-  globalIgnores(['packages/app/', 'scripts/', '.agents/', '**/dist/', '**/.expo/', '**/storybook-static/', '**/expo-env.d.ts', '**/.rnstorybook/storybook.requires.ts']),
+  globalIgnores(['packages/app/**/*.{js,mjs,ts,tsx}', '**/.next/', 'scripts/', '.agents/', '**/dist/', '**/.expo/', '**/storybook-static/', '**/expo-env.d.ts', '**/.rnstorybook/storybook.requires.ts']),
   { files: ['**/*.{js,mjs,ts,tsx}'], extends: [js.configs.recommended, ts.configs.recommended] },
   {
     plugins: { '@eslint-community/eslint-comments': comments },

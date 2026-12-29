@@ -6,6 +6,7 @@
   position: relative;
   overflow: hidden;
   block-size: 100%;
+  /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
   min-block-size: 20rem;
   background-color: var(--squilp-color-background-page);
   cursor: grab;
@@ -35,7 +36,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .world[data-smooth] {
-    transition: transform var(--squilp-motion-duration-normal, 200ms) ease;
+    /* eslint-disable-next-line squilp/css-values -- Eases both ways, which no Squilp easing does. To settle. */
+    transition: transform var(--squilp-motion-duration-normal) ease;
   }
 }
 
@@ -69,6 +71,7 @@
 
 .label,
 .from {
+  /* eslint-disable-next-line squilp/css-values -- Sized to the label, tighter than the spacing scale. To settle. */
   padding: 0.1875rem 0.5625rem;
   border: var(--squilp-border-width-thin) solid var(--squilp-color-border-strong);
   border-radius: var(--squilp-radius-pill);
@@ -113,6 +116,7 @@
 }
 
 .percent {
+  /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
   min-inline-size: 2.5rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -124,6 +128,7 @@
 }
 
 /* A stage's card */
+/* eslint-disable squilp/css-values -- These sizes match the sums in StageCard.tsx and bracketDrawing.ts, which place the cards before they are drawn. */
 .card {
   box-sizing: border-box;
   padding: 1rem;
@@ -312,8 +317,8 @@ p.row {
 
 .hidden {
   position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
+  inline-size: var(--squilp-border-width-thin);
+  block-size: var(--squilp-border-width-thin);
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -522,6 +527,8 @@ table.pool thead th:not(:first-child) {
   font-weight: var(--squilp-font-weight-semibold);
 }
 
+/* eslint-enable squilp/css-values -- Checked again from here. */
+
 /* The list a phone shows */
 .list,
 .step {
@@ -573,7 +580,7 @@ table.pool thead th:not(:first-child) {
   flex-direction: column;
   gap: var(--squilp-space-stack-sm);
   box-sizing: border-box;
-  inline-size: min(100%, 17.5rem);
+  inline-size: min(100%, var(--squilp-size-card-sm));
   padding: var(--squilp-space-inset-md);
   border: var(--squilp-border-width-thick) dashed var(--squilp-color-border-accent);
   border-radius: var(--squilp-radius-container);
@@ -595,6 +602,7 @@ table.pool thead th:not(:first-child) {
 
   .panel {
     box-sizing: border-box;
+    /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
     flex: 0 0 clamp(21rem, 28vw, 25rem);
     overflow-y: auto;
     padding: var(--squilp-space-inset-lg);

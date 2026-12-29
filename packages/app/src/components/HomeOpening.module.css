@@ -81,14 +81,17 @@
 
 @media (min-width: 40rem) {
   .intro {
+    /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
     max-inline-size: 45rem;
   }
 
   /* The display style, where there is room for it. */
   .intro h1 {
+    /* eslint-disable squilp/css-values -- The display text style, which a class can't add at one size class only. */
     font-size: var(--squilp-font-size-900);
     line-height: var(--squilp-line-height-800);
     letter-spacing: var(--squilp-letter-spacing-100);
+    /* eslint-enable squilp/css-values -- Checked again from here. */
   }
 
   .actions {
@@ -103,6 +106,7 @@
   .bracket {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: calc(2 * var(--join));
+    /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
     max-inline-size: 45rem;
   }
 
@@ -139,6 +143,7 @@
   }
 }
 
+/* eslint-disable-next-line squilp/css-values -- Where this layout needs more room, not a size class. To settle with Squilp's 0172. */
 @media (min-width: 60rem) {
   .points {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -146,8 +151,10 @@
   }
 }
 
+/* eslint-disable-next-line squilp/css-values -- Where this layout needs more room, not a size class. To settle with Squilp's 0172. */
 @media (min-width: 72rem) {
   .opening {
+    /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
     grid-template-columns: minmax(0, 1fr) minmax(0, 41.5rem);
     align-items: center;
     padding-block-start: var(--squilp-space-inset-md);

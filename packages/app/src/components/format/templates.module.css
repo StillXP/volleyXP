@@ -12,6 +12,7 @@
 }
 
 .go {
+  /* eslint-disable-next-line squilp/css-values -- The field's label, whose text style it has. */
   padding-block-start: calc(1lh + var(--squilp-space-stack-xs)); /* the field's label, whose text style it has */
 }
 

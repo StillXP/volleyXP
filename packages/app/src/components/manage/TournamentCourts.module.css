@@ -74,7 +74,7 @@
 }
 
 /* On a phone each court is a card, with a line for each event. */
-@media (max-width: 39.99rem) {
+@media (width < 40rem) {
   .region {
     overflow: visible;
     border: 0;
