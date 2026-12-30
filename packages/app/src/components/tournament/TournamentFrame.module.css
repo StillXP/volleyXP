@@ -33,7 +33,7 @@
 
   .content {
     padding-block: var(--squilp-space-inset-md);
-    padding-inline: var(--page-inset-start) var(--page-inset-end);
+    padding-inline: var(--squilp-space-inset-lg) var(--page-inset-end);
   }
 
   /* A bracket needs the room. */
