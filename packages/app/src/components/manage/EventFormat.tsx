@@ -39,7 +39,7 @@ export function EventFormat() {
   // The canvas has no room for a title, so it is only spoken there.
   const title = <div className={styles.spoken}><Heading level={2} size="sm">Format</Heading></div>;
   if (!format.data) {
-    return <div className={styles.message}>{title}<Text color={format.error ? "danger" : "muted"}>{format.error ? "The format couldn’t be loaded. Check your connection and try again." : "Loading the format…"}</Text></div>;
+    return <div className={`${styles.message} ${styles.overCanvas}`}>{title}<Text color={format.error ? "danger" : "muted"}>{format.error ? "The format couldn’t be loaded. Check your connection and try again." : "Loading the format…"}</Text></div>;
   }
   const { rules } = format.data;
   const shown: SizedFormat = edited ?? format.data;

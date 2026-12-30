@@ -237,7 +237,7 @@ describe("a bracket's page", () => {
 });
 
 describe("either page", () => {
-  it("gives a bracket the full width, and centers pools", () => {
+  it("gives a bracket the full width, and not pools", () => {
     const { container, unmount } = showStage("g");
     expect(container.querySelector("[data-full-width]")).not.toBeNull();
     unmount();
