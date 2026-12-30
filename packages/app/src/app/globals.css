@@ -15,6 +15,22 @@
   color-scheme: dark;
 }
 
+/*
+ * How wide pages get (Squilp's 0172). Beside a sidebar, everything starts right after it.
+ * A page without one centers its content on the window.
+ */
+:root {
+  /* Become layout.width.form and layout.width.sidebar once a Squilp release has them. */
+  --page-form: 40rem;
+  --page-sidebar: 16rem;
+
+  /* The space beside content on a page without a sidebar. */
+  --page-inset: max(var(--squilp-space-inset-lg), calc((100% - var(--squilp-layout-width-content)) / 2));
+
+  /* The space after content beside a sidebar: what is left past the widest content gets. */
+  --page-inset-end: max(var(--squilp-space-inset-lg), calc(100% - var(--squilp-layout-width-content) - var(--squilp-space-inset-lg)));
+}
+
 html {
   overflow-x: hidden;
 }

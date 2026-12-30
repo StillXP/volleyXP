@@ -17,7 +17,7 @@
 @media (min-width: 64rem) {
   .frame {
     display: grid;
-    grid-template-columns: 16rem minmax(0, 1fr);
+    grid-template-columns: var(--page-sidebar) minmax(0, 1fr);
     min-block-size: calc(100dvh - var(--squilp-space-16));
   }
 
@@ -32,6 +32,12 @@
   }
 
   .content {
-    padding: var(--squilp-space-inset-md) var(--squilp-space-inset-lg);
+    padding-block: var(--squilp-space-inset-md);
+    padding-inline: var(--squilp-space-inset-lg) var(--page-inset-end);
+  }
+
+  /* A bracket needs the room. */
+  .content:has([data-full-width]) {
+    padding-inline: var(--squilp-space-inset-lg);
   }
 }

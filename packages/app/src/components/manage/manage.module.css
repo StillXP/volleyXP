@@ -2,14 +2,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--squilp-space-stack-lg);
-  max-inline-size: 40rem;
+  max-inline-size: var(--page-form);
 }
 
 .wide {
   display: flex;
   flex-direction: column;
   gap: var(--squilp-space-stack-lg);
-  max-inline-size: 54rem;
 }
 
 .heading {
@@ -152,9 +151,21 @@
   display: flex;
   flex-direction: column;
   gap: var(--squilp-space-stack-md);
-  max-inline-size: 40rem;
+  max-inline-size: var(--page-form);
+  padding-block: var(--squilp-space-16);
+}
+
+/* On a page of its own, with no sidebar to start from. */
+.alone {
   margin-inline: auto;
-  padding: var(--squilp-space-16) var(--squilp-space-inset-md);
+  padding-inline: var(--squilp-space-inset-md);
+}
+
+/* In place of the canvas, whose space has no padding beside the sidebar. */
+@media (min-width: 64rem) {
+  .overCanvas {
+    padding-inline: var(--squilp-space-inset-lg);
+  }
 }
 
 .imageField {
