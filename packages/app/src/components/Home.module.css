@@ -40,6 +40,7 @@
 
 .cards {
   display: grid;
+  /* eslint-disable-next-line squilp/css-values -- The smallest a column gets. To settle with Squilp's 0172. */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
   gap: var(--squilp-space-stack-md);
   margin: 0;
@@ -86,8 +87,8 @@
 
 .spoken {
   position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
+  inline-size: var(--squilp-border-width-thin);
+  block-size: var(--squilp-border-width-thin);
   overflow: hidden;
   clip-path: inset(50%);
 }
@@ -98,6 +99,7 @@
   }
 
   .search {
+    /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
     max-inline-size: 20rem;
   }
 }

@@ -75,6 +75,7 @@
 }
 
 .event > .eventText {
+  /* eslint-disable-next-line squilp/css-values -- The smallest a column gets. To settle with Squilp's 0172. */
   flex: 1 1 18rem;
 }
 
@@ -98,6 +99,7 @@
 /* The short ids sit on the cards' edges, so the list leaves them room at its start. */
 .matches {
   display: grid;
+  /* eslint-disable-next-line squilp/css-values -- The smallest a column gets. To settle with Squilp's 0172. */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   gap: var(--squilp-space-stack-lg) var(--squilp-space-8);
   padding-inline-start: var(--squilp-space-3);
@@ -105,12 +107,14 @@
 
 .places {
   display: grid;
+  /* eslint-disable-next-line squilp/css-values -- The smallest a column gets. To settle with Squilp's 0172. */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
   gap: var(--squilp-space-stack-md);
 }
 
 .teams {
   display: grid;
+  /* eslint-disable-next-line squilp/css-values -- The smallest a column gets. To settle with Squilp's 0172. */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   gap: var(--squilp-space-stack-md) var(--squilp-space-8);
 }
@@ -129,7 +133,7 @@
   gap: var(--squilp-space-stack-md);
 }
 
-@media (max-width: 39.99rem) {
+@media (width < 40rem) {
   .wideOnly {
     display: none;
   }
@@ -153,6 +157,7 @@
 
 .columns {
   display: grid;
+  /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
   grid-template-columns: minmax(0, 1fr) 20rem;
   align-items: start;
   gap: var(--squilp-space-stack-lg);

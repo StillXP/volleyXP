@@ -16,6 +16,7 @@
 
 /* Reads down one column, then the next. */
 .teams {
+  /* eslint-disable-next-line squilp/css-values -- The smallest a column gets. To settle with Squilp's 0172. */
   columns: 14rem;
   column-gap: var(--squilp-space-inline-md);
   margin: 0;

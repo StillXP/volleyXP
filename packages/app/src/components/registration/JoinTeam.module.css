@@ -11,6 +11,7 @@
 
 .card {
   inline-size: 100%;
+  /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
   max-inline-size: 28rem;
 }
 

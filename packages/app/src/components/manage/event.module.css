@@ -91,6 +91,7 @@
 }
 
 .tools > :first-child {
+  /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
   flex: 0 1 20rem;
 }
 
@@ -103,11 +104,12 @@
 }
 
 .seed {
+  /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
   max-inline-size: 6rem;
 }
 
 /* Where Data table shows rows as cards, it puts a row's checkbox over its first line. */
-@media (max-width: 63.99rem) {
+@media (width < 64rem) {
   .place {
     padding-inline-end: var(--squilp-size-control-md);
   }
@@ -138,6 +140,7 @@
 
 @media (min-width: 64rem) {
   .prize {
+    /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
     grid-template-columns: 6rem 7rem 1fr 1fr auto;
     padding: 0;
     border: 0;

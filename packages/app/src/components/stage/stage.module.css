@@ -45,6 +45,7 @@
 }
 
 .pick {
+  /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
   max-inline-size: 20rem;
 }
 
@@ -77,6 +78,7 @@
 
 /* Long lists read down one column, then the next. */
 .teams {
+  /* eslint-disable-next-line squilp/css-values -- The smallest a column gets. To settle with Squilp's 0172. */
   columns: 16rem;
   margin: 0;
   padding: 0;
@@ -90,6 +92,7 @@
 
 .matches {
   display: grid;
+  /* eslint-disable-next-line squilp/css-values -- The smallest a column gets. To settle with Squilp's 0172. */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: var(--squilp-space-stack-lg) var(--squilp-space-inline-md);
   margin: 0;
@@ -134,9 +137,11 @@
 }
 
 /* Wide enough for a pool’s standings, which stay a table from 40rem, beside two of its matches. */
+/* eslint-disable-next-line squilp/css-values -- Where this layout needs more room, not a size class. To settle with Squilp's 0172. */
 @media (min-width: 100rem) {
   .pool {
     display: grid;
+    /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
     grid-template-columns: minmax(40.5rem, 1fr) minmax(0, 1fr);
     align-items: start;
   }
@@ -175,10 +180,12 @@
 .sets,
 .courts {
   display: grid;
+  /* eslint-disable-next-line squilp/css-values -- The smallest a column gets. To settle with Squilp's 0172. */
   grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
   gap: var(--squilp-space-stack-sm) var(--squilp-space-inline-sm);
 }
 
 .courts {
+  /* eslint-disable-next-line squilp/css-values -- The smallest a column gets. To settle with Squilp's 0172. */
   grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
 }

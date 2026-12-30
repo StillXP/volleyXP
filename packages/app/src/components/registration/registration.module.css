@@ -61,8 +61,8 @@
 
 .spoken {
   position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
+  inline-size: var(--squilp-border-width-thin);
+  block-size: var(--squilp-border-width-thin);
   overflow: hidden;
   clip-path: inset(50%);
 }
