@@ -39,8 +39,8 @@ describe('PoolSheet', () => {
   test('on a phone, shows each team as a card of its matches', async () => {
     dimensions.mockReturnValue({ width: 375, height: 800, scale: 2, fontScale: 1 });
     await render(<PoolSheet caption="Pool A sheet" teams={teams} matches={matches} />);
-    // Sandstorm names its own card, and labels a cell in each of the three cards.
-    expect(screen.getAllByText('Sandstorm')).toHaveLength(4);
+    // Sandstorm names its own card, and labels a cell in the other two, but not one against itself.
+    expect(screen.getAllByText('Sandstorm')).toHaveLength(3);
   });
 
   // Pools run from 2 to 8 teams. Every pair plays once.
