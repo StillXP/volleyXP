@@ -27,6 +27,17 @@ pnpm type-check && pnpm lint && pnpm test
 
 The first `pnpm test` needs Chromium for the stories: `pnpm --filter @volleyxp/storybook exec playwright install chromium`.
 
+## Sample tournaments
+
+With the web app running, this adds eleven tournaments that are live, coming up or over, from 7 teams to a 32-team bracket, run by a sample organizer. Dates follow today's.
+
+```sh
+pnpm mock               # add them to http://localhost:3000
+pnpm mock --remove      # take them away again
+```
+
+Sign in as `mock-organizer@example.com`, password `mock-organizer-1`, to see them as their organizer. Any site that isn't on your computer needs `VOLLEYXP_URL`, an account of your own in `MOCK_EMAIL` and `MOCK_PASSWORD`, and `--yes`. Only tournaments the script made are removed.
+
 ## With a local Squilp
 
 While a change needs Squilp work that is not on npm yet, use a Squilp clone beside this one, at `../squilp` or wherever `SQUILP_PATH` says (Squilp's 0151):

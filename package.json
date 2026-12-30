@@ -11,6 +11,7 @@
     "storybook:ui": "pnpm --filter @volleyxp/storybook dev",
     "storybook:native": "pnpm --filter @volleyxp/storybook-native dev",
     "lint": "eslint . --max-warnings 0",
+    "mock": "node scripts/mock-tournaments.mjs",
     "squilp:local": "node scripts/squilp.mjs local",
     "squilp:npm": "node scripts/squilp.mjs npm",
     "squilp:status": "node scripts/squilp.mjs status"
