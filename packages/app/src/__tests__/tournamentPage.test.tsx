@@ -4,12 +4,12 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type { HomeEvent, HomeTournament } from "../lib/tournamentText";
 
-const h = vi.hoisted(() => ({ userId: null as string | null, wide: true, tournament: undefined as unknown, push: vi.fn() }));
+const h = vi.hoisted(() => ({ userId: null as string | null, wide: true, monitor: false, tournament: undefined as unknown, push: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "t1" }), useRouter: () => ({ push: h.push }) }));
 vi.mock("../lib/auth-client", () => ({ authClient: { useSession: () => ({ data: h.userId ? { user: { id: h.userId } } : null, isPending: false }) } }));
 vi.mock("../lib/trpc", () => ({ trpc: { tournament: { getById: { useQuery: () => ({ data: h.tournament, isLoading: false }) } } } }));
-vi.mock("../lib/useWide", () => ({ useWide: () => h.wide }));
+vi.mock("../lib/useWide", () => ({ useWide: (from?: string) => (from === "96rem" ? h.monitor : h.wide) }));
 
 import TournamentPage from "../app/tournament/[id]/page";
 import { expectAccessible } from "./a11y";
@@ -32,7 +32,7 @@ const live = (n: number, eventId: string, seed: number) => ({
   card: { shortId: `W${n}`, status: "live" as const, team1: { name: `A${n}`, placeholder: false, winner: false, setScores: [21, 12], totalSets: 1 }, team2: { name: `B${n}`, placeholder: false, winner: false, setScores: [18, 9], totalSets: 0 } },
 });
 
-beforeEach(() => { h.userId = null; h.wide = true; h.push.mockClear(); });
+beforeEach(() => { h.userId = null; h.wide = true; h.monitor = false; h.push.mockClear(); });
 afterEach(cleanup);
 
 describe("before a tournament", () => {
@@ -88,6 +88,13 @@ describe("during a tournament", () => {
     expect(card("Event 3").getByText("Won by Net Gains · 5 teams")).toBeTruthy();
     // Registering is for before it starts.
     expect(screen.queryByRole("button", { name: "Register" })).toBeNull();
+    await expectAccessible(container);
+  });
+
+  it("moves what is next to the side on a monitor", async () => {
+    h.monitor = true;
+    const { container } = show({ ...now, streams: [], location: null });
+    expect(titles()).toEqual(["Playing now", "Events", "About", "Up next"]);
     await expectAccessible(container);
   });
 

@@ -6,10 +6,10 @@ import type { EventPage, EventPageStage } from "../lib/eventPage";
 
 type StageMatch = EventPageStage["data"]["matches"][number];
 
-const h = vi.hoisted(() => ({ userId: null as string | null, wide: true, stageId: "g", event: undefined as unknown, loading: false, push: vi.fn(), options: undefined as undefined | { refetchInterval: (query: { state: { data: unknown } }) => number | false } }));
+const h = vi.hoisted(() => ({ userId: null as string | null, wide: true, monitor: false, stageId: "g", event: undefined as unknown, loading: false, push: vi.fn(), options: undefined as undefined | { refetchInterval: (query: { state: { data: unknown } }) => number | false } }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "e1", stageId: h.stageId }), useRouter: () => ({ push: h.push }) }));
 vi.mock("../lib/auth-client", () => ({ authClient: { useSession: () => ({ data: h.userId ? { user: { id: h.userId } } : null, isPending: false }) } }));
-vi.mock("../lib/useWide", () => ({ useWide: () => h.wide }));
+vi.mock("../lib/useWide", () => ({ useWide: (from?: string) => (from === "96rem" ? h.monitor : h.wide) }));
 vi.mock("../lib/trpc", () => {
   const mutation = { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }) };
   return {
@@ -77,7 +77,7 @@ const showStage = (id: string, data = live()) => { h.event = data; h.stageId = i
 const titles = () => screen.getAllByRole("heading", { level: 2 }).filter((x) => !x.closest("dialog")).map((x) => x.textContent);
 const card = (name: string) => within(screen.getByRole("article", { name }));
 
-beforeEach(() => { Object.assign(h, { userId: null, wide: true, stageId: "g", loading: false }); h.push.mockClear(); });
+beforeEach(() => { Object.assign(h, { userId: null, wide: true, monitor: false, stageId: "g", loading: false }); h.push.mockClear(); });
 afterEach(cleanup);
 
 describe("an event before it starts", () => {
@@ -143,6 +143,12 @@ describe("an event being played", () => {
     await userEvent.click(card("Pools").getByRole("button", { name: "View pools" }));
     expect(h.push).toHaveBeenCalledWith("/event/e1/stage/p");
     await expectAccessible(container);
+  });
+
+  it("moves what is next to the side on a monitor", () => {
+    h.monitor = true;
+    show(live());
+    expect(titles()).toEqual(["Playing now", "Format", "About", "Teams", "Up next", "Watch live", "Prizes"]);
   });
 
   it("puts streams after scores on a phone", () => {
@@ -237,13 +243,6 @@ describe("a bracket's page", () => {
 });
 
 describe("either page", () => {
-  it("gives a bracket the full width, and not pools", () => {
-    const { container, unmount } = showStage("g");
-    expect(container.querySelector("[data-full-width]")).not.toBeNull();
-    unmount();
-    expect(showStage("p").container.querySelector("[data-full-width]")).toBeNull();
-  });
-
   it("says when a stage has no matches, and the way back", async () => {
     showStage("s");
     expect(screen.getByText("No matches yet")).toBeTruthy();

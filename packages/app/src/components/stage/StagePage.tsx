@@ -109,7 +109,7 @@ export function StagePage({ stages, current, entrants, rules, days, states, data
   const parents = plans.get(current)!.parents;
   const goesTo = [...new Set(stage.next.map((l) => l.to))];
   return (
-    <div className={styles.page} data-full-width={isPools(stage.type) ? undefined : ""}>
+    <div className={styles.page}>
       <div className={styles.top}>
         <div className={styles.back}><Button variant="tertiary" iconStart="back" onPress={onBack}>Back to format</Button></div>
         {stages.length > 1 ? <div ref={pick} className={styles.pick}><Select label="Stage" value={current} options={stageOptions(stages, plans, states, days)} onValueChange={(key) => { if (key !== current) onStage(key, "dropdown"); }} /></div> : null}
@@ -260,7 +260,7 @@ function Pools({ stage, stages, rules, data, onScore }: Pick<Playing, "stage" | 
         </div>
       ) : null}
       <Text color="muted" variant="body-sm">Press a match to enter or change its score.</Text>
-      {wide ? drawn.map(({ pool, matches, played, standings }) => (
+      {wide ? <div className={styles.pools}>{drawn.map(({ pool, matches, played, standings }) => (
         <section key={pool.id} aria-labelledby={`pool-${pool.id}`} className={styles.pool}>
           <div className={styles.title}>
             <h4 id={`pool-${pool.id}`} className={textStyles["label-lg"]}>{pool.name}</h4>
@@ -270,7 +270,7 @@ function Pools({ stage, stages, rules, data, onScore }: Pick<Playing, "stage" | 
             onMatchPress={(id) => { const match = matches.find((m) => m.id === id); if (match && canScore(match)) onScore(match); }} />
           <StandingsTable caption={`${pool.name} standings`} hideCaption teams={standings} />
         </section>
-      )) : (
+      ))}</div> : (
         <Accordion
           headingLevel={4}
           defaultValue={drawn.slice(0, 1).map(({ pool }) => pool.id)}

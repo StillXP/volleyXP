@@ -5,10 +5,15 @@
   max-inline-size: var(--page-form);
 }
 
-.wide {
+.wide,
+.full {
   display: flex;
   flex-direction: column;
   gap: var(--squilp-space-stack-lg);
+}
+
+.wide {
+  max-inline-size: var(--squilp-layout-width-content);
 }
 
 .heading {
@@ -94,6 +99,20 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Side by side on a monitor, with New event near the title instead of across the screen. */
+@media (min-width: 96rem) {
+  .full > .titleRow {
+    justify-content: flex-start;
+    gap: var(--squilp-space-inline-lg);
+  }
+
+  .events {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--page-card), 1fr));
+    gap: var(--squilp-space-stack-md);
+  }
 }
 
 /* The event's name is the link, and its target covers the card. */

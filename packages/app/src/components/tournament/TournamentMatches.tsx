@@ -79,16 +79,18 @@ export function TournamentMatches({ tournament: t }: { tournament: MatchesPage }
         <EmptyState icon="time" title="No matches yet" description="They show here once an event’s first matches are made." />
       ) : (
         <>
-          <FilterBar
-            filters={filters}
-            values={values}
-            onValuesChange={setChosen}
-            searchLabel="Search teams"
-            query={query}
-            onQueryChange={setQuery}
-            resultCount={shown.length}
-            resultText={(n) => (n === 1 ? "1 match" : `${n} matches`)}
-          />
+          <div className={styles.filters}>
+            <FilterBar
+              filters={filters}
+              values={values}
+              onValuesChange={setChosen}
+              searchLabel="Search teams"
+              query={query}
+              onQueryChange={setQuery}
+              resultCount={shown.length}
+              resultText={(n) => (n === 1 ? "1 match" : `${n} matches`)}
+            />
+          </div>
           {shown.length === 0 ? (
             <EmptyState icon="search" title="No matches found" description="Try another team, event or day." action={<Button variant="secondary" onPress={() => { setQuery(""); setChosen({}); }}>Show all matches</Button>} />
           ) : null}

@@ -130,7 +130,17 @@
   margin: 0;
 }
 
+/* Side by side on a monitor. A pool with a row to itself gets no wider than on a laptop. */
+.pools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--page-column)), 1fr));
+  align-items: start;
+  gap: var(--squilp-space-stack-md) var(--squilp-space-stack-lg);
+}
+
 .pool {
+  min-inline-size: 0;
+  max-inline-size: var(--squilp-layout-width-content);
   padding: var(--squilp-space-inset-md);
   border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
   border-radius: var(--squilp-radius-container);

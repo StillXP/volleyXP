@@ -22,7 +22,7 @@ export function TournamentEvents() {
     return <><EmptyState icon="date" title="No events yet" description="An event is one division, such as Women’s Open or Coed Quads." action={add} />{dialog}</>;
   }
   return (
-    <div className={styles.wide}>
+    <div className={styles.full}>
       <div className={styles.titleRow}>
         <Heading level={2} size="sm">Events</Heading>
         {add}

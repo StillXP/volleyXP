@@ -16,8 +16,9 @@
 }
 
 /*
- * How wide pages get (Squilp's 0172). Beside a sidebar, everything starts right after it.
- * A page without one centers its content on the window.
+ * How wide pages get (Squilp's 0172 and 0173). Beside a sidebar, everything starts right
+ * after it and pages use all the room: what repeats gets more columns, and what is read
+ * keeps its width. A page without a sidebar centers its content on the window.
  */
 :root {
   /* Become layout.width.form and layout.width.sidebar once a Squilp release has them. */
@@ -27,8 +28,11 @@
   /* The space beside content on a page without a sidebar. */
   --page-inset: max(var(--squilp-space-inset-lg), calc((100% - var(--squilp-layout-width-content)) / 2));
 
-  /* The space after content beside a sidebar: what is left past the widest content gets. */
-  --page-inset-end: max(var(--squilp-space-inset-lg), calc(100% - var(--squilp-layout-width-content) - var(--squilp-space-inset-lg)));
+  /* The narrowest a pool gets beside another, and the widest long text gets. */
+  --page-column: 56rem;
+
+  /* The narrowest an event's card gets beside another, and the side column on a wide monitor. */
+  --page-card: 24rem;
 }
 
 html {

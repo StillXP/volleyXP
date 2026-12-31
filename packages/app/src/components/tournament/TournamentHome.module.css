@@ -67,6 +67,22 @@
   gap: var(--squilp-space-stack-md);
 }
 
+/* Events, their results or an event's stages: one under the other until a monitor has room for more. */
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--squilp-space-stack-md);
+}
+
+/* The search and filters stay as wide as they are on a laptop. */
+.filters {
+  max-inline-size: var(--squilp-layout-width-content);
+}
+
+.about {
+  max-inline-size: var(--page-column);
+}
+
 .eventText {
   display: flex;
   flex-direction: column;
@@ -165,6 +181,35 @@
 
 .columns > :only-child {
   grid-column: 1 / -1;
+}
+
+/* A monitor, from breakpoint.2xl. */
+@media (min-width: 96rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) var(--page-card);
+  }
+
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--page-card)), 1fr));
+    gap: var(--squilp-space-stack-lg);
+  }
+
+  /* The cards in a row are as tall as each other. */
+  .cards > article {
+    display: grid;
+  }
+
+  /* The button goes under the text, near what it is for. */
+  .cards .event {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  .cards .event > .eventText {
+    flex: none;
+  }
 }
 
 /* Edge to edge under the Top app bar, over the frame's own padding. */

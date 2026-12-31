@@ -48,6 +48,8 @@ function StageCard({ stage: s, event: e }: { stage: EventPageStage; event: Event
 export function EventOverview({ event: e, userId, onChanged }: { event: EventPage; userId: string | null; onChanged: () => Promise<unknown> }) {
   const router = useRouter();
   const beside = useWide("75rem");
+  // A monitor has room for what's next at the side too, so the format moves up.
+  const monitor = useWide("96rem");
   const badge = pageBadge(e);
   const { tournament: t } = e;
   const done = e.state === "completed";
@@ -82,7 +84,7 @@ export function EventOverview({ event: e, userId, onChanged }: { event: EventPag
     format: e.stages.length > 0 ? (
       <section key="format" className={home.section} aria-labelledby="format-heading">
         <div id="format-heading"><Heading level={2} size="md">Format</Heading></div>
-        {e.stages.map((s) => <StageCard key={s.id} stage={s} event={e} />)}
+        <div className={home.cards}>{e.stages.map((s) => <StageCard key={s.id} stage={s} event={e} />)}</div>
       </section>
     ) : null,
     watch: started && e.streams.length > 0 ? (
@@ -102,7 +104,7 @@ export function EventOverview({ event: e, userId, onChanged }: { event: EventPag
         </dl>
       </Panel>
     ) : null,
-    about: e.description ? <Panel key="about" id="about" title="About"><FormattedText>{e.description}</FormattedText></Panel> : null,
+    about: e.description ? <Panel key="about" id="about" title="About"><div className={home.about}><FormattedText>{e.description}</FormattedText></div></Panel> : null,
     teams: (
       <Panel key="teams" id="teams" title={started ? "Teams" : "Teams so far"}>
         {e.teams.length === 0 ? <Text color="muted">No teams have signed up yet.</Text> : (
@@ -112,7 +114,7 @@ export function EventOverview({ event: e, userId, onChanged }: { event: EventPag
     ),
   };
   const { register, live: playing, next: upNext, results: places, format, watch, prizes: winnings, about, teams } = parts;
-  const side = [register, watch, winnings];
+  const side = [register, monitor && upNext, watch, winnings].filter(Boolean);
 
   return (
     <div className={home.page}>
@@ -140,8 +142,8 @@ export function EventOverview({ event: e, userId, onChanged }: { event: EventPag
       {/* One column in the order people need it, or two with what doesn't change at the side. */}
       {beside ? (
         <div className={home.columns}>
-          <div className={home.column}>{started ? [playing, upNext, places, format, about, teams] : [about, format, teams]}</div>
-          {side.some(Boolean) ? <div className={home.column}>{side}</div> : null}
+          <div className={home.column}>{started ? [playing, monitor ? null : upNext, places, format, about, teams] : [about, format, teams]}</div>
+          {side.length > 0 ? <div className={home.column}>{side}</div> : null}
         </div>
       ) : (
         <div className={home.column}>{started ? [playing, places, watch, upNext, format, winnings, about, teams] : [register, about, format, winnings, teams]}</div>
