@@ -15,6 +15,7 @@ import { shortSide } from "../../lib/tournamentHome";
 import stagePage from "../stage/stage.module.css";
 import { Fact } from "../tournament/parts";
 import { eventHref } from "../tournament/TournamentFrame";
+import { VenueTimes } from "../tournament/VenueTimes";
 import home from "../tournament/TournamentHome.module.css";
 import { EventPools } from "./EventPools";
 
@@ -75,6 +76,7 @@ export function EventStage({ stage: s, event: e }: { stage: EventPageStage; even
           {s.courts.length > 0 ? <Fact icon="location">{courtsText(s.courts)}</Fact> : null}
           <Fact icon="team">{isPools(s.type) ? shape : `${teams} teams · ${shape}`}</Fact>
         </ul>
+        {s.data.matches.some((m) => m.status === "SCHEDULED" && m.scheduledTime) ? <VenueTimes zone={e.timeZone} /> : null}
       </div>
       {isPools(s.type) ? <EventPools stage={s} event={e} /> : <EventBracket stage={s} event={e} />}
     </div>

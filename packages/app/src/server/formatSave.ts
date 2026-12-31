@@ -100,6 +100,8 @@ export async function loadFormat(tx: Tx, eventId: string) {
           day: true,
           poolSize: true,
           matchFormat: true,
+          firstMatchMinute: true,
+          matchMinutes: true,
           courts: { select: { courtId: true } },
           next: { orderBy: { place: "asc" }, select: { place: true, andBelow: true, toStageId: true } },
           _count: { select: { matches: true, pools: true } },
@@ -123,6 +125,8 @@ export async function loadFormat(tx: Tx, eventId: string) {
       next: s.next.map((l) => ({ place: l.place, andBelow: l.andBelow, to: l.toStageId })),
     })),
     courts: event.stages.filter((s) => s.courts.length > 0).map((s) => ({ key: s.id, courtIds: s.courts.map((c) => c.courtId) })),
+    // When each stage's first match starts, and how long its matches get
+    schedules: event.stages.flatMap((s) => (s.firstMatchMinute === null || s.matchMinutes === null ? [] : [{ key: s.id, start: s.firstMatchMinute, minutes: s.matchMinutes }])),
     filled: event.stages.filter((s) => s._count.matches > 0 || s._count.pools > 0).map((s) => s.id),
   };
 }

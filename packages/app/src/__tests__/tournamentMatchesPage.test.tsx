@@ -15,11 +15,11 @@ import { expectAccessible } from "./a11y";
 
 type Match = MatchesPage["matches"][number];
 const match = (n: number, status: Match["card"]["status"], more: Partial<Match> = {}): Match => ({
-  id: `m${n}`, eventId: "e1", title: `Coed · Match ${n}`, day: "2027-06-19", time: null,
+  id: `m${n}`, eventId: "e1", title: `Coed · Match ${n}`, day: "2027-06-19",
   card: { shortId: `W${n}`, status, team1: { name: `Alpha ${n}`, placeholder: false, winner: status === "completed" }, team2: { name: `Beta ${n}`, placeholder: false, winner: false } }, ...more,
 });
 const show = (matches: Match[]) => {
-  h.tournament = { id: "t1", name: "Summer Open", over: false, image: null, owner: { name: "Alex Kim" }, events: [{ id: "e1", name: "Coed", pages: [] }, { id: "e2", name: "Women", pages: [] }, { id: "e3", name: "Not started", pages: [] }], matches } satisfies MatchesPage;
+  h.tournament = { id: "t1", name: "Summer Open", over: false, image: null, timeZone: null, owner: { name: "Alex Kim" }, events: [{ id: "e1", name: "Coed", pages: [] }, { id: "e2", name: "Women", pages: [] }, { id: "e3", name: "Not started", pages: [] }], matches } satisfies MatchesPage;
   return render(<Page />);
 };
 const sunday = { day: "2027-06-20", eventId: "e2" };

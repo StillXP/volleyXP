@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bracketView } from "@volleyxp/core";
 import type { HomeStage } from "../tournamentHome";
-import { byStart, filterMatches, listMatches, matchDays, matchesPollInterval, today, type ListedMatch } from "../tournamentMatches";
+import { byDay, filterMatches, listMatches, matchDays, matchesPollInterval, today, type ListedMatch } from "../tournamentMatches";
 import type { StageMatch } from "../stageView";
 
 const team = (n: number) => ({ id: `t${n}`, name: `Team ${n}`, seed: n });
@@ -14,7 +14,7 @@ const stage = (id: string, day: string | null, matches: StageMatch[], more: Part
 });
 const ids = (list: ListedMatch[]) => list.map((m) => m.id);
 const listed = (id: string, more: Partial<ListedMatch> = {}): ListedMatch => ({
-  id, eventId: "e1", title: id, day: "2027-06-19", time: null,
+  id, eventId: "e1", title: id, day: "2027-06-19",
   card: { status: "upcoming", team1: { name: "High Tide", placeholder: false, winner: false }, team2: { name: "Winner of W1", placeholder: true, winner: false } }, ...more,
 });
 
@@ -34,16 +34,15 @@ describe("the order of a tournament's matches", () => {
     expect(ids(listMatches([saturday, friday]))).toEqual(["friday", "early", "late", "untimed", "second", "first", "before"]);
   });
 
-  it("names where a team comes from in short, and leaves the time to the heading", () => {
+  it("names where a team comes from in short, and has the time on the card", () => {
     const list = listMatches([stage("Open", null, [
       match("a", "SCHEDULED", { bracketKey: "r1-m1", poolId: null, team1: team(1), team2: team(4) }),
       match("b", "SCHEDULED", { bracketKey: "r1-m2", poolId: null, team1: team(2), team2: team(3) }),
-      match("f", "SCHEDULED", { bracketKey: "r2-m1", poolId: null, team1: null, team2: null, team1Id: null, team2Id: null, scheduledTime: "2027-06-19T09:00:00Z" }),
+      match("f", "SCHEDULED", { bracketKey: "r2-m1", poolId: null, team1: null, team2: null, team1Id: null, team2Id: null, scheduledTime: "2027-06-19T14:00:00Z", startMinute: 540 }),
     ], { type: "SINGLE_ELIM" })]);
     const final = list.find((m) => m.id === "f")!;
     expect([final.card.team1.name, final.card.team2.name]).toEqual(["Winner of W1", "Winner of W2"]);
-    expect(final.card).not.toHaveProperty("startTime");
-    expect(final.time).toBe("2027-06-19T09:00:00Z");
+    expect(final.card.startTime).toBe("9:00 AM");
   });
 });
 
@@ -64,12 +63,10 @@ describe("finding matches", () => {
 });
 
 describe("headings over matches", () => {
-  const time = new Date(2027, 5, 19, 10, 30);
-  const list = [listed("a", { time }), listed("b", { time }), listed("c", { time: new Date(2027, 5, 19, 11, 15) }), listed("d")];
+  const list = [listed("a"), listed("b"), listed("c", { day: "2027-06-20" })];
 
-  it("are the times they start", () => expect(byStart(list, false).map((g) => [g.label, ids(g.matches)])).toEqual([["10:30 AM", ["a", "b"]], ["11:15 AM", ["c"]], ["Time not set", ["d"]]]));
-  it("are left out when no match has a time", () => expect(byStart([listed("a"), listed("b")], false)).toMatchObject([{ label: "" }]));
-  it("have the day when several are listed", () => expect(byStart(list, true).map((g) => g.label)).toEqual(["Sat, Jun 19 · 10:30 AM", "Sat, Jun 19 · 11:15 AM", "Sat, Jun 19 · Time not set"]));
+  it("are the days they are on", () => expect(byDay(list, true).map((g) => [g.label, ids(g.matches)])).toEqual([["Sat, Jun 19", ["a", "b"]], ["Sun, Jun 20", ["c"]]]));
+  it("are left out when one day is shown", () => expect(byDay(list, false)).toMatchObject([{ label: "" }]));
 });
 
 it("checks for scores often while a match is on, less often between matches, and not once it's over", () => {

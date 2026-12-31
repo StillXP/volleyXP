@@ -18,8 +18,6 @@ export interface ListedMatch {
   card: MatchCardProps;
   /** The day its stage is played, or null while the tournament has no dates. */
   day: string | null;
-  /** When it is set to start. Dates arrive as strings over tRPC. */
-  time: Date | string | null;
 }
 
 /** Being played, then to come in the order they start, then finished with the latest first. Called-off matches are left out. */
@@ -28,10 +26,9 @@ export function listMatches(stages: HomeStage[]): ListedMatch[] {
   const row = (stage: HomeStage, match: StageMatch): ListedMatch[] => {
     const card = cards.get(stage.id)!.get(match.id);
     if (!card) return [];
-    // The heading over a group of matches has their time.
-    const { startTime: _time, team1, team2, ...rest } = card;
+    const { team1, team2, ...rest } = card;
     const short = (side: MatchCardProps["team1"]) => ({ ...side, name: shortSide(side) });
-    return [{ id: match.id, eventId: stage.event.id, title: `${stage.event.name} · ${roundOf(stage, match)}`, card: { ...rest, team1: short(team1), team2: short(team2) }, day: stage.day, time: match.scheduledTime }];
+    return [{ id: match.id, eventId: stage.event.id, title: `${stage.event.name} · ${roundOf(stage, match)}`, card: { ...rest, team1: short(team1), team2: short(team2) }, day: stage.day }];
   };
   const at = (time: Date | string | null | undefined) => (time ? new Date(time).getTime() : 0);
   const over = stages
@@ -64,13 +61,11 @@ export function filterMatches<T extends ListedMatch>(matches: T[], { query, even
   );
 }
 
-/** Neighbors that start together, under "10:30 AM", with the day too when `days` are mixed. When none has a time it is one group a day. */
-export function byStart<T extends ListedMatch>(matches: T[], days: boolean): { label: string; matches: T[] }[] {
+/** Under "Sat, Jun 19" for each day when `days` are mixed, and otherwise one group without a heading. Each card has its own time. */
+export function byDay<T extends ListedMatch>(matches: T[], days: boolean): { label: string; matches: T[] }[] {
   const groups: { label: string; matches: T[] }[] = [];
-  const timed = matches.some((m) => m.time);
   for (const m of matches) {
-    const time = m.time ? new Date(m.time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : timed && "Time not set";
-    const label = [days && m.day && shortDay(m.day), time].filter(Boolean).join(" · ");
+    const label = days && m.day ? shortDay(m.day) : "";
     if (groups.at(-1)?.label === label) groups.at(-1)!.matches.push(m);
     else groups.push({ label, matches: [m] });
   }

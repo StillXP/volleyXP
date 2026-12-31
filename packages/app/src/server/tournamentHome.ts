@@ -4,12 +4,10 @@ import { readMatchFormat, rulesFor } from "../lib/matchFormat";
 import { readPayouts } from "../lib/payouts";
 import { eventState, homeState, liveMatches, nextMatches, nowPlaying, stageTag, topPlaces, type HomeStage } from "../lib/tournamentHome";
 import { imageUrl } from "./imageStorage";
+import { stageDay } from "./stageDay";
 import { loadStages } from "./stageManage";
 
 type Db = Prisma.TransactionClient;
-
-/** The day a stage is played, once its tournament has dates. */
-export const stageDay = (start: Date | null, event: { firstDay: number }, day: number) => start && addDays(toDay(start), event.firstDay + day - 2);
 
 /**
  * Everything a tournament's public page shows: its published events, and never its drafts.
@@ -29,7 +27,7 @@ export async function loadHome(db: Db, id: string) {
       startDate: true,
       endDate: true,
       owner: { select: { id: true, name: true } },
-      location: { select: { id: true, name: true, address: true, notes: true } },
+      location: { select: { id: true, name: true, address: true, notes: true, timeZone: true } },
       streams: { orderBy: { order: "asc" }, select: { name: true, url: true } },
       events: {
         where: { status: { not: "DRAFT" } },

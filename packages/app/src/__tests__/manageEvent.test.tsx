@@ -24,6 +24,11 @@ const h = vi.hoisted(() => ({
   setScore: vi.fn(),
   complete: vi.fn(),
   saveDetails: vi.fn(),
+  preview: vi.fn(),
+  move: vi.fn(),
+  putBack: vi.fn(),
+  warnings: [] as string[],
+  schedules: [] as { key: string; start: number; minutes: number }[],
   redraw: [] as (() => void)[],
 }));
 
@@ -32,7 +37,7 @@ vi.mock("../lib/trpc", async () => {
   const { useEffect, useReducer } = await import("react");
   const mutation = (send: (input: unknown) => Promise<unknown>) => ({ useMutation: () => ({ mutateAsync: send, isPending: false, error: null }) });
   const invalidate = async () => h.redraw.forEach((f) => f());
-  const readFormat = () => ({ teamSize: 2, entryCap: 16, days: 1, ...h.state.format, rules: { bestOf: 3, pointsToWin: 25, pointsToWinLastGame: 15 } });
+  const readFormat = () => ({ teamSize: 2, entryCap: 16, days: 1, schedules: h.schedules, ...h.state.format, rules: { bestOf: 3, pointsToWin: 25, pointsToWinLastGame: 15 } });
   const query = (read: () => object) => ({
     useQuery: () => {
       const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -49,8 +54,9 @@ vi.mock("../lib/trpc", async () => {
       stage: {
         getManaged: query(() => ({ data: h.stage.data, error: null })), incoming: query(() => ({ data: h.stage.incoming })),
         fill: mutation((input) => h.fill(input)), clear: mutation((input) => h.clearStage(input)), saveDetails: mutation((input) => h.saveDetails(input)),
+        previewSchedule: { useQuery: (input: unknown, { enabled }: { enabled: boolean }) => ({ data: enabled ? h.preview(input) : undefined }) },
       },
-      match: { setScore: mutation((input) => h.setScore(input)), complete: mutation((input) => h.complete(input)) },
+      match: { checkMove: { useQuery: (_input: unknown, { enabled }: { enabled: boolean }) => ({ data: enabled ? h.warnings : undefined }) }, move: mutation((input) => h.move(input)), putBack: mutation((input) => h.putBack(input)), setScore: mutation((input) => h.setScore(input)), complete: mutation((input) => h.complete(input)) },
       template: { listMine: query(() => ({ data: h.state.templates, error: null })), save: mutation((input) => h.saveTemplate(input)), delete: mutation((input) => h.deleteTemplate(input)) },
       event: {
         getManaged: query(() => ({ data: h.state.event, error: h.state.error, isLoading: !h.state.event && !h.state.error })),
@@ -595,7 +601,7 @@ describe("a stage's page", () => {
       sample = next;
       draw();
     });
-    h.saveDetails.mockResolvedValue(undefined);
+    h.saveDetails.mockResolvedValue({ before: [] });
   });
   afterEach(() => { vi.mocked(window.matchMedia).mockRestore(); });
   const open = (id = "pools") => {
@@ -634,6 +640,79 @@ describe("a stage's page", () => {
     expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [set], forfeitWinnerId: null, from: [], fromWinnerId: null });
     await userEvent.click(undo());
     expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [], forfeitWinnerId: null, from: [set] });
+  });
+
+  it("sets when a stage starts and how long its matches get, and Undo puts them back", async () => {
+    sample = fillSample(sample, "pools");
+    draw();
+    const slot = { matchId: "Pool A-0", courtId: "c1", time: null, movedByHand: false };
+    h.saveDetails.mockResolvedValue({ before: [slot] });
+    h.preview.mockReturnValue({ matches: 24, courts: 2, from: { minute: 540, later: 0 }, to: { minute: 1080, later: 0 }, moved: 1, shared: true });
+    const { container } = open();
+    await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Stage settings" }));
+    expect(dialog.getByText(/^Choose when the first match starts/)).toBeTruthy();
+    await userEvent.type(dialog.getByRole("combobox", { name: /^First match/ }), "9:00 AM");
+    await userEvent.click(await screen.findByRole("option", { name: "9:00 AM" }));
+    expect(dialog.getByText("24 matches on 2 courts, from 9:00 AM to 6:00 PM. Times these courts are already taken are skipped. Matches you moved yourself stay where they are.")).toBeTruthy();
+    const length = dialog.getByRole("textbox", { name: /^Time for each match/ });
+    await userEvent.clear(length);
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    expect(dialog.getByText("Enter 5 to 480 minutes.")).toBeTruthy();
+    expect(h.saveDetails).not.toHaveBeenCalled();
+    await userEvent.type(length, "50");
+    await expectAccessible(container);
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    expect(h.saveDetails).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: "pools", schedule: { start: 540, minutes: 50 } }));
+    await said("Saved");
+    await userEvent.click(undo());
+    expect(h.saveDetails).toHaveBeenLastCalledWith(expect.objectContaining({ schedule: null, slots: [slot] }));
+  });
+
+  it("says what is missing before matches can have times", async () => {
+    merge({ scheduleProblem: "Set the tournament’s dates to give matches a court and time." });
+    sample = fillSample(sample, "pools");
+    draw();
+    open();
+    expect(screen.queryByRole("button", { name: "Change court or time" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(screen.getByText(/^Set the tournament’s dates/)).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: /^First match/ })).toBeNull();
+  });
+
+  it("moves one match, warns about what it runs into, and undoes it", async () => {
+    sample = fillSample(sample, "pools");
+    draw();
+    h.stage.data = { ...h.stage.data!, matches: h.stage.data!.matches.map((m, i) => (i === 0 ? { ...m, court: { id: "c1", name: "Court 1" }, scheduledTime: "2027-06-18T14:00:00Z", startMinute: 540 } : m)) };
+    merge({ courts: [{ id: "c1", name: "Court 1" }, { id: "c2", name: "Court 2" }] });
+    h.warnings = ["Court 2 also has A vs B at 9:00 AM."];
+    const slot = { matchId: "Pool A-0", courtId: "c1", time: "2027-06-18T14:00:00.000Z", movedByHand: false };
+    h.move.mockResolvedValue({ before: [slot] });
+    open();
+    await press("Change court or time");
+    const dialog = within(screen.getByRole("dialog", { name: "Court and time" }));
+    expect(dialog.queryByText(/also has/)).toBeNull();
+    expect(dialog.getByRole("checkbox", { name: /^Move later matches/ })).toBeTruthy();
+    await userEvent.selectOptions(dialog.getByRole("combobox", { name: /^Court/ }), "c2");
+    expect(dialog.getByText("Court 2 also has A vs B at 9:00 AM.")).toBeTruthy();
+    // On another court, there is nothing after it to move along.
+    expect(dialog.queryByRole("checkbox", { name: /^Move later matches/ })).toBeNull();
+    await expectAccessible(document.body);
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    expect(h.move).toHaveBeenCalledWith(expect.objectContaining({ matchId: "Pool A-0", courtId: "c2", minute: 540, moveLater: false }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.click(undo());
+    expect(h.putBack).toHaveBeenCalledWith({ tournamentId: "t1", slots: [slot] });
+  });
+
+  it("opens a match's court and time from its score", async () => {
+    sample = fillSample(sample, "pools");
+    draw();
+    open();
+    await press("Enter score");
+    await userEvent.click(within(screen.getByRole("dialog", { name: "Pool A" })).getByRole("button", { name: "Change court or time" }));
+    expect(screen.getByRole("dialog", { name: "Court and time" })).toBeTruthy();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
   it("scores a pool's match from its place on the sheet", async () => {

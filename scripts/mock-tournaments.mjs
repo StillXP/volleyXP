@@ -20,6 +20,7 @@ if (!local && !(email && password && process.argv.includes('--yes'))) {
   process.exit(1);
 }
 
+const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
 const headers = { 'content-type': 'application/json', origin: site };
 
 async function account() {
@@ -149,7 +150,10 @@ const unfinished = (matches) => matches.filter((match) => match.status !== 'COMP
 /** Plays an event's stages in order, stopping when one has "leave" matches left. */
 async function play(eventId, leave) {
   const { stages } = await read('event.getFormat', { eventId });
-  for (const { key: stageId } of stages) {
+  const { courts } = await read('event.getManaged', { id: eventId });
+  for (const [i, { key: stageId, name }] of stages.entries()) {
+    // The first stage starts at 9:00 AM and the ones after it at 1:00 PM.
+    await change('stage.saveDetails', { stageId, name, courtIds: courts.map((court) => court.id), schedule: { start: i === 0 ? 540 : 780, minutes: 45 }, timeZone });
     const { teams } = await read('stage.incoming', { stageId });
     if (!teams.length) return;
     await change('stage.fill', { stageId, teamIds: teams.map((team) => team.teamId) });
@@ -200,7 +204,7 @@ async function addAll() {
   const already = await existing();
   if (already.length > 0) throw new Error(`${site} has ${already.length} sample tournaments already. Run it with --remove first.`);
   const places = [];
-  for (const { name, address, notes } of venues) places.push(await change('location.create', { name, address, ...(notes && { notes }) }));
+  for (const { name, address, notes } of venues) places.push(await change('location.create', { name, address, timeZone, ...(notes && { notes }) }));
   const withCourts = new Set();
   for (const t of tournaments) {
     const venue = venues[t.venue];

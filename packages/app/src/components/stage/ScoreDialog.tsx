@@ -5,7 +5,7 @@ import { Button, Dialog, Select, Text, TextField } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
 import { setsText } from "../../lib/formatText";
 import { decidedText, readSets, scoreText, type EnteredScore, type JudgedScore } from "../../lib/scoreSheet";
-import { wonByForfeit, type StageMatch } from "../../lib/stageView";
+import { startText, wonByForfeit, type StageMatch } from "../../lib/stageView";
 import styles from "./stage.module.css";
 
 interface Props {
@@ -15,12 +15,14 @@ interface Props {
   title: string;
   stageName: string;
   onClose: () => void;
+  /** Opens its court and time instead. Left out when they can't change. */
+  onTime?: (match: StageMatch) => void;
   /** Resolves to why it couldn't be saved, or null once it is. */
   onSave: (match: StageMatch, score: EnteredScore, said: string) => Promise<string | null>;
 }
 
 /** Enters or corrects a match's score, a field for each team in each set, or records that a team forfeited. */
-export function ScoreDialog({ match, title, stageName, onClose, onSave }: Props) {
+export function ScoreDialog({ match, title, stageName, onClose, onTime, onSave }: Props) {
   const [opened, setOpened] = useState<StageMatch | null>(null);
   const [typed, setTyped] = useState<[string, string][]>([]);
   /** Which team forfeits, as the dropdown's value: "1", "2" or "none". */
@@ -82,6 +84,12 @@ export function ScoreDialog({ match, title, stageName, onClose, onSave }: Props)
       }
     >
       <form ref={fields} className={styles.score} noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        {match?.status === "SCHEDULED" && onTime ? (
+          <div className={styles.where}>
+            <Text>{[match.court?.name, startText(match)].filter(Boolean).join(" · ") || "No court or time yet"}</Text>
+            <Button size="sm" variant="tertiary" onPress={() => onTime(match)}>Change court or time</Button>
+          </div>
+        ) : null}
         {([0, 1] as const).map((side) => (
           <fieldset key={side} className={styles.team}>
             <legend className={textStyles["label-lg"]}>{names[side]}</legend>

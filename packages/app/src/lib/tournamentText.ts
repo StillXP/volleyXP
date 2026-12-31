@@ -82,8 +82,8 @@ export function placeDetail(place: HomePlace, payouts: Payout[]) {
 }
 
 /** "10:30 AM · Court 1 · Men’s Open · Losers round 2" */
-export const nextText = (m: Omit<NextMatch, "time"> & { time: Date | string | null }) =>
-  [m.time && new Date(m.time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), m.court, m.event, m.round].filter(Boolean).join(" · ");
+export const nextText = (m: NextMatch) =>
+  [m.time, m.court, m.event, m.round].filter(Boolean).join(" · ");
 
 export const directionsLink = (venue: { name: string; address: string }) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue.name}, ${venue.address}`)}`;

@@ -71,6 +71,9 @@ const guarded: { name: string; call: (c: Caller) => Promise<unknown>; write: (p:
   { name: "team.moveSeed", call: (c) => c.team.moveSeed({ id: "tm1", seed: 2 }), write: (p) => p.$transaction },
   { name: "event.saveFormat", call: (c) => c.event.saveFormat({ eventId: "e1", stages: [] }), write: (p) => p.$transaction },
   { name: "match.create", call: (c) => c.match.create({ stageId: "s1", team1Id: "tm1", team2Id: "tm2" }), write: (p) => p.match.create },
+  { name: "match.move", call: (c) => c.match.move({ matchId: "m1", courtId: "c1", minute: 540, moveLater: true, timeZone: "America/Chicago" }), write: (p) => p.$transaction },
+  { name: "match.putBack", call: (c) => c.match.putBack({ tournamentId: "t1", slots: [] }), write: (p) => p.$transaction },
+  { name: "stage.saveDetails", call: (c) => c.stage.saveDetails({ stageId: "s1", name: "Pools", courtIds: [] }), write: (p) => p.$transaction },
   { name: "match.updateStatus", call: (c) => c.match.updateStatus({ id: "m1", status: "IN_PROGRESS" }), write: (p) => p.match.update },
 ];
 

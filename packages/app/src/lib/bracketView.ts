@@ -1,5 +1,6 @@
 import type { BracketMatchData, BracketTeam } from "@volleyxp/core";
 import { bracketSeeds } from "./bracketSeeds";
+import { clockText } from "./venueTime";
 
 interface StoredTeam {
   id: string;
@@ -15,7 +16,9 @@ export interface StoredMatch {
   team2: StoredTeam | null;
   winnerId: string | null;
   scheduledTime: string | Date | null;
-  court: { name: string } | null;
+  /** The same as minutes after midnight on the venue's clock, to show. */
+  startMinute?: number | null;
+  court: { id?: string; name: string } | null;
   games: { gameNumber: number; team1Score: number; team2Score: number; winnerId: string | null }[];
 }
 
@@ -60,9 +63,7 @@ export function toBracketView(matches: StoredMatch[]): { teams: BracketTeam[]; m
       ...(team1Score && { team1Score }),
       ...(team2Score && { team2Score }),
       ...(m.court && { location: m.court.name }),
-      ...(m.scheduledTime && {
-        startTime: new Date(m.scheduledTime).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
-      }),
+      ...(typeof m.startMinute === "number" && { startTime: clockText(m.startMinute) }),
     });
   }
   return { teams, matchData };

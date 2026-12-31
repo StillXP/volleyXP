@@ -2,6 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../trpc";
 import { assertLocationOwner } from "../ownership";
+import { shiftMatches, timeZoneInput } from "../schedule";
 
 const conflict = (message: string) => new TRPCError({ code: "CONFLICT", message });
 
@@ -21,7 +22,7 @@ export const locationRouter = router({
   ),
 
   create: protectedProcedure
-    .input(z.object({ name: venueName, address: address.optional(), notes: notes.optional() }))
+    .input(z.object({ name: venueName, address: address.optional(), notes: notes.optional(), timeZone: timeZoneInput.optional() }))
     .mutation(({ ctx, input }) => ctx.prisma.location.create({ data: { ...input, ownerId: ctx.userId } })),
 
   update: protectedProcedure
@@ -32,12 +33,19 @@ export const locationRouter = router({
         // Null clears it.
         address: address.nullable().optional(),
         notes: notes.nullable().optional(),
+        timeZone: timeZoneInput.optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
       const { id, ...data } = input;
       await assertLocationOwner(ctx.prisma, ctx.userId, id);
-      return ctx.prisma.location.update({ where: { id }, data });
+      if (data.timeZone === undefined) return ctx.prisma.location.update({ where: { id }, data });
+      return ctx.prisma.$transaction(async (tx) => {
+        const { timeZone } = await tx.location.findUniqueOrThrow({ where: { id }, select: { timeZone: true } });
+        // A match at 9:00 AM is still at 9:00 AM once its venue has the right time zone.
+        if (timeZone) await shiftMatches(tx, { stage: { event: { tournament: { locationId: id } } } }, { from: timeZone, to: data.timeZone });
+        return tx.location.update({ where: { id }, data });
+      }, { timeout: 15_000 });
     }),
 
   delete: protectedProcedure

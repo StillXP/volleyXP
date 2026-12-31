@@ -5,6 +5,7 @@ import { Badge, Breadcrumbs, Button, Card, Heading, Link, List, Text } from "@sq
 import { FormattedText } from "@volleyxp/react";
 import { dayRange } from "../../lib/days";
 import { directionsLink, eventBadge, eventShape, eventStanding, isFull, nextText, prizesText, resultShape, stateBadge, type HomeEvent, type HomeTournament } from "../../lib/tournamentText";
+import { VenueTimes } from "./VenueTimes";
 import { useWide } from "../../lib/useWide";
 import { Fact, Panel, Places } from "./parts";
 import { PlayingNow } from "./PlayingNow";
@@ -75,6 +76,7 @@ export function TournamentHome({ tournament: t, isOwner }: { tournament: HomeTou
   const next = t.next.length > 0 ? (
     <Panel key="next" id="next" title="Up next">
       <List label="Up next" items={t.next.map((m) => ({ key: m.id, title: m.teams, description: nextText(m) }))} />
+      {t.next.some((m) => m.time) ? <VenueTimes zone={t.location?.timeZone ?? null} /> : null}
     </Panel>
   ) : null;
   const watch = t.streams.length > 0 && (t.state === "live" || done) ? (

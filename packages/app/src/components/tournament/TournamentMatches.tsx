@@ -6,7 +6,8 @@ import { Badge, Breadcrumbs, Button, EmptyState, Heading } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
 import { FilterBar, MatchCard } from "@volleyxp/react";
 import { shortDay } from "../../lib/days";
-import { byStart, filterMatches, matchDays, today, type MatchesPage } from "../../lib/tournamentMatches";
+import { VenueTimes } from "./VenueTimes";
+import { byDay, filterMatches, matchDays, today, type MatchesPage } from "../../lib/tournamentMatches";
 import styles from "./TournamentHome.module.css";
 
 type Match = MatchesPage["matches"][number];
@@ -22,12 +23,12 @@ function Cards({ matches, hidden = () => false }: { matches: Match[]; hidden?: (
   );
 }
 
-/** Matches under a heading for each time they start. A phone leaves out the `hidden` ones. */
+/** Matches under a heading for each day, when there are several. A phone leaves out the `hidden` ones. */
 function Groups({ id, title, matches, days, hidden = () => false, children }: { id: string; title: string; matches: Match[]; days: boolean; hidden?: (match: Match) => boolean; children?: React.ReactNode }) {
   return (
     <section className={styles.section} aria-labelledby={`${id}-heading`}>
       <div id={`${id}-heading`}><Heading level={2} size="md">{title}</Heading></div>
-      {byStart(matches, days).map((group) => (
+      {byDay(matches, days).map((group) => (
         <div key={group.matches[0]!.id} className={[styles.group, group.matches.every(hidden) && styles.wideOnly].filter(Boolean).join(" ")}>
           {group.label ? <h3 className={[styles.start, textStyles["label-md"]].join(" ")}>{group.label}</h3> : null}
           <Cards matches={group.matches} hidden={hidden} />
@@ -94,6 +95,7 @@ export function TournamentMatches({ tournament: t }: { tournament: MatchesPage }
           {shown.length === 0 ? (
             <EmptyState icon="search" title="No matches found" description="Try another team, event or day." action={<Button variant="secondary" onPress={() => { setQuery(""); setChosen({}); }}>Show all matches</Button>} />
           ) : null}
+          {next.some((m) => m.card.startTime) ? <VenueTimes zone={t.timeZone} /> : null}
           {live.length > 0 ? (
             <section className={styles.section} aria-labelledby="live-heading">
               <div id="live-heading"><Heading level={2} size="md">Playing now</Heading></div>

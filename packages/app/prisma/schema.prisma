@@ -199,6 +199,8 @@ model Location {
   name      String
   address   String?
   notes     String?
+  // "America/Chicago". Match times are shown on its clock; null until a schedule needs it.
+  timeZone  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -306,6 +308,10 @@ model Stage {
   // How its matches are played, with changes for the losers bracket and for rounds;
   // null = the event's match format. See src/lib/matchFormat.ts
   matchFormat      Json?
+  // When its first match starts, in minutes after midnight at the venue, and how long each
+  // match gets; both null = its matches aren't scheduled. See src/server/schedule.ts
+  firstMatchMinute Int?
+  matchMinutes     Int?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -472,6 +478,8 @@ model Match {
   status          MatchStatus @default(SCHEDULED)
   scheduledTime   DateTime?
   actualStartTime DateTime?
+  // The organizer chose its court and time, so scheduling its stage again leaves it there
+  movedByHand     Boolean     @default(false)
 
   winnerId String?
   winner   Team?  @relation("MatchWinner", fields: [winnerId], references: [id])
@@ -493,6 +501,7 @@ model Match {
   games Game[]
 
   @@unique([stageId, bracketKey])
+  @@index([courtId, scheduledTime])
 }
 
 // Individual games within a match (for best-of-3/5 formats)

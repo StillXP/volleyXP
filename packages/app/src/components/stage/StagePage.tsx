@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Accordion, Badge, Button, Icon, Link, List, SearchField, Select, Text } from "@squilp/react";
+import { Accordion, Badge, Button, Icon, IconButton, Link, List, SearchField, Select, Text } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
 import { Bracket, MatchCard, PoolSheet, StandingsTable } from "@volleyxp/react";
 import type { MatchCardProps } from "@volleyxp/core";
@@ -20,6 +20,7 @@ import type { StageProgress } from "../../lib/stageProgress";
 import { canScore, finalPlaces, matchCards, matchName, nowAndNext, type StageData, type StageMatch } from "../../lib/stageView";
 import { useWide } from "../../lib/useWide";
 import { StandingsList } from "../event/StandingsList";
+import { MatchTimeDialog, type MatchMove } from "./MatchTimeDialog";
 import { ScoreDialog } from "./ScoreDialog";
 import styles from "./stage.module.css";
 
@@ -63,12 +64,15 @@ interface Props {
   onConfirm: (teamIds: string[]) => Promise<boolean>;
   onClear: () => Promise<boolean>;
   onScore: (match: StageMatch, score: EnteredScore, said: string) => Promise<string | null>;
+  /** The event's courts, and how a match is moved to one. Left out while matches can't have times. */
+  schedule?: { courts: { id: string; name: string }[]; onMove: (match: StageMatch, move: MatchMove) => Promise<string | null> };
 }
 
 /** One stage of an event: who plays in it, then its matches, with scores to enter and the pools or bracket. */
-export function StagePage({ stages, current, entrants, rules, days, states, data, incoming, stageHref, onStage, arrival, onBack, onRegistration, onSettings, onConfirm, onClear, onScore }: Props) {
+export function StagePage({ stages, current, entrants, rules, days, states, data, incoming, stageHref, onStage, arrival, onBack, onRegistration, onSettings, onConfirm, onClear, onScore, schedule }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   const [scoring, setScoring] = useState<StageMatch | null>(null);
+  const [timing, setTiming] = useState<StageMatch | null>(null);
   const [busy, setBusy] = useState(false);
   const pick = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -95,15 +99,18 @@ export function StagePage({ stages, current, entrants, rules, days, states, data
     setBusy(false);
     if (done) title.current?.focus();
   };
-  const closeScore = () => {
+  const closeDialogs = () => {
     setScoring(null);
+    setTiming(null);
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!document.activeElement || document.activeElement === document.body) title.current?.focus();
     }));
   };
-  const scoreButton = (match: StageMatch) => canScore(match) ? (
-    <Button variant="secondary" size="sm" onPress={() => setScoring(match)}>{match.games.length > 0 || match.status === "COMPLETED" ? "Update score" : "Enter score"}</Button>
-  ) : null;
+  const scoreButton = (match: StageMatch) => {
+    const score = canScore(match) ? <Button variant="secondary" size="sm" onPress={() => setScoring(match)}>{match.games.length > 0 || match.status === "COMPLETED" ? "Update score" : "Enter score"}</Button> : null;
+    const time = schedule && match.status === "SCHEDULED" ? <IconButton variant="secondary" size="sm" icon="time" label="Change court or time" onPress={() => setTiming(match)} /> : null;
+    return score || time ? <div className={styles.actions}>{score}{time}</div> : null;
+  };
   const link = (key: string) => <Link variant="subtle" href={stageHref?.(key) ?? `#${key}`} onPress={() => onStage(key, "name")}>{stages.find((s) => s.key === key)!.name}</Link>;
 
   const parents = plans.get(current)!.parents;
@@ -146,7 +153,9 @@ export function StagePage({ stages, current, entrants, rules, days, states, data
             : <BracketSection stage={stage} rules={rules} data={data} scoreButton={scoreButton} />}
         </>
       )}
-      <ScoreDialog match={scoring} title={scoring && data ? matchName(stage.type, scoring, data) : "Score"} stageName={stage.name} onClose={closeScore} onSave={onScore} />
+      <ScoreDialog match={scoring} title={scoring && data ? matchName(stage.type, scoring, data) : "Score"} stageName={stage.name} onClose={closeDialogs} onSave={onScore}
+        onTime={schedule && ((match) => { setScoring(null); setTiming(match); })} />
+      {timing && schedule ? <MatchTimeDialog key={timing.id} match={timing} courts={schedule.courts} onClose={closeDialogs} onSave={(move) => schedule.onMove(timing, move)} /> : null}
     </div>
   );
 }

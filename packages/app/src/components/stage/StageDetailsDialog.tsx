@@ -3,27 +3,37 @@
 import { useId, useState } from "react";
 import { Button, Checkbox, Dialog, Text, TextField } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
+import { minutesError, readSchedule, StageSchedule, type SavedSchedule, type TypedSchedule } from "./StageSchedule";
 import styles from "./stage.module.css";
 
 export interface StageDetails {
   name: string;
   courtIds: string[];
+  schedule: SavedSchedule | null;
 }
 
-/** A stage's name and courts, which can still change after its matches are made. */
-export function StageDetailsDialog({ open, onClose, saved, eventCourts, onSave }: {
+const typedFrom = (schedule: SavedSchedule | null): TypedSchedule => ({ start: schedule?.start ?? null, minutes: String(schedule?.minutes ?? 45) });
+
+/** A stage's name, courts and schedule, which can still change after its matches are made. */
+export function StageDetailsDialog({ stageId, open, onClose, saved, eventCourts, scheduleProblem, timeZone, onSave }: {
+  stageId: string;
   open: boolean;
   onClose: () => void;
   saved: StageDetails;
   eventCourts: { id: string; name: string }[];
+  /** Why its matches can't have courts and times yet, if they can't. */
+  scheduleProblem: string | null;
+  timeZone: string | null;
   onSave: (details: StageDetails) => void;
 }) {
   const [was, setWas] = useState(open);
   const [form, setForm] = useState(saved);
+  const [typed, setTyped] = useState(() => typedFrom(saved.schedule));
   const [checked, setChecked] = useState(false);
   if (open !== was) {
     setWas(open);
     setForm(saved);
+    setTyped(typedFrom(saved.schedule));
     setChecked(false);
   }
   const error = useId();
@@ -32,8 +42,9 @@ export function StageDetailsDialog({ open, onClose, saved, eventCourts, onSave }
   const noCourt = eventCourts.length > 0 && form.courtIds.length === 0;
   const submit = () => {
     setChecked(true);
-    if (nameError || noCourt) return;
-    if (name !== saved.name || JSON.stringify(form.courtIds) !== JSON.stringify(saved.courtIds)) onSave({ name, courtIds: form.courtIds });
+    if (nameError || noCourt || (!scheduleProblem && minutesError(typed))) return;
+    const next = { name, courtIds: form.courtIds, schedule: scheduleProblem ? saved.schedule : readSchedule(typed) };
+    if (JSON.stringify(next) !== JSON.stringify(saved)) onSave(next);
     onClose();
   };
   const all = eventCourts.map((c) => c.id);
@@ -59,6 +70,7 @@ export function StageDetailsDialog({ open, onClose, saved, eventCourts, onSave }
             <div id={error} aria-live="polite">{noCourt ? <Text color="danger" variant="body-sm">Select at least one court.</Text> : null}</div>
           </fieldset>
         ) : null}
+        {open ? <StageSchedule stageId={stageId} courtIds={form.courtIds} value={typed} onChange={setTyped} saved={saved.schedule} problem={scheduleProblem} timeZone={timeZone} checked={checked} /> : null}
         <button type="submit" hidden />
       </form>
     </Dialog>
