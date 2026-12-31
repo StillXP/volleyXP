@@ -135,7 +135,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--page-column)), 1fr));
   align-items: start;
-  gap: var(--squilp-space-stack-lg);
+  gap: var(--squilp-space-stack-md) var(--squilp-space-stack-lg);
 }
 
 .pool {
