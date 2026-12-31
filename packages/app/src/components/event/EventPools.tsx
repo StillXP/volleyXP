@@ -2,33 +2,19 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Accordion, Card, Dialog, Heading, List, Text } from "@squilp/react";
-import { standingsRows, type PoolSheetMatch, type TeamDestination } from "@volleyxp/core";
+import { Accordion, Card, Dialog, Heading } from "@squilp/react";
+import type { TeamDestination } from "@volleyxp/core";
 import { MatchCard, PoolSheet, StandingsTable } from "@volleyxp/react";
 import type { EventPage, EventPageStage } from "../../lib/eventPage";
 import { stageSets } from "../../lib/matchFormat";
 import { poolFinished, poolStandings } from "../../lib/poolStandings";
-import { matchCards, wonByForfeit, type StageMatch } from "../../lib/stageView";
+import { sheetMatch } from "../../lib/poolSheet";
+import { matchCards } from "../../lib/stageView";
 import { useWide } from "../../lib/useWide";
 import { eventHref } from "../tournament/TournamentFrame";
 import home from "../tournament/TournamentHome.module.css";
+import { StandingsList } from "./StandingsList";
 import styles from "./event.module.css";
-
-const timeOf = (time: string | Date) => new Date(time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-
-/** A match as Pool sheet takes it. */
-function sheetMatch(m: StageMatch): PoolSheetMatch {
-  const detail = m.status === "CANCELLED" ? "Cancelled" : [m.court?.name, m.scheduledTime && timeOf(m.scheduledTime)].filter(Boolean).join(", ");
-  return {
-    matchId: m.id,
-    team1Id: m.team1Id!,
-    team2Id: m.team2Id!,
-    status: m.status === "COMPLETED" ? "completed" : m.status === "IN_PROGRESS" ? "live" : "upcoming",
-    sets: m.games.map((g) => [g.team1Score, g.team2Score]),
-    ...(wonByForfeit(m) && { forfeitWinnerId: m.winnerId! }),
-    ...(detail && { detail }),
-  };
-}
 
 /**
  * Each pool's standings with where its teams go next, over its sheet of every result. A
@@ -96,15 +82,7 @@ export function EventPools({ stage: s, event: e }: { stage: EventPageStage; even
                 <Card>
                   <div className={home.panel}>
                     <Heading level={3} size="sm">Standings</Heading>
-                    <List
-                      label={`${pool.name} standings`}
-                      items={standingsRows(standings).map((row) => ({
-                        key: row.teamId,
-                        title: row.name,
-                        description: `${row.shown.record.text} · ${row.shown.setRatio.text} set ratio`,
-                        leading: <span className={styles.rank}><Text as="span" variant="body-sm" color="muted">{row.shown.rank.text}</Text></span>,
-                      }))}
-                    />
+                    <StandingsList pool={pool.name} standings={standings} />
                   </div>
                 </Card>
                 {sheet}

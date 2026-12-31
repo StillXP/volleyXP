@@ -51,13 +51,15 @@ export function PoolSheet({ teams, matches, caption, hideCaption, onMatchPress, 
       rowHeader: true,
       cell: (row) => (
         <span className={styles.team}>
-          {row.seed !== undefined && (
-            <span className={cx(styles.seed, textStyles.caption)}>
-              <span className={styles.hidden}>{poolSheetWords.seed} </span>
-              {row.seed}
-            </span>
-          )}
-          <span className={styles.name}>{row.name}</span>
+          <span className={styles.name}>
+            {row.seed !== undefined && (
+              <span className={cx(styles.seed, textStyles.caption)}>
+                <span className={styles.hidden}>{poolSheetWords.seed} </span>
+                {row.seed}
+              </span>
+            )}
+            <span>{row.name}</span>
+          </span>
           {row.destination && <Destination team={row.name} teamId={row.teamId} destination={row.destination} onPress={onDestinationPress} />}
         </span>
       ),

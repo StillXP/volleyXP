@@ -20,7 +20,7 @@
   min-inline-size: 0;
 }
 
-.page :is(h2, h3, h4) {
+.page :is(h2, h3, h4, h5) {
   margin: 0;
 }
 
@@ -134,25 +134,6 @@
   padding: var(--squilp-space-inset-md);
   border: var(--squilp-border-width-thin) solid var(--squilp-color-border-default);
   border-radius: var(--squilp-radius-container);
-}
-
-/* Wide enough for a pool’s standings, which stay a table from 40rem, beside two of its matches. */
-/* eslint-disable-next-line squilp/css-values -- Where this layout needs more room, not a size class. To settle with Squilp's 0172. */
-@media (min-width: 100rem) {
-  .pool {
-    display: grid;
-    /* eslint-disable-next-line squilp/css-values -- A width of its own. To settle with Squilp's 0172. */
-    grid-template-columns: minmax(40.5rem, 1fr) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .pool > :first-child {
-    grid-column: 1 / -1;
-  }
-
-  .pool .matches {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .bracket {

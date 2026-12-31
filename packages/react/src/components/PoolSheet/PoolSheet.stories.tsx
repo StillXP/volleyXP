@@ -126,6 +126,12 @@ export const EightTeams: Story = {
     // 28 matches, each shown from both sides.
     await expect(canvas.getAllByText(/won against/)).toHaveLength(28);
     await expect(canvas.getAllByText(/lost to/)).toHaveLength(28);
+    // Every column is as wide as the others, whatever its team is called.
+    const widths = canvas.getAllByRole('columnheader').map((header) => header.getBoundingClientRect().width);
+    await expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(2);
+    // A two-digit seed stays whole beside a name that takes two lines.
+    const seeds = canvas.getAllByRole('rowheader').map((header) => header.querySelector('[class*=seed]')!.getBoundingClientRect().height);
+    await expect(Math.max(...seeds)).toBe(Math.min(...seeds));
     // The table fits the width it is given, or scrolls inside its own region, never the page.
     const region = canvasElement.querySelector('[role="region"]')!;
     await expect(region.getBoundingClientRect().width).toBeLessThanOrEqual(canvasElement.getBoundingClientRect().width);

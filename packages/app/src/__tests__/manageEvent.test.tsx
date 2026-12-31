@@ -578,8 +578,11 @@ describe("Details", () => {
 
 describe("a stage's page", () => {
   let sample: SampleEvent;
+  let wide = true;
   const draw = () => { h.stage.data = sampleStageData(sample.stages[0]!); };
   beforeEach(() => {
+    wide = true;
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({ matches: wide, media: query, addEventListener: () => {}, removeEventListener: () => {} }) as never);
     sample = startSample();
     draw();
     h.state.format = { stages: sampleFormats.brackets.stages, courts: [] };
@@ -594,6 +597,7 @@ describe("a stage's page", () => {
     });
     h.saveDetails.mockResolvedValue(undefined);
   });
+  afterEach(() => { vi.mocked(window.matchMedia).mockRestore(); });
   const open = (id = "pools") => {
     h.pathname = `/event/e1/manage/format/${id}`;
     return render(<ManageEvent id="e1"><EventStage stageId={id} /></ManageEvent>);
@@ -606,7 +610,8 @@ describe("a stage's page", () => {
     await press("Confirm 16 teams");
     expect(h.fill).toHaveBeenCalledWith({ stageId: "pools", teamIds: startSample().teams });
     await said("16 teams are in Pools.");
-    expect(screen.getAllByRole("table")).toHaveLength(4);
+    // A sheet and standings for each of 4 pools.
+    expect(screen.getAllByRole("table")).toHaveLength(8);
     await userEvent.click(undo());
     expect(h.clearStage).toHaveBeenCalledWith({ stageId: "pools" });
     await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
@@ -629,6 +634,41 @@ describe("a stage's page", () => {
     expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [set], forfeitWinnerId: null, from: [], fromWinnerId: null });
     await userEvent.click(undo());
     expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [], forfeitWinnerId: null, from: [set] });
+  });
+
+  it("scores a pool's match from its place on the sheet", async () => {
+    sample = fillSample(sample, "pools");
+    draw();
+    const { container } = open();
+    const [first] = h.stage.data!.matches;
+    const [one, two] = [first!.team1!.name, first!.team2!.name];
+    await expectAccessible(container);
+    const cell = () => screen.getByRole("button", { name: new RegExp(`^${two} (against|lost to) ${one}\\b`) });
+    await userEvent.click(cell());
+    const dialog = within(screen.getByRole("dialog", { name: "Pool A" }));
+    for (const label of ["Set 1", "Set 2"]) {
+      await userEvent.type(dialog.getAllByLabelText(label)[0]!, "21");
+      await userEvent.type(dialog.getAllByLabelText(label)[1]!, "15");
+    }
+    await userEvent.click(dialog.getByRole("button", { name: "Save score" }));
+    await waitFor(() => expect(cell().textContent).toContain("lost to"));
+  });
+
+  it("lists each pool's matches once on a phone, to press for their score", async () => {
+    wide = false;
+    sample = fillSample(sample, "pools");
+    draw();
+    // The sample's pools have their names as ids, and a real id has no spaces.
+    const id = (poolId: string | null) => poolId && poolId.replace(" ", "-");
+    h.stage.data = { pools: h.stage.data!.pools.map((p) => ({ ...p, id: id(p.id)! })), matches: h.stage.data!.matches.map((m) => ({ ...m, poolId: id(m.poolId) })) };
+    const { container } = open();
+    expect(screen.queryByRole("table")).toBeNull();
+    const rows = within(screen.getByRole("list", { name: "Pool A matches" })).getAllByRole("button");
+    expect(rows).toHaveLength(h.stage.data!.matches.filter((m) => m.poolId === h.stage.data!.pools[0]!.id).length);
+    expect(screen.getByRole("list", { name: "Pool A standings" })).toBeTruthy();
+    await expectAccessible(container);
+    await userEvent.click(rows[1]!);
+    expect(screen.getByRole("dialog", { name: "Pool A" })).toBeTruthy();
   });
 
   it("records a forfeit with the sets so far, shows it again, and Undo takes it back", async () => {
@@ -655,7 +695,7 @@ describe("a stage's page", () => {
     const set = { team1Score: 21, team2Score: 15 };
     expect(h.setScore).toHaveBeenLastCalledWith({ matchId: "Pool A-0", sets: [set], forfeitWinnerId: first!.team1Id, from: [], fromWinnerId: null });
 
-    await userEvent.click(screen.getAllByRole("button", { name: "Update score" })[0]!);
+    await userEvent.click(screen.getByRole("button", { name: `${first!.team1!.name} won against ${first!.team2!.name} by forfeit` }));
     expect((forfeit() as HTMLSelectElement).value).toBe("2");
     await userEvent.click(dialog().getByRole("button", { name: "Clear score" }));
     await userEvent.click(undo());
