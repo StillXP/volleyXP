@@ -120,13 +120,7 @@
   }
 
   .content {
-    padding-block: var(--squilp-space-inset-lg);
-    padding-inline: var(--squilp-space-inset-lg) var(--page-inset-end);
-  }
-
-  /* A bracket needs the room. */
-  .content:has([data-full-width]) {
-    padding-inline: var(--squilp-space-inset-lg);
+    padding: var(--squilp-space-inset-lg);
   }
 
   /* Exactly the rest of the window, under the site header and the bar. */

@@ -63,6 +63,8 @@ function ResultCard({ event: e }: { event: HomeEvent }) {
 export function TournamentHome({ tournament: t, isOwner }: { tournament: HomeTournament; isOwner: boolean }) {
   const router = useRouter();
   const beside = useWide("75rem");
+  // A monitor has room for what's next at the side too, so the events move up.
+  const monitor = useWide("96rem");
   const badge = stateBadge[t.state];
   const done = t.state === "completed";
   // Results are for what is over. An event that never opened stays listed under them.
@@ -83,16 +85,16 @@ export function TournamentHome({ tournament: t, isOwner }: { tournament: HomeTou
   const results = over.length > 0 ? (
     <section key="results" className={styles.section} aria-labelledby="results-heading">
       <div id="results-heading"><Heading level={2} size="md">Results</Heading></div>
-      {over.map((e) => <ResultCard key={e.id} event={e} />)}
+      <div className={styles.cards}>{over.map((e) => <ResultCard key={e.id} event={e} />)}</div>
     </section>
   ) : null;
   const list = events.length > 0 || t.events.length === 0 ? (
     <section key="events" className={styles.section} aria-labelledby="events-heading">
       <div id="events-heading"><Heading level={2} size="md">Events</Heading></div>
-      {events.length === 0 ? <Text color="muted">No events have been published yet.</Text> : events.map((e) => <EventCard key={e.id} event={e} tournament={t} />)}
+      {events.length === 0 ? <Text color="muted">No events have been published yet.</Text> : <div className={styles.cards}>{events.map((e) => <EventCard key={e.id} event={e} tournament={t} />)}</div>}
     </section>
   ) : null;
-  const about = t.description ? <Panel key="about" id="about" title="About"><FormattedText>{t.description}</FormattedText></Panel> : null;
+  const about = t.description ? <Panel key="about" id="about" title="About"><div className={styles.about}><FormattedText>{t.description}</FormattedText></div></Panel> : null;
   const venue = t.location ? (
     <Panel key="venue" id="venue" title="Venue">
       <div className={styles.eventText}>
@@ -103,6 +105,8 @@ export function TournamentHome({ tournament: t, isOwner }: { tournament: HomeTou
       {t.location.address ? <div><Link href={directionsLink({ name: t.location.name, address: t.location.address })} variant="standalone" external>Get directions</Link></div> : null}
     </Panel>
   ) : null;
+
+  const side = [monitor && next, watch, venue].filter(Boolean);
 
   return (
     <div className={styles.page}>
@@ -131,8 +135,8 @@ export function TournamentHome({ tournament: t, isOwner }: { tournament: HomeTou
       {/* One column in the order people need it, or two with what doesn't change at the side. */}
       {beside ? (
         <div className={styles.columns}>
-          <div className={styles.column}>{[live, next, results, list, about]}</div>
-          {watch || venue ? <div className={styles.column}>{[watch, venue]}</div> : null}
+          <div className={styles.column}>{[live, monitor ? null : next, results, list, about]}</div>
+          {side.length > 0 ? <div className={styles.column}>{side}</div> : null}
         </div>
       ) : (
         <div className={styles.column}>{done ? [results, list, about, watch, venue] : [live, watch, next, list, about, venue]}</div>

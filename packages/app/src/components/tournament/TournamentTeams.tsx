@@ -46,16 +46,18 @@ export function TournamentTeams({ tournament: t }: { tournament: TeamsPage }) {
         <EmptyState icon="team" title="No teams yet" description="They show here as they sign up." />
       ) : (
         <>
-          <FilterBar
-            filters={events.length > 1 ? [{ key: "event", label: "Event", allLabel: "All events", options: events.map((e) => ({ value: e.id, label: e.name })) }] : []}
-            values={chosen}
-            onValuesChange={setChosen}
-            searchLabel="Search teams"
-            query={query}
-            onQueryChange={setQuery}
-            resultCount={shown.reduce((sum, e) => sum + e.teams.length, 0)}
-            resultText={(n) => (n === 1 ? "1 team" : `${n} teams`)}
-          />
+          <div className={styles.filters}>
+            <FilterBar
+              filters={events.length > 1 ? [{ key: "event", label: "Event", allLabel: "All events", options: events.map((e) => ({ value: e.id, label: e.name })) }] : []}
+              values={chosen}
+              onValuesChange={setChosen}
+              searchLabel="Search teams"
+              query={query}
+              onQueryChange={setQuery}
+              resultCount={shown.reduce((sum, e) => sum + e.teams.length, 0)}
+              resultText={(n) => (n === 1 ? "1 team" : `${n} teams`)}
+            />
+          </div>
           {shown.length === 0 ? (
             <EmptyState icon="search" title="No teams found" description={events.length > 1 ? "Try another name or event." : "Try another name."} action={<Button variant="secondary" onPress={() => { setQuery(""); setChosen({}); }}>Show all teams</Button>} />
           ) : null}
