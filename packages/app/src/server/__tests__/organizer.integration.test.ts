@@ -69,7 +69,7 @@ describe.skipIf(!url)("organizer actions, against a real database", () => {
       const [a, b] = stages.map((s) => s.id);
       expect(stages.map((s) => s.key)).toEqual(["a", "b"]);
       expect(await me.event.getFormat({ eventId })).toEqual({
-        teamSize: 4, entryCap: 8, days: 2, courts: [], filled: [], rules: { bestOf: 1, pointsToWin: 25, pointsToWinLastGame: null },
+        teamSize: 4, entryCap: 8, days: 2, courts: [], schedules: [], filled: [], rules: { bestOf: 1, pointsToWin: 25, pointsToWinLastGame: null },
         stages: [
           { ...pools, key: a, day: 1, next: [{ place: 1, andBelow: false, to: b }, { place: 2, andBelow: false, to: b }] },
           { ...gold, key: b, poolSize: null, next: [] },

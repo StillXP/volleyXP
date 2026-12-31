@@ -4,6 +4,7 @@ import type { Prisma } from "../generated/prisma/client";
 import { formattedTextMaxLength } from "@volleyxp/core";
 import { byName } from "../lib/courts";
 import { daysBetween, fromDay, toDay } from "../lib/days";
+import { shiftMatches } from "./schedule";
 import { loadPlay, loadTally } from "./eventPlay";
 import { imageUrl, storesImages } from "./imageStorage";
 
@@ -38,6 +39,8 @@ export async function updateTournament(tx: Tx, { id, ...input }: z.infer<typeof 
   const old = await tx.tournament.findUniqueOrThrow({ where: { id }, select: { startDate: true, endDate: true } });
   const pick = (sent: string | null | undefined, stored: Date | null) => (sent === undefined ? stored && toDay(stored) : sent);
   if (input.startDate !== undefined || input.endDate !== undefined) assertDates(pick(input.startDate, old.startDate), pick(input.endDate, old.endDate));
+  // Its matches move with its first day, at the same times.
+  if (input.startDate && old.startDate) await shiftMatches(tx, { stage: { event: { tournamentId: id } } }, { days: daysBetween(toDay(old.startDate), input.startDate) });
   const date = (sent: string | null | undefined) => (sent ? fromDay(sent) : sent);
   await tx.tournament.update({
     where: { id },
@@ -72,7 +75,7 @@ export async function loadManaged(db: Tx, id: string) {
       startDate: true,
       endDate: true,
       owner: { select: { name: true } },
-      location: { select: { id: true, name: true, address: true, notes: true, courts: { select: { id: true, name: true, surface: true } } } },
+      location: { select: { id: true, name: true, address: true, notes: true, timeZone: true, courts: { select: { id: true, name: true, surface: true } } } },
       courts: { select: { courtId: true } },
       streams: { orderBy: { order: "asc" }, select: { name: true, url: true, courtId: true } },
       events: {
@@ -104,7 +107,7 @@ export async function loadManaged(db: Tx, id: string) {
     host: owner.name,
     startDate: startDate && toDay(startDate),
     endDate: endDate && toDay(endDate),
-    venue: location && { id: location.id, name: location.name, address: location.address, notes: location.notes },
+    venue: location && { id: location.id, name: location.name, address: location.address, notes: location.notes, timeZone: location.timeZone },
     // The venue's courts this tournament uses, and the ones it doesn't.
     courts: atVenue.filter((c) => used.has(c.id)),
     spareCourts: atVenue.filter((c) => !used.has(c.id)),

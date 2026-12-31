@@ -10,6 +10,7 @@ import { teamSizeName } from "../../lib/eventSummary";
 import { isPools } from "../../lib/stageFlow";
 import { liveMatches, nextMatches } from "../../lib/tournamentHome";
 import { nextText } from "../../lib/tournamentText";
+import { VenueTimes } from "../tournament/VenueTimes";
 import { useWide } from "../../lib/useWide";
 import { RegistrationPanel } from "../registration/RegistrationPanel";
 import { Fact, Panel, Places } from "../tournament/parts";
@@ -69,6 +70,7 @@ export function EventOverview({ event: e, userId, onChanged }: { event: EventPag
     next: next.length > 0 ? (
       <Panel key="next" id="next" title="Up next">
         <List label="Up next" items={next.map((m) => ({ key: m.id, title: m.teams, description: nextText({ ...m, event: "" }) }))} />
+        {next.some((m) => m.time) ? <VenueTimes zone={e.timeZone} /> : null}
       </Panel>
     ) : null,
     results: results.length > 0 ? (

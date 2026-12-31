@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, publicProcedure } from "../trpc";
-import { assertMatchOwner, assertStageOwner, visibleEvent } from "../ownership";
+import { assertMatchOwner, assertStageOwner, assertTournamentOwner, visibleEvent } from "../ownership";
 import { assertNotMovedOn } from "../stageFill";
 import { completeByForfeit, recordGameScore, reopenMatch, saveScore } from "../matchScoring";
+import { checkMove, moveInput, moveMatch, restoreSlots, slotsInput } from "../schedule";
 import { bracketPlace, readMatchFormat, rulesFor } from "../../lib/matchFormat";
 import { MatchStatus } from "../../generated/prisma/client";
 
@@ -161,6 +162,26 @@ export const matchRouter = router({
     .mutation(async ({ ctx, input }) => {
       await assertMatchOwner(ctx.prisma, ctx.userId, input.matchId);
       await ctx.prisma.$transaction((tx) => saveScore(tx, input));
+    }),
+
+  // What a new court and time for a match would run into, to warn about before it's saved.
+  checkMove: protectedProcedure.input(moveInput).query(async ({ ctx, input }) => {
+    await assertMatchOwner(ctx.prisma, ctx.userId, input.matchId);
+    return checkMove(ctx.prisma, input);
+  }),
+
+  // Gives a match another court or time. It returns where every match it moved was.
+  move: protectedProcedure.input(moveInput).mutation(async ({ ctx, input }) => {
+    await assertMatchOwner(ctx.prisma, ctx.userId, input.matchId);
+    return ctx.prisma.$transaction((tx) => moveMatch(tx, input));
+  }),
+
+  // Undoes a move.
+  putBack: protectedProcedure
+    .input(z.object({ tournamentId: z.string(), slots: slotsInput }))
+    .mutation(async ({ ctx, input }) => {
+      await assertTournamentOwner(ctx.prisma, ctx.userId, input.tournamentId);
+      await ctx.prisma.$transaction((tx) => restoreSlots(tx, input.tournamentId, input.slots));
     }),
 
   // Ends a match without playing it out (a forfeit or walkover) and moves the players on.

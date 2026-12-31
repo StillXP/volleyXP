@@ -85,6 +85,7 @@ import { TournamentCourts } from "../components/manage/TournamentCourts";
 import { TournamentStreams } from "../components/manage/TournamentStreams";
 import { TournamentEvents } from "../components/manage/TournamentEvents";
 import { TournamentHomeForm } from "../components/manage/TournamentHomeForm";
+import { ownTimeZone } from "../lib/venueTime";
 import { expectAccessible } from "./a11y";
 
 const beach = { id: "v1", name: "Ocean Beach Courts", address: "120 Shoreline Dr", notes: "Parking is free before 9:00 AM.", courts: [{ id: "c1" }, { id: "c2" }] };
@@ -262,7 +263,7 @@ describe("Tournament Home", () => {
     await expectAccessible(container);
     await userEvent.click(dialog.getByRole("button", { name: "Add venue" }));
     await waitFor(() => expect(h.setLocation).toHaveBeenLastCalledWith({ id: "t1", locationId: "v3" }));
-    expect(h.createVenue).toHaveBeenCalledWith({ name: "North Park" });
+    expect(h.createVenue).toHaveBeenCalledWith({ name: "North Park", timeZone: ownTimeZone() });
     await said("Saved");
     await userEvent.click(undo());
     await waitFor(() => expect(h.setLocation).toHaveBeenLastCalledWith({ id: "t1", locationId: "v2" }));
@@ -274,7 +275,7 @@ describe("Tournament Home", () => {
     const dialog = within(screen.getByRole("dialog", { name: "Edit venue" }));
     await userEvent.clear(dialog.getByRole("textbox", { name: /^Address/ }));
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
-    expect(h.updateVenue).toHaveBeenCalledWith({ id: "v1", name: "Ocean Beach Courts", address: null, notes: "Parking is free before 9:00 AM." });
+    expect(h.updateVenue).toHaveBeenCalledWith({ id: "v1", name: "Ocean Beach Courts", address: null, notes: "Parking is free before 9:00 AM.", timeZone: ownTimeZone() });
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit venue" })).toBeNull());
   });
 

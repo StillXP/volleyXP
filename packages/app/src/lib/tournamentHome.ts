@@ -1,5 +1,5 @@
 import type { MatchCardProps } from "@volleyxp/core";
-import { matchCards, matchName, type StageData, type StageMatch } from "./stageView";
+import { matchCards, matchName, startText, type StageData, type StageMatch } from "./stageView";
 import { poolFinished, poolStandings } from "./poolStandings";
 import { bracketPlacings, isPools, type FlowStage } from "./stageFlow";
 import { eventFinished, type EventSummary } from "./eventSummary";
@@ -47,7 +47,8 @@ export interface NextMatch {
   event: string;
   round: string;
   court: string | null;
-  time: Date | null;
+  /** "10:30 AM", on the venue's clock. */
+  time: string | null;
 }
 
 export interface HomePlace {
@@ -133,10 +134,10 @@ export function waitingMatches(stages: HomeStage[]) {
 export function nextMatches(stages: HomeStage[], limit = 3): NextMatch[] {
   return waitingMatches(stages)
     .slice(0, limit)
-    .flatMap(({ stage, match, time }) => {
+    .flatMap(({ stage, match }) => {
       const { type, event, data } = stage;
       const card = matchCards(type, data).get(match.id);
-      return card ? [{ id: match.id, eventId: event.id, teams: `${shortSide(card.team1)} vs ${shortSide(card.team2)}`, event: event.name, round: roundOf(stage, match), court: match.court?.name ?? null, time }] : [];
+      return card ? [{ id: match.id, eventId: event.id, teams: `${shortSide(card.team1)} vs ${shortSide(card.team2)}`, event: event.name, round: roundOf(stage, match), court: match.court?.name ?? null, time: startText(match) }] : [];
     });
 }
 

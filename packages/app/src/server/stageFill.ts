@@ -5,6 +5,7 @@ import { writeBracketMatches } from "./bracketWrite";
 import { poolCount } from "./poolPlan";
 import { writePools } from "./poolWrite";
 import { advanceTournament, conflict, lockEvent } from "./registration";
+import { scheduleStage } from "./schedule";
 import { playingTeams, seedTeams } from "./seeding";
 
 type Tx = Prisma.TransactionClient;
@@ -131,6 +132,7 @@ export async function fillStage(tx: Tx, input: { stageId: string; eventId: strin
     const teams = incoming.teams.map((t, i) => ({ id: t.teamId, name: t.name, seed: i + 1 }));
     await writeBracketMatches(tx, { stageId: input.stageId, teams, format: stage.type === "DOUBLE_ELIM" ? "double" : "single" });
   }
+  await scheduleStage(tx, input.stageId);
 
   if (incoming.fromRegistration) {
     // The first matches close registration for good.

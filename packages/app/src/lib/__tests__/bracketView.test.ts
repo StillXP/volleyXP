@@ -77,13 +77,9 @@ describe("toBracketView match data", () => {
     expect("team1Score" in data || "team2Score" in data).toBe(false);
   });
 
-  it("shows the court and a start time, from a string or a Date", () => {
-    const iso = "2026-11-02T15:30:00.000Z";
-    const fromString = toBracketView([match({ court: { name: "Net 2" }, scheduledTime: iso })]).matchData[0]!;
-    const fromDate = toBracketView([match({ scheduledTime: new Date(iso) })]).matchData[0]!;
-    expect(fromString.location).toBe("Net 2");
-    expect(fromString.startTime).toMatch(/^\d{1,2}:\d{2}\s?(AM|PM)$/);
-    expect(fromDate.startTime).toBe(fromString.startTime);
+  it("shows the court and the start time on the venue's clock", () => {
+    const data = toBracketView([match({ court: { name: "Net 2" }, scheduledTime: "2026-11-02T15:30:00.000Z", startMinute: 570 })]).matchData[0]!;
+    expect(data).toMatchObject({ location: "Net 2", startTime: "9:30 AM" });
   });
 
   it("omits location and start time when there are none", () => {

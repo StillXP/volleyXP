@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Dialog, Text, TextArea, TextField } from "@squilp/react";
+import { Button, Combobox, Dialog, Text, TextArea, TextField } from "@squilp/react";
 import { trpc } from "../../lib/trpc";
+import { ownTimeZone, zoneOptions } from "../../lib/venueTime";
 import styles from "./manage.module.css";
 
 interface Venue {
@@ -10,6 +11,7 @@ interface Venue {
   name: string;
   address: string | null;
   notes: string | null;
+  timeZone: string | null;
 }
 
 /** The caller's venues to choose from, and not having one yet. */
@@ -31,6 +33,7 @@ export function VenueDialog({ venue, others, onClose, onSaved }: {
   const [name, setName] = useState(venue?.name ?? "");
   const [address, setAddress] = useState(venue?.address ?? "");
   const [notes, setNotes] = useState(venue?.notes ?? "");
+  const [timeZone, setTimeZone] = useState<string | undefined>(venue?.timeZone ?? ownTimeZone());
   const [checked, setChecked] = useState(false);
   const create = trpc.location.create.useMutation();
   const update = trpc.location.update.useMutation();
@@ -41,12 +44,12 @@ export function VenueDialog({ venue, others, onClose, onSaved }: {
   const problem = !name.trim() ? "Enter a name." : taken ? `You already have ${taken.name}. Choose it from the list.` : undefined;
   const submit = async () => {
     setChecked(true);
-    if (problem || pending) return;
+    if (problem || !timeZone || pending) return;
     const fields = { name: name.trim(), address: address.trim(), notes: notes.trim() };
     try {
       const saved = venue
-        ? await update.mutateAsync({ id: venue.id, name: fields.name, address: fields.address || null, notes: fields.notes || null })
-        : await create.mutateAsync({ name: fields.name, ...(fields.address && { address: fields.address }), ...(fields.notes && { notes: fields.notes }) });
+        ? await update.mutateAsync({ id: venue.id, name: fields.name, address: fields.address || null, notes: fields.notes || null, timeZone })
+        : await create.mutateAsync({ name: fields.name, timeZone, ...(fields.address && { address: fields.address }), ...(fields.notes && { notes: fields.notes }) });
       onSaved(saved);
     } catch {
       // The error shows in the form.
@@ -69,6 +72,7 @@ export function VenueDialog({ venue, others, onClose, onSaved }: {
       <form className={styles.fields} noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <TextField label="Name" required value={name} onValueChange={setName} error={checked ? problem : undefined} />
         <TextField label="Address" value={address} onValueChange={setAddress} placeholder="Optional" />
+        <Combobox label="Time zone" options={zoneOptions(timeZone)} value={timeZone} onValueChange={(next) => setTimeZone(next ?? undefined)} description="Match times show in it." error={checked && !timeZone ? "Choose a time zone." : undefined} />
         <TextArea label="Notes for visitors" value={notes} onValueChange={setNotes} placeholder="Parking, entrances, food" maxLength={1000} />
         {failed ? <Text color="danger"><span role="alert">{failed.message}</span></Text> : null}
         <button type="submit" hidden />

@@ -9,6 +9,7 @@ import { loadProgress } from "../eventProgress";
 import { assertNothingFilled } from "../teamAdmin";
 import { loadFormat, saveFormat, saveFormatInput } from "../formatSave";
 import { advanceTournament, conflict, lockEvent, notFound, promoteWaitlist } from "../registration";
+import { shiftMatches } from "../schedule";
 import { payoutsInput, readPayouts, type Payout } from "../../lib/payouts";
 import { Prisma } from "../../generated/prisma/client";
 
@@ -107,16 +108,23 @@ export const eventRouter = router({
       const data = { ...rest, payouts: payoutsData(payouts) };
       await assertEventOwner(ctx.prisma, ctx.userId, id);
       if (data.description !== undefined) data.description = data.description?.trim() || null;
-      if (data.entryCap === undefined && data.days === undefined && data.teamSize === undefined) return ctx.prisma.event.update({ where: { id }, data, select: saved });
+      if (data.entryCap === undefined && data.days === undefined && data.teamSize === undefined && data.firstDay === undefined) return ctx.prisma.event.update({ where: { id }, data, select: saved });
 
       return ctx.prisma.$transaction(async (tx) => {
         await lockEvent(tx, id);
         if (data.entryCap !== undefined || data.teamSize !== undefined) await assertNothingFilled(tx, id, "the size of the event");
+        const moves = data.firstDay !== undefined || data.days !== undefined;
+        const old = moves ? await tx.event.findUniqueOrThrow({ where: { id }, select: { firstDay: true, stages: { select: { id: true, day: true } } } }) : null;
         const event = await tx.event.update({ where: { id }, data, select: saved });
+        // Matches move with their event's first day, at the same times.
+        if (old && data.firstDay !== undefined) await shiftMatches(tx, { stage: { eventId: id } }, { days: data.firstDay - old.firstDay });
         // A new cap can free places, so move waitlisted teams up under the registration lock.
         if (data.entryCap !== undefined) await promoteWaitlist(tx, id, event.entryCap);
         // Stages on a day the event no longer has move to its last one.
-        if (data.days !== undefined) await tx.stage.updateMany({ where: { eventId: id, day: { gt: data.days } }, data: { day: data.days } });
+        if (old && data.days !== undefined) {
+          for (const s of old.stages) if (s.day > data.days) await shiftMatches(tx, { stageId: s.id }, { days: data.days - s.day });
+          await tx.stage.updateMany({ where: { eventId: id, day: { gt: data.days } }, data: { day: data.days } });
+        }
         return event;
       });
     }),

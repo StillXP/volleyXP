@@ -4,6 +4,7 @@ import { toBracketView, type StoredMatch } from "./bracketView";
 import { roundName } from "./formatText";
 import { bracketPlace } from "./matchFormat";
 import type { ScoringRules } from "./matchRules";
+import { clockText } from "./venueTime";
 import { bracketPlacings, isPools, type FlowMatch, type FlowStage } from "./stageFlow";
 
 /** A match with everything the stage page shows and needs to score it. */
@@ -31,6 +32,18 @@ export function playOrder<T extends { bracketKey: string | null; bracketPosition
     .map(({ m }) => m);
 }
 
+/** "9:00 AM" on the venue's clock, or null while it has no time. */
+export const startText = (m: Pick<StageMatch, "startMinute">) => (typeof m.startMinute === "number" ? clockText(m.startMinute) : null);
+
+/** Earliest first. Matches without a time keep their order, after the ones that have one. */
+export function byStartTime(matches: StageMatch[]): StageMatch[] {
+  const at = (m: StageMatch) => (m.scheduledTime ? new Date(m.scheduledTime).getTime() : Number.MAX_VALUE);
+  return [...matches].sort((a, b) => at(a) - at(b));
+}
+
+/** "Aces vs Blocks", as far as its teams are known. */
+export const pairText = (m: Pick<StageMatch, "team1" | "team2">) => `${m.team1?.name ?? "To be decided"} vs ${m.team2?.name ?? "to be decided"}`;
+
 /** Both teams are known and it hasn't been called off, so it can have a score. */
 export const canScore = (m: StageMatch) => m.team1 !== null && m.team2 !== null && m.status !== "CANCELLED";
 
@@ -51,7 +64,7 @@ export function matchName(type: FlowStage["type"], match: Pick<StageMatch, "pool
 
 /** Every match being played, and the next one to start. Without one that is ready, the next with a team in it. */
 export function nowAndNext(matches: StageMatch[]): { now: StageMatch[]; next: StageMatch | null } {
-  const waiting = matches.filter((m) => m.status === "SCHEDULED");
+  const waiting = byStartTime(matches.filter((m) => m.status === "SCHEDULED"));
   return {
     now: matches.filter((m) => m.status === "IN_PROGRESS"),
     next: waiting.find((m) => m.team1 && m.team2) ?? waiting.find((m) => m.team1 || m.team2) ?? null,
@@ -86,6 +99,6 @@ export function matchCards(type: FlowStage["type"], { matches }: StageData): Map
   });
   const status = { SCHEDULED: "upcoming", IN_PROGRESS: "live", COMPLETED: "completed", CANCELLED: "upcoming" } as const;
   return new Map(matches.map((m) => [m.id, {
-    status: status[m.status], team1: side(m, m.team1, "team1Score"), team2: side(m, m.team2, "team2Score"), ...(m.court && { location: m.court.name }),
+    status: status[m.status], team1: side(m, m.team1, "team1Score"), team2: side(m, m.team2, "team2Score"), ...(m.court && { location: m.court.name }), ...(startText(m) && { startTime: startText(m)! }),
   }]));
 }

@@ -168,6 +168,33 @@
   padding: 0;
 }
 
+.warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--squilp-space-stack-xs);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--squilp-space-inline-sm);
+}
+
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--squilp-space-stack-xs) var(--squilp-space-inline-md);
+}
+
+.schedule {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: var(--squilp-space-inline-md);
+}
+
 .sets,
 .courts {
   display: grid;

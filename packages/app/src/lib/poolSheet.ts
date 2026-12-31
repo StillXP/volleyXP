@@ -1,11 +1,10 @@
 import type { PoolSheetMatch } from "@volleyxp/core";
 import { judgeSets, scoreText } from "./scoreSheet";
-import { wonByForfeit, type StageMatch } from "./stageView";
+import { byStartTime, startText, wonByForfeit, type StageMatch } from "./stageView";
 
-const timeOf = (time: string | Date) => new Date(time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 const playing = (m: StageMatch) => m.status === "IN_PROGRESS";
 /** "Court 2, 2:00 PM", or as much of it as is known. */
-const whereOf = (m: StageMatch) => (m.status === "CANCELLED" ? "Cancelled" : [m.court?.name, m.scheduledTime && timeOf(m.scheduledTime)].filter(Boolean).join(", "));
+const whereOf = (m: StageMatch) => (m.status === "CANCELLED" ? "Cancelled" : [m.court?.name, startText(m)].filter(Boolean).join(", "));
 
 /** A match as Pool sheet takes it. */
 export function sheetMatch(m: StageMatch): PoolSheetMatch {
@@ -25,7 +24,7 @@ export function sheetMatch(m: StageMatch): PoolSheetMatch {
 /** The matches to score in the order they need it: being played, still to come, then finished. */
 export function scoringOrder(matches: StageMatch[]): StageMatch[] {
   const turn = (m: StageMatch) => (playing(m) ? 0 : m.status === "SCHEDULED" ? 1 : 2);
-  return [...matches].sort((a, b) => turn(a) - turn(b));
+  return byStartTime(matches).sort((a, b) => turn(a) - turn(b));
 }
 
 /** How a match stands, in a line: "Live · 14–11 · Court 1", "Sand Dollars won 2–0 · 21–15, 21–18" */
