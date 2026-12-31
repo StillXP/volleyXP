@@ -1,9 +1,9 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Icon, Link, SearchField, Select, Text } from "@squilp/react";
+import { Accordion, Badge, Button, Icon, Link, List, SearchField, Select, Text } from "@squilp/react";
 import textStyles from "@squilp/tokens/text-styles.module.css";
-import { Bracket, MatchCard, StandingsTable } from "@volleyxp/react";
+import { Bracket, MatchCard, PoolSheet, StandingsTable } from "@volleyxp/react";
 import type { MatchCardProps } from "@volleyxp/core";
 import { toBracketView } from "../../lib/bracketView";
 import { addDays, shortDay } from "../../lib/days";
@@ -12,11 +12,14 @@ import { linkLabel, planFormat } from "../../lib/formatPlan";
 import { setsText, stageSetsText, stageTypeNames } from "../../lib/formatText";
 import { bracketPlace, rulesFor, stageSets } from "../../lib/matchFormat";
 import type { ScoringRules } from "../../lib/matchRules";
+import { matchLine, scoringOrder, sheetMatch } from "../../lib/poolSheet";
 import { poolFinished, poolStandings } from "../../lib/poolStandings";
 import type { EnteredScore } from "../../lib/scoreSheet";
 import { isPools } from "../../lib/stageFlow";
 import type { StageProgress } from "../../lib/stageProgress";
 import { canScore, finalPlaces, matchCards, matchName, nowAndNext, type StageData, type StageMatch } from "../../lib/stageView";
+import { useWide } from "../../lib/useWide";
+import { StandingsList } from "../event/StandingsList";
 import { ScoreDialog } from "./ScoreDialog";
 import styles from "./stage.module.css";
 
@@ -139,7 +142,7 @@ export function StagePage({ stages, current, entrants, rules, days, states, data
           ) : null}
           <Focus stage={stage} data={data} cards={cards} scoreButton={scoreButton} />
           {isPools(stage.type)
-            ? <Pools stage={stage} stages={stages} rules={rules} data={data} cards={cards} scoreButton={scoreButton} />
+            ? <Pools stage={stage} stages={stages} rules={rules} data={data} onScore={setScoring} />
             : <BracketSection stage={stage} rules={rules} data={data} scoreButton={scoreButton} />}
         </>
       )}
@@ -223,7 +226,12 @@ function Match({ card, title, children }: { card: MatchCardProps; title?: string
   );
 }
 
-function Pools({ stage, stages, rules, data, cards, scoreButton }: Playing & { stages: StageFormat[]; rules: ScoringRules }) {
+/**
+ * Each pool's sheet, where pressing a match opens its score, over its standings. On a phone the
+ * sheet would list every match twice, so each pool is a list of its matches instead.
+ */
+function Pools({ stage, stages, rules, data, onScore }: Pick<Playing, "stage" | "data"> & { stages: StageFormat[]; rules: ScoringRules; onScore: (match: StageMatch) => void }) {
+  const wide = useWide("48rem");
   const [query, setQuery] = useState("");
   const wanted = query.trim().toLowerCase();
   const shown = data.pools.filter((p) => p.teams.some((t) => t.name.toLowerCase().includes(wanted)));
@@ -234,6 +242,14 @@ function Pools({ stage, stages, rules, data, cards, scoreButton }: Playing & { s
     const to = stages.find((s) => s.key === stage.next.find((l) => l.place === rank)?.to);
     return to && { label: to.name, tone: to.key === stage.next[0]!.to ? ("success" as const) : ("info" as const) };
   };
+  const drawn = shown.map((pool) => {
+    const matches = data.matches.filter((m) => m.poolId === pool.id && m.team1 && m.team2);
+    const standings = poolStandings(pool.teams, matches).map(({ teamId, name, rank, wins, losses, draws: level, setsWon, setsLost }) => {
+      const next = finished ? destination(rank) : undefined;
+      return { teamId, name, rank, wins, losses, setsWon, setsLost, ...(draws && { draws: level }), ...(next && { destination: next }) };
+    });
+    return { pool, matches, standings, played: `${matches.filter((m) => m.status === "COMPLETED").length} of ${matches.length} played` };
+  });
   return (
     <section className={styles.section} aria-labelledby="pools">
       <h3 id="pools" className={textStyles["label-lg"]}>Pools</h3>
@@ -243,20 +259,36 @@ function Pools({ stage, stages, rules, data, cards, scoreButton }: Playing & { s
           <p role="status" className={cx(styles.muted, textStyles["body-sm"])}>{!wanted ? "" : shown.length > 0 ? `${shown.length} of ${data.pools.length} pools` : "No team matches that name."}</p>
         </div>
       ) : null}
-      {shown.map((pool) => {
-        const matches = data.matches.filter((m) => m.poolId === pool.id);
-        return (
-          <section key={pool.id} aria-labelledby={`pool-${pool.id}`} className={styles.pool}>
+      <Text color="muted" variant="body-sm">Press a match to enter or change its score.</Text>
+      {wide ? drawn.map(({ pool, matches, played, standings }) => (
+        <section key={pool.id} aria-labelledby={`pool-${pool.id}`} className={styles.pool}>
+          <div className={styles.title}>
             <h4 id={`pool-${pool.id}`} className={textStyles["label-lg"]}>{pool.name}</h4>
-            <StandingsTable caption={`${pool.name} standings`} hideCaption
-              teams={poolStandings(pool.teams, matches).map(({ teamId, name, rank, wins, losses, draws: drawn, setsWon, setsLost }) => {
-                const next = finished ? destination(rank) : undefined;
-                return { teamId, name, rank, wins, losses, setsWon, setsLost, ...(draws && { draws: drawn }), ...(next && { destination: next }) };
-              })} />
-            <ul className={styles.matches}>{matches.map((m) => <Match key={m.id} card={cards.get(m.id)!}>{scoreButton(m)}</Match>)}</ul>
-          </section>
-        );
-      })}
+            <Text color="muted" variant="body-sm">{played}</Text>
+          </div>
+          <PoolSheet caption={`${pool.name} matches`} hideCaption teams={pool.teams.map(({ teamId, name }) => ({ teamId, name }))} matches={matches.map(sheetMatch)}
+            onMatchPress={(id) => { const match = matches.find((m) => m.id === id); if (match && canScore(match)) onScore(match); }} />
+          <StandingsTable caption={`${pool.name} standings`} hideCaption teams={standings} />
+        </section>
+      )) : (
+        <Accordion
+          headingLevel={4}
+          defaultValue={drawn.slice(0, 1).map(({ pool }) => pool.id)}
+          items={drawn.map(({ pool, matches, played, standings }) => ({
+            value: pool.id,
+            title: `${pool.name} · ${played}`,
+            content: (
+              <div className={styles.section}>
+                <List label={`${pool.name} matches`} items={scoringOrder(matches).map((m) => ({
+                  key: m.id, title: `${m.team1!.name} vs ${m.team2!.name}`, description: matchLine(m), ...(canScore(m) && { onPress: () => onScore(m) }),
+                }))} />
+                <h5 className={textStyles["label-lg"]}>Standings</h5>
+                <StandingsList pool={pool.name} standings={standings} />
+              </div>
+            ),
+          }))}
+        />
+      )}
     </section>
   );
 }

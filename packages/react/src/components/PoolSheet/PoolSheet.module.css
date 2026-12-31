@@ -10,23 +10,30 @@
 }
 
 .team {
+  /* Holds its hidden words, as .result does, so they scroll with the sheet and never widen the page. */
+  position: relative;
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--squilp-space-stack-xs) var(--squilp-space-inline-xs);
 }
 
-/* The destination tag (0148) sits inline.sm after the name: xs here and the gap. */
+/* A long name takes two lines beside its seed. The destination tag (0148) sits inline.sm after it: xs here and the gap. */
 .name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--squilp-space-inline-xs);
   margin-inline-end: var(--squilp-space-inline-xs);
 }
 
 .seed {
+  flex-shrink: 0;
   color: var(--squilp-color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .result {
+  position: relative;
   display: inline-flex;
   /* A team's own cell has no text to line up by. */
   vertical-align: middle;
@@ -62,6 +69,11 @@
 .lost {
   border-color: var(--squilp-color-border-danger);
   background: var(--squilp-color-background-danger-subtle);
+}
+
+/* A court and time can take two lines, so they don't set how wide the columns are. */
+.upcoming .shown {
+  white-space: normal;
 }
 
 .live {
@@ -132,6 +144,29 @@
  * in place, so every row still says whose results it holds.
  */
 @container (width >= 40rem) {
+  /*
+   * Every column is the same width, whatever its team is called. With a fixed layout
+   * they share the sheet evenly, and scroll once each is down to the header's width:
+   * a live score between the cell's own spacing.
+   */
+  .sheet table {
+    table-layout: fixed;
+  }
+
+  .sheet thead th {
+    box-sizing: border-box;
+    inline-size: calc(var(--squilp-size-control-lg) * 2 + var(--squilp-space-inset-md));
+    white-space: normal;
+  }
+
+  .sheet th {
+    overflow-wrap: anywhere;
+  }
+
+  .sheet :is(td, th) {
+    padding-inline: var(--squilp-space-inset-sm);
+  }
+
   .sheet th[scope='row'],
   .sheet thead th:first-child {
     position: sticky;
